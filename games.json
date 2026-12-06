@@ -1,0 +1,78 @@
+[
+  {
+    "name": "1943",
+    "url": "./1943/"
+  },
+  {
+    "name": "castlevania",
+    "url": "./castlevania/"
+  },
+  {
+    "name": "chinese-chess",
+    "url": "./chinese-chess/"
+  },
+  {
+    "name": "contra",
+    "url": "./contra/"
+  },
+  {
+    "name": "field-combat",
+    "url": "./field-combat/"
+  },
+  {
+    "name": "freecell",
+    "url": "./freecell/"
+  },
+  {
+    "name": "galaga",
+    "url": "./galaga/"
+  },
+  {
+    "name": "galaxian",
+    "url": "./galaxian/"
+  },
+  {
+    "name": "go",
+    "url": "./go/"
+  },
+  {
+    "name": "gomoku",
+    "url": "./gomoku/"
+  },
+  {
+    "name": "metalmax",
+    "url": "./metalmax/"
+  },
+  {
+    "name": "nonogram",
+    "url": "./nonogram/"
+  },
+  {
+    "name": "pinball",
+    "url": "./pinball/"
+  },
+  {
+    "name": "sokoban",
+    "url": "./sokoban/"
+  },
+  {
+    "name": "starrylink-phone",
+    "url": "./starrylink-phone/"
+  },
+  {
+    "name": "starrylink-web",
+    "url": "./starrylink-web/"
+  },
+  {
+    "name": "tower",
+    "url": "./tower/"
+  },
+  {
+    "name": "travian-phone",
+    "url": "./travian-phone/"
+  },
+  {
+    "name": "travian-web",
+    "url": "./travian-web/"
+  }
+]

@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="./gamecenter3.png">
+    <title>My Game Center</title>
+
+    <style>
+        /* GitHub 文件目录 */
+        .directory-section {
+            width: 86%;
+            max-width: 820px;
+            margin: 24px auto 0;
+        }
+
+        .directory-box {
+            background: #1b2435;
+            border: 1px solid #2b374b;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .directory-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            background: #141c2b;
+            border-bottom: 1px solid #2b374b;
+        }
+
+        #directory-path {
+            color: #60a5fa;
+            font-size: 12px;
+            overflow-wrap: anywhere;
+        }
+
+        #directory-back {
+            background: #29364c;
+            color: #cbd5e1;
+            border: 1px solid #3b4b63;
+            padding: 5px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        #directory-back:hover:not(:disabled) {
+            background: #3478db;
+            color: white;
+        }
+
+        #directory-back:disabled {
+            opacity: 0.4;
+            cursor: default;
+        }
+
+        #directory-list {
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-height: 50px;
+        }
+
+        .directory-item {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 9px 10px;
+            border-radius: 6px;
+            background: #141c2b;
+            color: #cbd5e1;
+            text-decoration: none;
+            font-size: 12px;
+            cursor: pointer;
+            transition: 0.15s;
+            overflow-wrap: anywhere;
+        }
+
+        .directory-item:hover {
+            background: #26364d;
+            color: #60a5fa;
+        }
+
+        .directory-item.folder {
+            color: #60a5fa;
+        }
+
+        .directory-item.file {
+            color: #cbd5e1;
+        }
+
+        .directory-empty,
+        .directory-error {
+            padding: 12px;
+            color: #94a3b8;
+            font-size: 12px;
+        }
+
+        @media (max-width: 750px) {
+            .directory-section {
+                width: 92%;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #101522;
+            color: #fff;
+            font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+        }
+
+        /* 顶部 */
+        header {
+            padding: 12px 6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #293144;
+        }
+
+        .logo {
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+
+        .logo span {
+            color: #60a5fa;
+        }
+
+        .header-tag {
+            color: #94a3b8;
+            font-size: 11px;
+        }
+
+        /* 主标题 */
+        .hero {
+            text-align: center;
+            padding: 28px 16px 18px;
+        }
+
+        .hero h1 {
+            font-size: clamp(22px, 3.2vw, 30px);
+            margin: 0 0 8px;
+            letter-spacing: 1px;
+        }
+
+        .hero h1 span {
+            color: #60a5fa;
+        }
+
+        .hero p {
+            color: #94a3b8;
+            font-size: 15px;
+            margin: 0;
+        }
+
+        /* 游戏区域 */
+        .container {
+            width: 86%;
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .section-title {
+            font-size: 14px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title::before {
+            content: "";
+            width: 3px;
+            height: 14px;
+            background: #60a5fa;
+            border-radius: 4px;
+        }
+
+        /* 卡片网格 */
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .game-card {
+            background: #1b2435;
+            border: 1px solid #2b374b;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: 0.25s;
+        }
+
+        .game-card:hover {
+            transform: translateY(-6px);
+            border-color: #60a5fa;
+            box-shadow: 0 12px 30px #0005;
+        }
+
+        /* 卡片信息区域 */
+        .game-info {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px;
+            background: transparent;
+        }
+
+        .game-info h3 {
+            margin: 0 0 5px;
+            font-size: 15px;
+        }
+
+        .game-info p {
+            color: #b3c0d3;
+            font-size: 15px;
+            margin: 0;
+        }
+
+        /* 游戏文字区域 */
+        .game-text {
+            flex: 1;
+            min-width: 0;
+        }
+
+        /* 开始游戏按钮 */
+        .play-btn {
+            width: 50px;
+            display: inline-block;
+            flex-shrink: 0;
+            text-align: center;
+            text-decoration: none;
+            color: rgb(248, 231, 231);
+            padding: 8px 12px;
+            border-radius: 7px;
+            font-size: 12px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .play-btn:hover {
+            filter: brightness(1.2);
+        }
+
+        /* 按钮颜色 */
+        .play-btn.blue {
+            background: #2563a5;
+        }
+
+        .play-btn.purple {
+            background: #7548a8;
+        }
+
+        .play-btn.green {
+            background: #25846a;
+        }
+
+        .play-btn.orange {
+            background: #b66c2e;
+        }
+
+        .play-btn.red {
+            background: #a43e57;
+        }
+
+        .play-btn.cyan {
+            background: #1d8a9a;
+        }
+
+        .coming {
+            background: #394254;
+            color: #aab4c5;
+            cursor: default;
+        }
+
+        .coming:hover {
+            background: #394254;
+        }
+
+        /* 底部 */
+        footer {
+            text-align: center;
+            padding: 28px 16px 16px;
+            color: #64748b;
+            font-size: 11px;
+        }
+
+        /* 手机适配 */
+        @media (max-width: 750px) {
+            header {
+                padding: 10px 5%;
+            }
+
+            .logo {
+                font-size: 15px;
+            }
+
+            .hero {
+                padding: 22px 12px 14px;
+            }
+
+            .container {
+                width: 92%;
+            }
+
+            .game-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 13px;
+            }
+
+            .game-info {
+                padding: 10px;
+                gap: 6px;
+            }
+
+            .game-info h3 {
+                font-size: 13px;
+            }
+
+            .game-info p {
+                font-size: 13px;
+            }
+
+            .play-btn {
+                width: 30px;
+                padding: 7px 9px;
+                font-size: 11px;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .game-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="logo">🎮 MY <span>GAME CENTER</span></div>
+        <div class="header-tag">MY GAME COLLECTION</div>
+    </header>
+
+    <section class="hero">
+        <h1>欢迎来到 <span>游戏大厅</span></h1>
+        <p>Wellcome to Game Center</p>
+    </section>
+
+    <main class="container">
+
+        <div class="section-title">全部游戏</div>
+        <div class="game-grid" id="game-grid">
+            <p style="color:#94a3b8;">正在加载游戏...</p>
+        </div>
+
+    </main>
+
+    <footer>
+        <p>MY GAME CENTER © 2026</p>
+        <p>Made with ❤️ and imagination</p>
+    </footer>
+
+
+    <script>
+        // ============================================================
+        // 游戏信息配置
+        // key 对应 games.json 中的文件夹名称
+        // ============================================================
+        const gameInfo = {
+            // 益智棋牌
+            gomoku: {
+                title: "五子棋",
+                icon: "⚫",
+                color: "green"
+            },
+            go: {
+                title: "围棋",
+                icon: "⚪",
+                color: "green"
+            },
+            "chinese-chess": {
+                title: "中国象棋",
+                icon: "♟️",
+                color: "orange"
+            },
+            freecell: {
+                title: "空当接龙",
+                icon: "🃏",
+                color: "purple"
+            },
+            nonogram: {
+                title: "数织",
+                icon: "🔢",
+                color: "blue"
+            },
+            sokoban: {
+                title: "推箱子",
+                icon: "📦",
+                color: "orange"
+            },
+
+            // 休闲消除
+            "starrylink-web": {
+                title: "星空连连看-桌面",
+                icon: "🪐",
+                color: "purple"
+            },
+            "starrylink-phone": {
+                title: "星空连连看-手机",
+                icon: "🪐",
+                color: "purple"
+            },
+
+            // 动作射击
+            contra: {
+                title: "魂斗罗",
+                icon: "🔫",
+                color: "red"
+            },
+            galaxian: {
+                title: "小蜜蜂",
+                icon: "👾",
+                color: "cyan"
+            },
+            galaga: {
+                title: "大蜜蜂",
+                icon: "🚀",
+                color: "blue"
+            },
+            castlevania: {
+                title: "恶魔城：月影轮舞",
+                icon: "🏰",
+                color: "orange"
+            },
+            "field-combat": {
+                title: "杀戮战场",
+                icon: "🪖",
+                color: "green"
+            },
+            metalmax:{
+                title: "重装机兵",
+                icon: "🪖",
+                color: "green"
+            },
+            pinball: {
+                title: "弹球",
+                icon: "🎱",
+                color: "orange"
+            },
+            tower: {
+                title: "魔塔",
+                icon: "🏯",
+                color: "red"
+            },
+            "travian-phone": {
+                title: "Travian-手机",
+                icon: "🏰",
+                color: "green"
+            },
+            "travian-web": {
+                title: "Travian-桌面",
+                icon: "🏰",
+                color: "green"
+            }
+        };
+
+        // ============================================================
+        // 读取 games.json 并生成游戏卡片
+        // ============================================================
+        async function loadGames() {
+            const grid = document.getElementById("game-grid");
+
+            try {
+                const response = await fetch("./games.json");
+
+                if (!response.ok) {
+                    throw new Error("无法读取 games.json");
+                }
+
+                const games = await response.json();
+
+                grid.innerHTML = "";
+
+                games.forEach(game => {
+                    const info = gameInfo[game.name] || {
+                        title: game.name,
+                        icon: "🎮",
+                        color: "blue"
+                    };
+
+                    const card = document.createElement("div");
+                    card.className = "game-card";
+
+                    const content = document.createElement("div");
+                    content.className = "game-info";
+
+                    const textArea = document.createElement("div");
+                    textArea.className = "game-text";
+
+                    const title = document.createElement("h3");
+                    title.textContent = info.title + info.icon;
+
+                    const description = document.createElement("p");
+                    description.textContent = game.name;
+                    description.className = `game-text ${info.color}`;
+
+                    const link = document.createElement("a");
+                    link.className = `play-btn ${info.color}`;
+                    link.href = game.url;
+                    link.textContent = "▶";
+
+                    textArea.append(title, description);
+                    content.append(textArea, link);
+                    card.append(content);
+
+                    grid.appendChild(card);
+                });
+
+                if (games.length === 0) {
+                    grid.textContent = "暂时没有发现游戏";
+                }
+
+            } catch (error) {
+                console.error("游戏列表加载失败：", error);
+                grid.textContent = "游戏列表加载失败";
+            }
+        }
+
+        loadGames();
+    </script>
+
+
+</body>
+
+</html>

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GALAGA - 萌系大蜜蜂</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+<div id="arcade-cabinet">
+    <!-- 顶部街机功能按钮 -->
+    <div id="top-controls">
+        <span style="color: var(--neon-blue); letter-spacing: 1px;">GALAGA</span>
+        <div style="display: flex; gap: 6px;">
+            <button id="btn-touch-mode" class="ctrl-btn active" title="切换直触滑动/虚拟按键模式">TOUCH:ON</button>
+            <button id="btn-sound" class="ctrl-btn active" title="开启/静音音效">SFX:ON</button>
+            <button id="btn-pause" class="ctrl-btn" title="暂停游戏 (P)">PAUSE</button>
+        </div>
+    </div>
+
+    <!-- 主游戏画布区域 -->
+    <div id="screen-bezel">
+        <canvas id="gameCanvas" width="480" height="640"></canvas>
+    </div>
+
+    <!-- 触屏/点击虚拟按键（兼顾手机与鼠标操作） -->
+    <div id="touch-controls">
+        <div class="dpad-group">
+            <button id="btn-left" class="arcade-btn btn-dir" aria-label="向左">◀</button>
+            <button id="btn-right" class="arcade-btn btn-dir" aria-label="向右">▶</button>
+        </div>
+        <div style="font-size: 8px; color: #b7a4e6; text-align: center; line-height: 1.5;">
+            A/D 或 ◀/▶ 移动<br>SPACE 射击
+        </div>
+        <button id="btn-fire" class="arcade-btn btn-fire" aria-label="射击">FIRE</button>
+    </div>
+</div>
+
+<!-- ==================== 全军覆没后 · 激励视频续命弹窗 ==================== -->
+<div id="galaga-revive-modal" class="galaga-modal-mask hidden">
+    <div class="galaga-result-panel revive-panel">
+        <!-- 阶段 A：续命询问界面 -->
+        <div class="galaga-panel-header">          
+            <h2>SHIP LOST!</h2> 
+        </div>
+        <div id="revive-prompt-view">
+            <div class="ad-visual-sub">☁️增援战机正在穿越星云赶来支援...🚀</div>
+            <div class="ad-visual-sub">  </div>
+            <div class="revive-reward-card">
+                <span class="reward-icon">♥ +1 UP</span>
+                <p class="reward-desc">立即补充 1 条战机生命并清除当前敌弹</p>
+                <p class="reward-desc">继续当前关卡作战！</p>
+            </div>
+            <div class="galaga-panel-actions revive-actions">
+                <button id="btn-watch-reward-ad" class="g-btn g-btn-ad">▶ 观看激励视频 (+1 命)</button>
+                <button id="btn-skip-revive" class="g-btn g-btn-skip">放弃并结算</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== 战机阵亡结算 & 朋友圈分享弹窗 ==================== -->
+<div id="galaga-result-modal" class="galaga-modal-mask hidden">
+    <div class="galaga-result-panel">
+        <button id="btn-galaga-close" class="galaga-close-btn" type="button" aria-label="返回开始界面">×</button>
+        <div class="galaga-panel-header">
+            <span id="res-record-badge" class="record-tag">NEW RECORD!</span>
+            <h2>MISSION OVER</h2>
+            <p class="sub-title">全机覆没 · 本局作战结算</p>
+        </div>
+
+        <div class="galaga-score-hero">
+            <span class="hero-label">FINAL SCORE</span>
+            <span id="res-final-score" class="hero-num">0</span>
+        </div>
+
+        <div class="galaga-mini-stats">
+            <div class="mini-box">
+                <span class="m-label">到达关卡</span>
+                <span id="res-stage" class="m-val">STAGE 1</span>
+            </div>
+            <div class="mini-box">
+                <span class="m-label">击毁敌虫</span>
+                <span id="res-kills" class="m-val">0 只</span>
+            </div>
+            <div class="mini-box">
+                <span class="m-label">最高纪录</span>
+                <span id="res-high-score" class="m-val">0</span>
+            </div>
+        </div>
+
+        <div class="galaga-panel-actions">
+            <button id="btn-galaga-save" class="g-btn g-btn-share">保存战报</button>
+            <button id="btn-galaga-restart" class="g-btn g-btn-again">再来一局</button>
+        </div>
+    </div>
+</div>
+
+<style>
+.galaga-modal-mask {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 6, 36, 0.84);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 14px;
+    animation: popFade 0.25s ease-out;
+}
+.galaga-modal-mask.hidden {
+    display: none;
+}
+.galaga-result-panel {
+    width: 100%;
+    max-width: 370px;
+    background: linear-gradient(165deg, #16187a 0%, #090b42 100%);
+    border: 2.5px solid #54B4F8;
+    border-radius: 18px;
+    padding: 18px 16px;
+    color: #fff;
+    box-shadow: 0 0 28px rgba(84, 180, 248, 0.4), inset 0 0 16px rgba(255, 107, 139, 0.2);
+    text-align: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.galaga-panel-header {
+    position: relative;
+    margin-bottom: 10px;
+}
+.record-tag {
+    display: none;
+    background: linear-gradient(90deg, #FF4D79, #FF8FA3);
+    color: #FFE66D;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    padding: 4px 10px;
+    border-radius: 99px;
+    border: 1.5px solid #fff;
+    margin-bottom: 6px;
+    box-shadow: 0 2px 8px rgba(255, 77, 121, 0.5);
+}
+.galaga-panel-header h2 {
+    margin: 2px 0 4px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 18px;
+    color: #FF6B8B;
+    text-shadow: 0 2px 0 #1E293B, 0 0 12px rgba(255, 107, 139, 0.5);
+}
+.galaga-panel-header h3 {
+    margin: 2px 0 4px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 18px;
+    color: #ffc70f;
+    text-shadow: 0 2px 0 #1E293B, 0 0 12px rgba(255, 107, 139, 0.5);
+}
+.galaga-panel-header .sub-title {
+    margin: 0;
+    font-size: 12px;
+    color: #9CEBFF;
+}
+.galaga-score-hero {
+    background: rgba(0, 2, 60, 0.65);
+    border: 1.5px solid rgba(255, 209, 46, 0.55);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 10px;
+}
+.galaga-score-hero .hero-label {
+    display: block;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    color: #9CEBFF;
+    margin-bottom: 6px;
+}
+.galaga-score-hero .hero-num {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 24px;
+    color: #FFD12E;
+    text-shadow: 0 2px 0 #1E293B, 0 0 14px rgba(255, 209, 46, 0.45);
+}
+.galaga-mini-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+}
+.mini-box {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(156, 235, 255, 0.28);
+    border-radius: 10px;
+    padding: 8px 4px;
+}
+.mini-box .m-label {
+    display: block;
+    font-size: 11px;
+    color: #CBD5E1;
+    margin-bottom: 4px;
+}
+.mini-box .m-val {
+    font-size: 13px;
+    font-weight: bold;
+    color: #fff;
+}
+.galaga-poster-box {
+    background: rgba(3, 5, 34, 0.8);
+    border: 1.5px dashed rgba(156, 235, 255, 0.45);
+    border-radius: 12px;
+    padding: 8px;
+    margin-bottom: 14px;
+}
+#galaga-poster-img {
+    width: 100%;
+    max-height: 220px;
+    object-fit: contain;
+    border-radius: 8px;
+    display: block;
+    margin: 0 auto;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+.poster-hint {
+    margin-top: 6px;
+    font-size: 11px;
+    color: #CBD5E1;
+}
+.poster-hint strong {
+    color: #FFD12E;
+}
+.galaga-panel-actions {
+    display: flex;
+    gap: 10px;
+}
+.g-btn {
+    flex: 1;
+    padding: 12px 8px;
+    border: none;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.1s;
+}
+.g-btn:active {
+    transform: scale(0.95);
+}
+.g-btn-share {
+    background: linear-gradient(135deg, #26DE81, #10AC84);
+    color: #082018;
+    box-shadow: 0 4px 12px rgba(38, 222, 129, 0.35);
+}
+.g-btn-again {
+    background: linear-gradient(135deg, #FF6B8B, #EE5253);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(255, 107, 139, 0.35);
+}
+@keyframes popFade {
+    from { opacity: 0; transform: scale(0.92); }
+    to { opacity: 1; transform: scale(1); }
+}
+</style>
+
+<script src="./dist/game.min.js"></script>
+</body>
+</html>
