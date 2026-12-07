@@ -14,17 +14,6 @@
         rel="stylesheet">
 
     <script>
-        fetch("https://classical-orca-d3gj4jpp75c22d593-1542796321.ap-shanghai.app.tcloudbase.com/gamecenter-stats", {
-            method: "POST",
-            headers: {
-                "Content-Type": "text/plain;charset=UTF-8"
-            },
-            body: JSON.stringify({
-                action: "visit",
-                game_id: "yijing"
-            }),
-            keepalive: true
-        });
         tailwind.config = {
             darkMode: 'class',
             theme: {
@@ -194,6 +183,8 @@
             border-radius: 3px;
         }
     </style>
+        <!-- Umami Analytics -->
+        <script defer src="https://cloud.umami.is/script.js" data-website-id="3605c372-c5de-4447-b327-792a391d7c52"></script>
 </head>
 
 <body
