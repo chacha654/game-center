@@ -1,0 +1,32 @@
+GameCenter CloudBase 访问统计接入说明
+======================================
+
+本次修改内容
+------------
+1. 新增 gamecenter-stats.js：所有游戏共用的 CloudBase 访问统计脚本。
+2. 修改根目录 index.html：从 CloudBase stats 接口读取累计访问量，显示在首页游戏卡片。
+3. 为 games.json 中的 20 个游戏目录下的 index.html 添加统计脚本引用。
+4. games.json 无需修改。
+
+统计方式
+--------
+- 游戏页面每次实际加载时，调用 CloudBase 的 visit 接口，对该游戏 game_id 累加 1。
+- 首页加载时调用 stats 接口，读取各游戏累计访问量。
+- 统计失败只在浏览器控制台输出警告，不会阻止游戏启动。
+- 当前统计的是游戏页面加载次数，不是去重访客数；刷新页面也会增加一次。
+
+部署
+----
+将压缩包内 game-center 文件夹中的文件覆盖/复制到现有 GitHub 仓库对应位置。
+不要删除你本地仓库原有的 .git 文件夹；本压缩包不包含 .git。
+提交并推送后，等待 GitHub Pages 更新，再强制刷新网页（Ctrl+F5）。
+
+CloudBase 接口
+--------------
+https://classical-orca-d3gj4jpp75c22d593-1542796321.ap-shanghai.app.tcloudbase.com/gamecenter-stats
+
+重要
+----
+- 前端只调用公开的 HTTP 网关地址。
+- 没有把 CLOUDBASE_APIKEY 写入任何 HTML 或 JS 文件。
+- 如果以后更换网关域名，只需修改根目录 gamecenter-stats.js 和 index.html 中的 API 地址。

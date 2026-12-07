@@ -163,15 +163,18 @@
       }
     }
   </style>
+    <!-- Umami Analytics -->
+    <script defer src="https://cloud.umami.is/script.js" data-website-id="3605c372-c5de-4447-b327-792a391d7c52"></script>
+
 </head>
 <body>
   <div class="panel">
     <div id="status" class="status-box">红方走棋</div>
     <div class="controls">
       <select id="difficulty" title="选择AI难度">
-        <option value="1">入门 (FC简单)</option>
-        <option value="2" selected>标准 (FC经典)</option>
-        <option value="3">进阶 (深度搜索)</option>
+        <option value="1">入门</option>
+        <option value="2" selected>标准</option>
+        <option value="3">进阶</option>
       </select>
       <button id="btn-undo">悔棋</button>
       <button id="btn-restart">重新开始</button>
@@ -185,5 +188,6 @@
   <script src="rules.js"></script>
   <script src="ai.js"></script>
   <script src="main.js"></script>
+    <script defer src="../gamecenter-stats.js" data-game-id="chinese-chess"></script>
 </body>
 </html>
