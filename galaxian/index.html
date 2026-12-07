@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>GALAXIAN - 经典街机版 (1200x800)</title>
     <!-- 引入复古街机像素字体 -->
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -14,6 +14,14 @@
             padding: 0;
             user-select: none;
             -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            overscroll-behavior: none;
         }
 
         body {
@@ -27,8 +35,8 @@
             align-items: center;
             justify-content: center;
             min-height: 100vh;
-            overflow-x: hidden;
-            padding: 16px;
+            min-height: 100dvh;
+            padding: 12px;
         }
 
         /* 街机外框容器 */
@@ -43,6 +51,8 @@
                 0 0 80px rgba(255, 40, 100, 0.12),
                 inset 0 0 20px rgba(0, 0, 0, 0.9);
             max-width: 100%;
+            display: flex;
+            flex-direction: column;
         }
 
         /* 顶部快捷控制栏（音效/CRT滤镜/触控开关） */
@@ -50,22 +60,25 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 8px;
             margin-bottom: 10px;
-            padding: 0 6px;
+            padding: 0 4px;
             font-size: 11px;
             color: #8fa3d9;
+            flex-wrap: wrap;
         }
 
         .brand-badge {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
             letter-spacing: 1px;
         }
 
         .brand-dot {
             width: 10px;
             height: 10px;
+            flex-shrink: 0;
             border-radius: 50%;
             background: #ff2a55;
             box-shadow: 0 0 8px #ff2a55;
@@ -79,7 +92,7 @@
 
         .controls-group {
             display: flex;
-            gap: 10px;
+            gap: 8px;
             flex-wrap: wrap;
         }
 
@@ -88,12 +101,13 @@
             color: #d0dcff;
             border: 2px solid #394b82;
             border-radius: 6px;
-            padding: 6px 12px;
+            padding: 6px 10px;
             font-family: 'Press Start 2P', monospace;
             font-size: 10px;
             cursor: pointer;
             transition: all 0.15s ease;
             box-shadow: 0 3px 0 #090c14;
+            touch-action: manipulation;
         }
 
         .arcade-btn:hover {
@@ -118,8 +132,8 @@
         .screen-bezel {
             position: relative;
             width: 1200px;
-            height: 800px;
-            max-width: calc(100vw - 44px);
+            max-width: calc(100vw - 36px);
+            max-height: calc(100dvh - 110px);
             aspect-ratio: 1200 / 800;
             height: auto;
             background: #000000;
@@ -127,6 +141,7 @@
             overflow: hidden;
             border: 4px solid #070910;
             box-shadow: inset 0 0 30px rgba(0, 0, 0, 1);
+            touch-action: none;
         }
 
         canvas {
@@ -135,6 +150,7 @@
             height: 100%;
             image-rendering: pixelated;
             cursor: crosshair;
+            touch-action: none;
         }
 
         /* 可选的复古 CRT 扫描线与微曲面反光滤镜 */
@@ -178,44 +194,70 @@
             color: #ffd700;
         }
 
-        /* 移动端/触摸辅助控制条（仅在窄屏或手动开启时显示） */
-        .touch-pad {
+        .mobile-hint {
             display: none;
-            margin-top: 12px;
-            width: 100%;
-            justify-content: space-between;
-            gap: 16px;
+            margin-top: 8px;
+            text-align: center;
+            font-size: 9px;
+            color: #8fa3d9;
+            letter-spacing: 0.5px;
         }
 
-        @media (max-width: 900px) {
-            .touch-pad {
-                display: flex;
+        .mobile-hint span {
+            color: #00f0ff;
+        }
+
+        /* 移动端/窄屏与触屏设备自适应优化 */
+        @media (max-width: 900px), (pointer: coarse) {
+            body {
+                padding: 6px;
+            }
+            .arcade-cabinet {
+                padding: 8px;
+                border-width: 2px;
+                border-radius: 12px;
+                width: 100%;
+            }
+            .arcade-top-bar {
+                margin-bottom: 6px;
+                font-size: 9px;
+            }
+            .brand-text-full {
+                display: none;
+            }
+            .brand-text-short {
+                display: inline;
+            }
+            .controls-group {
+                gap: 6px;
+                margin-left: auto;
+            }
+            .arcade-btn {
+                padding: 6px 8px;
+                font-size: 8px;
+            }
+            #btn-mouse {
+                display: none;
+            }
+            .screen-bezel {
+                max-width: 100%;
+                max-height: calc(100dvh - 82px);
+                border-width: 2px;
+                border-radius: 8px;
+                margin: 0 auto;
             }
             .arcade-footer {
                 display: none;
             }
+            .mobile-hint {
+                display: block;
+            }
         }
 
-        .touch-dir-group {
-            display: flex;
-            gap: 12px;
-        }
-
-        .touch-btn {
-            background: rgba(28, 38, 68, 0.9);
-            border: 2px solid #4e69b5;
-            border-radius: 12px;
-            color: #fff;
-            font-family: 'Press Start 2P', monospace;
-            font-size: 14px;
-            padding: 16px 24px;
-            touch-action: manipulation;
-        }
-
-        .touch-btn.fire {
-            background: rgba(168, 24, 52, 0.9);
-            border-color: #ff4d6d;
-            padding: 16px 32px;
+        @media (min-width: 901px) and (pointer: fine) {
+            .brand-text-short {
+                display: none;
+            }
         }
     </style>
     <!-- Umami Analytics -->
@@ -229,7 +271,8 @@
         <div class="arcade-top-bar">
             <div class="brand-badge">
                 <div class="brand-dot"></div>
-                <span>NAMCO 1979 TRIBUTE // 1200×800 ARCADE</span>
+                <span class="brand-text-full">NAMCO 1979 TRIBUTE // 1200×800 ARCADE</span>
+                <span class="brand-text-short">GALAXIAN 1979</span>
             </div>
             <div class="controls-group">
                 <button id="btn-mouse" class="arcade-btn active" title="允许鼠标移动与点击射击">MOUSE: ON</button>
@@ -245,20 +288,16 @@
             <div id="crtOverlay" class="crt-overlay"></div>
         </div>
 
-        <!-- 底部操作提示 -->
+        <!-- 桌面端底部操作提示 -->
         <div class="arcade-footer">
             <div class="key-hint">MOVE: <span>← →</span> / <span>A D</span> / <span>MOUSE</span></div>
             <div class="key-hint">FIRE: <span>SPACE</span> / <span>Z</span> / <span>CLICK</span></div>
             <div class="key-hint">PAUSE: <span>P</span></div>
         </div>
 
-        <!-- 移动端触摸虚拟按键 -->
-        <div class="touch-pad">
-            <div class="touch-dir-group">
-                <button id="touch-left" class="touch-btn">◀</button>
-                <button id="touch-right" class="touch-btn">▶</button>
-            </div>
-            <button id="touch-fire" class="touch-btn fire">FIRE</button>
+        <!-- 移动端简洁操作提示 -->
+        <div class="mobile-hint">
+            <span>TOUCH & DRAG</span> TO MOVE  //  <span>HOLD</span> AUTO-FIRE
         </div>
     </div>
 
@@ -712,6 +751,16 @@
             this.mouseTargetX = null;
             this.mouseFiring = false;
 
+            // 移动端全屏触控拖拽与自动射击状态
+            this.touchControl = {
+                active: false,
+                identifier: null,
+                startTouchX: 0,
+                startPlayerX: CANVAS_W / 2,
+                sensitivity: 1.25 // 触屏横向滑动跟手灵敏度（略大于1方便单手覆盖全屏）
+            };
+            this.isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+
             // 星空背景粒子 (三层视差，模拟经典街机深空闪烁星点)
             this.stars = [];
             this.initStars();
@@ -807,16 +856,16 @@
                 if (e.code === 'ArrowRight' || e.code === 'KeyD') this.keys.right = false;
             });
 
-            // 鼠标移动与点击控制
+            // 鼠标移动与点击控制（仅非触屏触发时响应）
             this.canvas.addEventListener('mousemove', (e) => {
-                if (!this.mouseEnabled) return;
+                if (!this.mouseEnabled || this.touchControl.active) return;
                 const rect = this.canvas.getBoundingClientRect();
                 const scaleX = CANVAS_W / rect.width;
                 this.mouseTargetX = (e.clientX - rect.left) * scaleX;
             });
 
             this.canvas.addEventListener('mousedown', (e) => {
-                if (e.button !== 0) return;
+                if (e.button !== 0 || this.touchControl.active) return;
 
                 this.sound.init();
 
@@ -838,8 +887,77 @@
             // 鼠标移出窗口也停止射击
             window.addEventListener('blur', () => {
                 this.mouseFiring = false;
+                this.touchControl.active = false;
+                this.touchControl.identifier = null;
             });
-            }
+
+            // ================= 移动端全屏触屏拖拽移动 + 按住自动射击 =================
+            this.canvas.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                this.isTouchDevice = true;
+                this.sound.init();
+
+                if (e.changedTouches.length === 0) return;
+                const touch = e.changedTouches[0];
+                const rect = this.canvas.getBoundingClientRect();
+                const scaleX = CANVAS_W / rect.width;
+
+                this.touchControl.active = true;
+                this.touchControl.identifier = touch.identifier;
+                this.touchControl.startTouchX = (touch.clientX - rect.left) * scaleX;
+                this.touchControl.startPlayerX = this.player.x;
+                this.mouseTargetX = null; // 触屏模式禁用鼠标位置追踪，防止冲突
+
+                if (this.state === 'TITLE' || this.state === 'GAME_OVER') {
+                    this.startNewGame();
+                    // 开局进入 STAGE_INTRO，保持按住即可在开战瞬间自动开火
+                    this.touchControl.startPlayerX = CANVAS_W / 2;
+                } else if (this.state === 'PLAYING' && !this.paused) {
+                    this.tryFirePlayerBullet();
+                }
+            }, { passive: false });
+
+            this.canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                if (!this.touchControl.active) return;
+
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    const touch = e.changedTouches[i];
+                    if (touch.identifier === this.touchControl.identifier) {
+                        const rect = this.canvas.getBoundingClientRect();
+                        const scaleX = CANVAS_W / rect.width;
+                        const currentTouchX = (touch.clientX - rect.left) * scaleX;
+                        const deltaX = (currentTouchX - this.touchControl.startTouchX) * this.touchControl.sensitivity;
+
+                        const minX = 56;
+                        const maxX = CANVAS_W - 56;
+                        const nextX = Math.max(minX, Math.min(maxX, this.touchControl.startPlayerX + deltaX));
+                        this.player.x = nextX;
+
+                        // 当战机抵达左右边缘后继续同向滑动时，动态更新锚点，保证反向滑动立刻响应无死区
+                        if (nextX === minX || nextX === maxX) {
+                            this.touchControl.startTouchX = currentTouchX;
+                            this.touchControl.startPlayerX = nextX;
+                        }
+                        break;
+                    }
+                }
+            }, { passive: false });
+
+            const endTouch = (e) => {
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    const touch = e.changedTouches[i];
+                    if (touch.identifier === this.touchControl.identifier) {
+                        this.touchControl.active = false;
+                        this.touchControl.identifier = null;
+                        break;
+                    }
+                }
+            };
+
+            this.canvas.addEventListener('touchend', endTouch, { passive: false });
+            this.canvas.addEventListener('touchcancel', endTouch, { passive: false });
+        }
 
         togglePause() {
             if (this.state === 'PLAYING' || this.state === 'STAGE_INTRO') {
@@ -958,7 +1076,7 @@
                 y: this.player.y - 26,
                 width: 4,
                 height: 16,
-                speed: 880
+                speed: 1080
             };
             this.sound.playLaser();
         }
@@ -1152,6 +1270,10 @@
                         this.player.x = CANVAS_W / 2;
                         this.player.invulnTimer = 2.0; // 重生后2秒无敌闪烁保护
                         this.enemyBullets = [];
+                        // 若玩家手指仍按在屏幕上，同步更新触屏基准位置防止瞬移
+                        if (this.touchControl.active) {
+                            this.touchControl.startPlayerX = this.player.x;
+                        }
                         this.state = 'PLAYING';
                     } else {
                         this.state = 'GAME_OVER';
@@ -1178,8 +1300,8 @@
             // 更新玩家移动
             this.updatePlayer(dt);
 
-            // 按住鼠标左键持续自动射击
-            if (this.mouseFiring && this.mouseEnabled && !this.paused) {
+            // 按住鼠标左键或触屏按住屏幕时持续自动射击
+            if (!this.paused && ((this.mouseFiring && this.mouseEnabled) || this.touchControl.active)) {
                 this.tryFirePlayerBullet();
             }
 
@@ -1215,6 +1337,12 @@
 
             const minX = 56;
             const maxX = CANVAS_W - 56;
+
+            // 触屏拖拽时，坐标已在 touchmove 中实时响应跟手更新
+            if (this.touchControl.active) {
+                this.player.x = Math.max(minX, Math.min(maxX, this.player.x));
+                return;
+            }
 
             if (this.keys.left) {
                 this.player.x -= this.player.speed * dt;
@@ -1644,7 +1772,8 @@
             if (Math.floor(nowSec * 2.5) % 2 === 0) {
                 ctx.fillStyle = '#FFFFFF';
                 ctx.font = '20px "Press Start 2P", monospace';
-                ctx.fillText('PRESS SPACE OR CLICK TO START', CANVAS_W / 2, 695);
+                const startPrompt = this.isTouchDevice ? 'TAP SCREEN TO START' : 'PRESS SPACE OR CLICK TO START';
+                ctx.fillText(startPrompt, CANVAS_W / 2, 695);
             }
 
             ctx.fillStyle = '#8FA3D9';
@@ -1678,7 +1807,8 @@
             if (Math.floor(nowSec * 2.5) % 2 === 0) {
                 ctx.fillStyle = '#39FF14';
                 ctx.font = '18px "Press Start 2P", monospace';
-                ctx.fillText('PRESS SPACE OR CLICK TO PLAY AGAIN', CANVAS_W / 2, 585);
+                const replayPrompt = this.isTouchDevice ? 'TAP SCREEN TO PLAY AGAIN' : 'PRESS SPACE OR CLICK TO PLAY AGAIN';
+                ctx.fillText(replayPrompt, CANVAS_W / 2, 585);
             }
         }
     }
@@ -1719,35 +1849,6 @@
         const btnPause = document.getElementById('btn-pause');
         btnPause.addEventListener('click', () => {
             game.togglePause();
-        });
-
-        // 移动端虚拟按钮事件绑定
-        const touchLeft = document.getElementById('touch-left');
-        const touchRight = document.getElementById('touch-right');
-        const touchFire = document.getElementById('touch-fire');
-
-        const bindHold = (el, keyName) => {
-            el.addEventListener('touchstart', (e) => {
-                e.preventDefault();
-                game.sound.init();
-                game.keys[keyName] = true;
-            });
-            el.addEventListener('touchend', (e) => {
-                e.preventDefault();
-                game.keys[keyName] = false;
-            });
-        };
-        bindHold(touchLeft, 'left');
-        bindHold(touchRight, 'right');
-
-        touchFire.addEventListener('touchstart', (e) => {
-            e.preventDefault();
-            game.sound.init();
-            if (game.state === 'TITLE' || game.state === 'GAME_OVER') {
-                game.startNewGame();
-            } else if (game.state === 'PLAYING' && !game.paused) {
-                game.tryFirePlayerBullet();
-            }
         });
 
         // 高精度动画主循环

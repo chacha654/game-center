@@ -488,10 +488,10 @@
                 icon: "🏰",
                 color: "green"
             },
-            "yijing": {
-                title: "周易金钱卦",
-                icon: "🪙",
-                color: "orange"
+            "rpg-infinit": {
+                title: "无止境战斗",
+                icon: "🗡️",
+                color: "red"
             },
         };
 
@@ -586,7 +586,7 @@
                 document.querySelectorAll(".game-views").forEach(element => {
                     const gameId = element.dataset.gameName;
                     const value = counts[gameId] ?? 0;
-                    element.textContent = `visit：${value.toLocaleString("zh-CN")} 次`;
+                    element.textContent = `visit：${value.toLocaleString("zh-CN")} `;
                 });
             } catch (error) {
                 console.warn("游戏访问量加载失败：", error);
