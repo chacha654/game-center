@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,9 +10,21 @@
     <!-- 引入 Google Fonts 思源宋体 -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&display=swap" rel="stylesheet">
-    
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&display=swap"
+        rel="stylesheet">
+
     <script>
+        fetch("https://classical-orca-d3gj4jpp75c22d593-1542796321.ap-shanghai.app.tcloudbase.com/gamecenter-stats", {
+            method: "POST",
+            headers: {
+                "Content-Type": "text/plain;charset=UTF-8"
+            },
+            body: JSON.stringify({
+                action: "visit",
+                game_id: "yijing"
+            }),
+            keepalive: true
+        });
         tailwind.config = {
             darkMode: 'class',
             theme: {
@@ -105,10 +118,21 @@
         }
 
         @keyframes coinToss {
-            0% { transform: translateY(0) rotateY(0deg) rotateX(0deg) scale(1); }
-            40% { transform: translateY(-75px) rotateY(720deg) rotateX(360deg) scale(1.15); }
-            75% { transform: translateY(-20px) rotateY(1260deg) rotateX(540deg) scale(1.05); }
-            100% { transform: translateY(0) rotateY(1440deg) rotateX(720deg) scale(1); }
+            0% {
+                transform: translateY(0) rotateY(0deg) rotateX(0deg) scale(1);
+            }
+
+            40% {
+                transform: translateY(-75px) rotateY(720deg) rotateX(360deg) scale(1.15);
+            }
+
+            75% {
+                transform: translateY(-20px) rotateY(1260deg) rotateX(540deg) scale(1.05);
+            }
+
+            100% {
+                transform: translateY(0) rotateY(1440deg) rotateX(720deg) scale(1);
+            }
         }
 
         .coin-face {
@@ -160,37 +184,48 @@
         ::-webkit-scrollbar {
             width: 6px;
         }
+
         ::-webkit-scrollbar-track {
             background: transparent;
         }
+
         ::-webkit-scrollbar-thumb {
             background: rgba(181, 137, 56, 0.4);
             border-radius: 3px;
         }
     </style>
 </head>
-<body class="bg-parchment text-ink dark:bg-nightBg dark:text-nightText min-h-screen flex flex-col relative overflow-x-hidden selection:bg-vermilion selection:text-white">
+
+<body
+    class="bg-parchment text-ink dark:bg-nightBg dark:text-nightText min-h-screen flex flex-col relative overflow-x-hidden selection:bg-vermilion selection:text-white">
 
     <!-- 背景太极八卦水印 -->
-    <div class="fixed inset-0 pointer-events-none flex items-center justify-center overflow-hidden opacity-[0.04] dark:opacity-[0.06] z-0">
-        <svg class="w-[620px] h-[620px] sm:w-[820px] sm:h-[820px] animate-spin-slow" viewBox="0 0 200 200" fill="currentColor">
-            <circle cx="100" cy="100" r="96" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 2"/>
-            <circle cx="100" cy="100" r="82" fill="none" stroke="currentColor" stroke-width="1"/>
+    <div
+        class="fixed inset-0 pointer-events-none flex items-center justify-center overflow-hidden opacity-[0.04] dark:opacity-[0.06] z-0">
+        <svg class="w-[620px] h-[620px] sm:w-[820px] sm:h-[820px] animate-spin-slow" viewBox="0 0 200 200"
+            fill="currentColor">
+            <circle cx="100" cy="100" r="96" fill="none" stroke="currentColor" stroke-width="1.5"
+                stroke-dasharray="4 2" />
+            <circle cx="100" cy="100" r="82" fill="none" stroke="currentColor" stroke-width="1" />
             <!-- 太极图 -->
-            <path d="M100,30 A70,70 0 0,1 100,170 A35,35 0 0,1 100,100 A35,35 0 0,0 100,30 Z"/>
-            <circle cx="100" cy="65" r="9" class="fill-parchment dark:fill-nightBg"/>
-            <circle cx="100" cy="135" r="9"/>
-            <circle cx="100" cy="100" r="70" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M100,30 A70,70 0 0,1 100,170 A35,35 0 0,1 100,100 A35,35 0 0,0 100,30 Z" />
+            <circle cx="100" cy="65" r="9" class="fill-parchment dark:fill-nightBg" />
+            <circle cx="100" cy="135" r="9" />
+            <circle cx="100" cy="100" r="70" fill="none" stroke="currentColor" stroke-width="2" />
         </svg>
     </div>
 
     <!-- 自定义提示消息框 (替代 alert) -->
-    <div id="toast-container" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2 w-11/12 max-w-md"></div>
+    <div id="toast-container"
+        class="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2 w-11/12 max-w-md">
+    </div>
 
     <!-- 顶部导航栏 -->
-    <header class="relative z-10 w-full max-w-5xl mx-auto px-4 pt-6 pb-4 flex items-center justify-between border-b border-bronze/20">
+    <header
+        class="relative z-10 w-full max-w-5xl mx-auto px-4 pt-6 pb-4 flex items-center justify-between border-b border-bronze/20">
         <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-full border-2 border-vermilion flex items-center justify-center text-vermilion font-black text-xl shadow-sm bg-parchmentDark/50 dark:bg-nightCard">
+            <div
+                class="w-10 h-10 rounded-full border-2 border-vermilion flex items-center justify-center text-vermilion font-black text-xl shadow-sm bg-parchmentDark/50 dark:bg-nightCard">
                 易
             </div>
             <div>
@@ -203,11 +238,14 @@
         </div>
 
         <div class="flex items-center gap-2">
-            <button onclick="openRulesModal()" class="px-3 py-1.5 text-xs sm:text-sm rounded-lg border border-bronze/40 hover:bg-bronze/10 transition flex items-center gap-1" title="起卦须知">
+            <button onclick="openRulesModal()"
+                class="px-3 py-1.5 text-xs sm:text-sm rounded-lg border border-bronze/40 hover:bg-bronze/10 transition flex items-center gap-1"
+                title="起卦须知">
                 <span>📜</span>
                 <span class="hidden sm:inline">占卜心法</span>
             </button>
-            <button id="theme-toggle" onclick="toggleTheme()" class="p-2 rounded-lg border border-bronze/40 hover:bg-bronze/10 transition" title="切换水墨/宣纸模式">
+            <button id="theme-toggle" onclick="toggleTheme()"
+                class="p-2 rounded-lg border border-bronze/40 hover:bg-bronze/10 transition" title="切换水墨/宣纸模式">
                 <span id="theme-icon">🌙</span>
             </button>
         </div>
@@ -215,10 +253,10 @@
 
     <!-- 主内容区域 -->
     <main class="relative z-10 flex-1 w-full max-w-5xl mx-auto px-4 py-6 sm:py-8">
-        
+
         <!-- 第一阶段：问卜与起卦台 -->
         <section id="divination-stage" class="space-y-6 animate-fade-in">
-            
+
             <!-- 所求之事输入框 -->
             <div class="bg-white/70 dark:bg-nightCard/80 backdrop-blur-sm rounded-2xl p-5 sm:p-6 zen-border">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
@@ -226,21 +264,26 @@
                         <span class="text-vermilion">❖</span> 所求何事（默念于心，亦可输入）
                     </label>
                     <div class="flex flex-wrap gap-1.5 text-xs">
-                        <button type="button" onclick="setTopic('近期事业发展与晋升机遇如何？')" class="px-2.5 py-1 rounded-full bg-bronze/10 hover:bg-bronze/20 text-inkLight dark:text-stone-300 transition">事业前程</button>
-                        <button type="button" onclick="setTopic('近期感情姻缘走向与相处之道？')" class="px-2.5 py-1 rounded-full bg-bronze/10 hover:bg-bronze/20 text-inkLight dark:text-stone-300 transition">感情姻缘</button>
-                        <button type="button" onclick="setTopic('当前面临的重大抉择该如何决断？')" class="px-2.5 py-1 rounded-full bg-bronze/10 hover:bg-bronze/20 text-inkLight dark:text-stone-300 transition">抉择问路</button>
-                        <button type="button" onclick="setTopic('近期财运与投资合作运势如何？')" class="px-2.5 py-1 rounded-full bg-bronze/10 hover:bg-bronze/20 text-inkLight dark:text-stone-300 transition">求财合作</button>
+                        <button type="button" onclick="setTopic('近期事业发展与晋升机遇如何？')"
+                            class="px-2.5 py-1 rounded-full bg-bronze/10 hover:bg-bronze/20 text-inkLight dark:text-stone-300 transition">事业前程</button>
+                        <button type="button" onclick="setTopic('近期感情姻缘走向与相处之道？')"
+                            class="px-2.5 py-1 rounded-full bg-bronze/10 hover:bg-bronze/20 text-inkLight dark:text-stone-300 transition">感情姻缘</button>
+                        <button type="button" onclick="setTopic('当前面临的重大抉择该如何决断？')"
+                            class="px-2.5 py-1 rounded-full bg-bronze/10 hover:bg-bronze/20 text-inkLight dark:text-stone-300 transition">抉择问路</button>
+                        <button type="button" onclick="setTopic('近期财运与投资合作运势如何？')"
+                            class="px-2.5 py-1 rounded-full bg-bronze/10 hover:bg-bronze/20 text-inkLight dark:text-stone-300 transition">求财合作</button>
                     </div>
                 </div>
-                <input type="text" id="question-input" maxlength="60" placeholder="例如：今年跳槽到新公司是否顺利？（不填亦可静心起卦）" 
+                <input type="text" id="question-input" maxlength="60" placeholder="例如：今年跳槽到新公司是否顺利？（不填亦可静心起卦）"
                     class="w-full px-4 py-3 rounded-xl bg-parchment/80 dark:bg-nightBg/90 border border-bronze/40 focus:outline-none focus:border-vermilion text-sm sm:text-base transition placeholder:text-inkLight/50 dark:placeholder:text-stone-500">
             </div>
 
             <!-- 掷币起卦工作区 -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                
+
                 <!-- 左侧：三枚铜钱交互区 (7列) -->
-                <div class="lg:col-span-7 bg-white/70 dark:bg-nightCard/80 backdrop-blur-sm rounded-2xl p-6 zen-border flex flex-col items-center justify-between min-h-[380px]">
+                <div
+                    class="lg:col-span-7 bg-white/70 dark:bg-nightCard/80 backdrop-blur-sm rounded-2xl p-6 zen-border flex flex-col items-center justify-between min-h-[380px]">
                     <div class="w-full flex items-center justify-between border-b border-bronze/20 pb-3">
                         <span class="text-sm font-semibold text-inkLight dark:text-stone-300">
                             起卦进度：<strong id="step-indicator" class="text-vermilion text-base">准备起卦（共六爻）</strong>
@@ -260,29 +303,40 @@
                                         <!-- 字面 (阴=2) -->
                                         <div class="coin-face coin-front">
                                             <svg viewBox="0 0 100 100" class="w-full h-full">
-                                                <circle cx="50" cy="50" r="44" fill="none" stroke="#5E3E0C" stroke-width="2"/>
-                                                <rect x="35" y="35" width="30" height="30" fill="#F7F3EB" stroke="#5E3E0C" stroke-width="3" class="dark:fill-nightBg"/>
-                                                <text x="50" y="23" text-anchor="middle" font-size="13" font-weight="bold" fill="#3D2605">乾</text>
-                                                <text x="50" y="86" text-anchor="middle" font-size="13" font-weight="bold" fill="#3D2605">隆</text>
-                                                <text x="82" y="54" text-anchor="middle" font-size="13" font-weight="bold" fill="#3D2605">通</text>
-                                                <text x="18" y="54" text-anchor="middle" font-size="13" font-weight="bold" fill="#3D2605">宝</text>
+                                                <circle cx="50" cy="50" r="44" fill="none" stroke="#5E3E0C"
+                                                    stroke-width="2" />
+                                                <rect x="35" y="35" width="30" height="30" fill="#F7F3EB"
+                                                    stroke="#5E3E0C" stroke-width="3" class="dark:fill-nightBg" />
+                                                <text x="50" y="23" text-anchor="middle" font-size="13"
+                                                    font-weight="bold" fill="#3D2605">乾</text>
+                                                <text x="50" y="86" text-anchor="middle" font-size="13"
+                                                    font-weight="bold" fill="#3D2605">隆</text>
+                                                <text x="82" y="54" text-anchor="middle" font-size="13"
+                                                    font-weight="bold" fill="#3D2605">通</text>
+                                                <text x="18" y="54" text-anchor="middle" font-size="13"
+                                                    font-weight="bold" fill="#3D2605">宝</text>
                                             </svg>
                                         </div>
                                         <!-- 背纹 (阳=3) -->
                                         <div class="coin-face coin-back">
                                             <svg viewBox="0 0 100 100" class="w-full h-full">
-                                                <circle cx="50" cy="50" r="44" fill="none" stroke="#4D3208" stroke-width="2"/>
-                                                <rect x="35" y="35" width="30" height="30" fill="#F7F3EB" stroke="#4D3208" stroke-width="3" class="dark:fill-nightBg"/>
+                                                <circle cx="50" cy="50" r="44" fill="none" stroke="#4D3208"
+                                                    stroke-width="2" />
+                                                <rect x="35" y="35" width="30" height="30" fill="#F7F3EB"
+                                                    stroke="#4D3208" stroke-width="3" class="dark:fill-nightBg" />
                                                 <!-- 满文/云纹示意 -->
-                                                <path d="M20,42 Q15,50 20,58 M24,45 L24,55" stroke="#3D2605" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-                                                <path d="M80,42 Q85,50 80,58 M76,45 L76,55" stroke="#3D2605" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-                                                <circle cx="50" cy="20" r="2.5" fill="#3D2605"/>
-                                                <circle cx="50" cy="80" r="2.5" fill="#3D2605"/>
+                                                <path d="M20,42 Q15,50 20,58 M24,45 L24,55" stroke="#3D2605"
+                                                    stroke-width="2.5" fill="none" stroke-linecap="round" />
+                                                <path d="M80,42 Q85,50 80,58 M76,45 L76,55" stroke="#3D2605"
+                                                    stroke-width="2.5" fill="none" stroke-linecap="round" />
+                                                <circle cx="50" cy="20" r="2.5" fill="#3D2605" />
+                                                <circle cx="50" cy="80" r="2.5" fill="#3D2605" />
                                             </svg>
                                         </div>
                                     </div>
                                 </div>
-                                <span id="coin-label-0" class="text-xs font-semibold text-inkLight dark:text-stone-400">字（阴）</span>
+                                <span id="coin-label-0"
+                                    class="text-xs font-semibold text-inkLight dark:text-stone-400">字（阴）</span>
                             </div>
 
                             <!-- 铜钱 2 -->
@@ -291,27 +345,38 @@
                                     <div class="coin" id="coin-1">
                                         <div class="coin-face coin-front">
                                             <svg viewBox="0 0 100 100" class="w-full h-full">
-                                                <circle cx="50" cy="50" r="44" fill="none" stroke="#5E3E0C" stroke-width="2"/>
-                                                <rect x="35" y="35" width="30" height="30" fill="#F7F3EB" stroke="#5E3E0C" stroke-width="3" class="dark:fill-nightBg"/>
-                                                <text x="50" y="23" text-anchor="middle" font-size="13" font-weight="bold" fill="#3D2605">乾</text>
-                                                <text x="50" y="86" text-anchor="middle" font-size="13" font-weight="bold" fill="#3D2605">隆</text>
-                                                <text x="82" y="54" text-anchor="middle" font-size="13" font-weight="bold" fill="#3D2605">通</text>
-                                                <text x="18" y="54" text-anchor="middle" font-size="13" font-weight="bold" fill="#3D2605">宝</text>
+                                                <circle cx="50" cy="50" r="44" fill="none" stroke="#5E3E0C"
+                                                    stroke-width="2" />
+                                                <rect x="35" y="35" width="30" height="30" fill="#F7F3EB"
+                                                    stroke="#5E3E0C" stroke-width="3" class="dark:fill-nightBg" />
+                                                <text x="50" y="23" text-anchor="middle" font-size="13"
+                                                    font-weight="bold" fill="#3D2605">乾</text>
+                                                <text x="50" y="86" text-anchor="middle" font-size="13"
+                                                    font-weight="bold" fill="#3D2605">隆</text>
+                                                <text x="82" y="54" text-anchor="middle" font-size="13"
+                                                    font-weight="bold" fill="#3D2605">通</text>
+                                                <text x="18" y="54" text-anchor="middle" font-size="13"
+                                                    font-weight="bold" fill="#3D2605">宝</text>
                                             </svg>
                                         </div>
                                         <div class="coin-face coin-back">
                                             <svg viewBox="0 0 100 100" class="w-full h-full">
-                                                <circle cx="50" cy="50" r="44" fill="none" stroke="#4D3208" stroke-width="2"/>
-                                                <rect x="35" y="35" width="30" height="30" fill="#F7F3EB" stroke="#4D3208" stroke-width="3" class="dark:fill-nightBg"/>
-                                                <path d="M20,42 Q15,50 20,58 M24,45 L24,55" stroke="#3D2605" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-                                                <path d="M80,42 Q85,50 80,58 M76,45 L76,55" stroke="#3D2605" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-                                                <circle cx="50" cy="20" r="2.5" fill="#3D2605"/>
-                                                <circle cx="50" cy="80" r="2.5" fill="#3D2605"/>
+                                                <circle cx="50" cy="50" r="44" fill="none" stroke="#4D3208"
+                                                    stroke-width="2" />
+                                                <rect x="35" y="35" width="30" height="30" fill="#F7F3EB"
+                                                    stroke="#4D3208" stroke-width="3" class="dark:fill-nightBg" />
+                                                <path d="M20,42 Q15,50 20,58 M24,45 L24,55" stroke="#3D2605"
+                                                    stroke-width="2.5" fill="none" stroke-linecap="round" />
+                                                <path d="M80,42 Q85,50 80,58 M76,45 L76,55" stroke="#3D2605"
+                                                    stroke-width="2.5" fill="none" stroke-linecap="round" />
+                                                <circle cx="50" cy="20" r="2.5" fill="#3D2605" />
+                                                <circle cx="50" cy="80" r="2.5" fill="#3D2605" />
                                             </svg>
                                         </div>
                                     </div>
                                 </div>
-                                <span id="coin-label-1" class="text-xs font-semibold text-inkLight dark:text-stone-400">字（阴）</span>
+                                <span id="coin-label-1"
+                                    class="text-xs font-semibold text-inkLight dark:text-stone-400">字（阴）</span>
                             </div>
 
                             <!-- 铜钱 3 -->
@@ -320,55 +385,71 @@
                                     <div class="coin" id="coin-2">
                                         <div class="coin-face coin-front">
                                             <svg viewBox="0 0 100 100" class="w-full h-full">
-                                                <circle cx="50" cy="50" r="44" fill="none" stroke="#5E3E0C" stroke-width="2"/>
-                                                <rect x="35" y="35" width="30" height="30" fill="#F7F3EB" stroke="#5E3E0C" stroke-width="3" class="dark:fill-nightBg"/>
-                                                <text x="50" y="23" text-anchor="middle" font-size="13" font-weight="bold" fill="#3D2605">乾</text>
-                                                <text x="50" y="86" text-anchor="middle" font-size="13" font-weight="bold" fill="#3D2605">隆</text>
-                                                <text x="82" y="54" text-anchor="middle" font-size="13" font-weight="bold" fill="#3D2605">通</text>
-                                                <text x="18" y="54" text-anchor="middle" font-size="13" font-weight="bold" fill="#3D2605">宝</text>
+                                                <circle cx="50" cy="50" r="44" fill="none" stroke="#5E3E0C"
+                                                    stroke-width="2" />
+                                                <rect x="35" y="35" width="30" height="30" fill="#F7F3EB"
+                                                    stroke="#5E3E0C" stroke-width="3" class="dark:fill-nightBg" />
+                                                <text x="50" y="23" text-anchor="middle" font-size="13"
+                                                    font-weight="bold" fill="#3D2605">乾</text>
+                                                <text x="50" y="86" text-anchor="middle" font-size="13"
+                                                    font-weight="bold" fill="#3D2605">隆</text>
+                                                <text x="82" y="54" text-anchor="middle" font-size="13"
+                                                    font-weight="bold" fill="#3D2605">通</text>
+                                                <text x="18" y="54" text-anchor="middle" font-size="13"
+                                                    font-weight="bold" fill="#3D2605">宝</text>
                                             </svg>
                                         </div>
                                         <div class="coin-face coin-back">
                                             <svg viewBox="0 0 100 100" class="w-full h-full">
-                                                <circle cx="50" cy="50" r="44" fill="none" stroke="#4D3208" stroke-width="2"/>
-                                                <rect x="35" y="35" width="30" height="30" fill="#F7F3EB" stroke="#4D3208" stroke-width="3" class="dark:fill-nightBg"/>
-                                                <path d="M20,42 Q15,50 20,58 M24,45 L24,55" stroke="#3D2605" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-                                                <path d="M80,42 Q85,50 80,58 M76,45 L76,55" stroke="#3D2605" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-                                                <circle cx="50" cy="20" r="2.5" fill="#3D2605"/>
-                                                <circle cx="50" cy="80" r="2.5" fill="#3D2605"/>
+                                                <circle cx="50" cy="50" r="44" fill="none" stroke="#4D3208"
+                                                    stroke-width="2" />
+                                                <rect x="35" y="35" width="30" height="30" fill="#F7F3EB"
+                                                    stroke="#4D3208" stroke-width="3" class="dark:fill-nightBg" />
+                                                <path d="M20,42 Q15,50 20,58 M24,45 L24,55" stroke="#3D2605"
+                                                    stroke-width="2.5" fill="none" stroke-linecap="round" />
+                                                <path d="M80,42 Q85,50 80,58 M76,45 L76,55" stroke="#3D2605"
+                                                    stroke-width="2.5" fill="none" stroke-linecap="round" />
+                                                <circle cx="50" cy="20" r="2.5" fill="#3D2605" />
+                                                <circle cx="50" cy="80" r="2.5" fill="#3D2605" />
                                             </svg>
                                         </div>
                                     </div>
                                 </div>
-                                <span id="coin-label-2" class="text-xs font-semibold text-inkLight dark:text-stone-400">字（阴）</span>
+                                <span id="coin-label-2"
+                                    class="text-xs font-semibold text-inkLight dark:text-stone-400">字（阴）</span>
                             </div>
                         </div>
 
                         <!-- 单次掷币结果播报 -->
-                        <div id="toss-feedback" class="mt-5 h-7 text-sm sm:text-base font-bold text-vermilion tracking-wide text-center">
+                        <div id="toss-feedback"
+                            class="mt-5 h-7 text-sm sm:text-base font-bold text-vermilion tracking-wide text-center">
                             静心凝神，点击下方按钮掷出第一爻
                         </div>
                     </div>
 
                     <!-- 操作按钮组 -->
                     <div class="w-full flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-                        <button id="btn-toss" onclick="tossCoins()" class="w-full sm:w-auto flex-1 max-w-xs py-3.5 px-6 rounded-xl bg-vermilion hover:bg-[#9E2E1F] active:scale-[0.98] text-white font-bold text-base tracking-widest shadow-lg shadow-vermilion/25 transition flex items-center justify-center gap-2 cursor-pointer">
+                        <button id="btn-toss" onclick="tossCoins()"
+                            class="w-full sm:w-auto flex-1 max-w-xs py-3.5 px-6 rounded-xl bg-vermilion hover:bg-[#9E2E1F] active:scale-[0.98] text-white font-bold text-base tracking-widest shadow-lg shadow-vermilion/25 transition flex items-center justify-center gap-2 cursor-pointer">
                             <span>🪙</span>
                             <span id="btn-toss-text">掷出初爻 (1/6)</span>
                         </button>
-                        <button id="btn-quick" onclick="quickDivination()" class="w-full sm:w-auto py-3.5 px-5 rounded-xl border border-bronze text-bronze hover:bg-bronze hover:text-white active:scale-[0.98] font-bold text-sm tracking-wider transition cursor-pointer">
+                        <button id="btn-quick" onclick="quickDivination()"
+                            class="w-full sm:w-auto py-3.5 px-5 rounded-xl border border-bronze text-bronze hover:bg-bronze hover:text-white active:scale-[0.98] font-bold text-sm tracking-wider transition cursor-pointer">
                             ⚡ 一键起卦
                         </button>
                     </div>
                 </div>
 
                 <!-- 右侧：六爻生成实时画卷 (5列) -->
-                <div class="lg:col-span-5 bg-white/70 dark:bg-nightCard/80 backdrop-blur-sm rounded-2xl p-6 zen-border flex flex-col justify-between">
+                <div
+                    class="lg:col-span-5 bg-white/70 dark:bg-nightCard/80 backdrop-blur-sm rounded-2xl p-6 zen-border flex flex-col justify-between">
                     <div class="flex items-center justify-between border-b border-bronze/20 pb-3">
                         <h2 class="text-base font-bold flex items-center gap-2">
                             <span class="text-bronze">☰</span> 卦象演化台
                         </h2>
-                        <button onclick="resetDivination()" class="text-xs text-inkLight hover:text-vermilion dark:text-stone-400 transition underline">
+                        <button onclick="resetDivination()"
+                            class="text-xs text-inkLight hover:text-vermilion dark:text-stone-400 transition underline">
                             清空重来
                         </button>
                     </div>
@@ -378,7 +459,8 @@
                         <!-- 由 JS 动态渲染 6 个槽位 -->
                     </div>
 
-                    <div class="text-xs text-inkLight dark:text-stone-400 bg-parchmentDark/60 dark:bg-nightBg/60 p-3 rounded-xl leading-relaxed">
+                    <div
+                        class="text-xs text-inkLight dark:text-stone-400 bg-parchmentDark/60 dark:bg-nightBg/60 p-3 rounded-xl leading-relaxed">
                         <p><strong>规则提示：</strong>背为阳（3），字为阴（2）。</p>
                         <p>三背为<strong>老阳（9 ○）</strong>，三字为<strong>老阴（6 ✕）</strong>，皆为动爻，遇动则变。</p>
                     </div>
@@ -388,9 +470,10 @@
 
         <!-- 第二阶段：解卦结果展示区 (默认隐藏) -->
         <section id="result-stage" class="hidden space-y-6 animate-fade-in">
-            
+
             <!-- 顶部操作条与所问之事 -->
-            <div class="bg-white/80 dark:bg-nightCard/90 backdrop-blur-sm rounded-2xl p-5 zen-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div
+                class="bg-white/80 dark:bg-nightCard/90 backdrop-blur-sm rounded-2xl p-5 zen-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <div class="text-xs text-bronze font-semibold tracking-wider mb-1">所占之事 · 卦象已成</div>
                     <h2 id="result-question" class="text-lg sm:text-xl font-bold text-ink dark:text-nightText">
@@ -398,10 +481,12 @@
                     </h2>
                 </div>
                 <div class="flex items-center gap-2.5 shrink-0">
-                    <button onclick="copyResult()" class="px-4 py-2 rounded-xl border border-bronze/50 hover:bg-bronze/10 text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer">
+                    <button onclick="copyResult()"
+                        class="px-4 py-2 rounded-xl border border-bronze/50 hover:bg-bronze/10 text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer">
                         <span>📋</span> 复制卦象
                     </button>
-                    <button onclick="resetDivination()" class="px-4 py-2 rounded-xl bg-vermilion hover:bg-[#9E2E1F] text-white text-sm font-semibold shadow transition flex items-center gap-1.5 cursor-pointer">
+                    <button onclick="resetDivination()"
+                        class="px-4 py-2 rounded-xl bg-vermilion hover:bg-[#9E2E1F] text-white text-sm font-semibold shadow transition flex items-center gap-1.5 cursor-pointer">
                         <span>🔄</span> 重新起卦
                     </button>
                 </div>
@@ -413,65 +498,79 @@
                 <div class="bg-white/80 dark:bg-nightCard/90 rounded-2xl p-6 zen-border relative overflow-hidden">
                     <div class="flex items-start justify-between mb-4">
                         <div>
-                            <span class="inline-block px-2.5 py-0.5 text-xs font-bold rounded bg-vermilion/10 text-vermilion mb-1.5">本卦（当下处境）</span>
-                            <h3 id="primary-name" class="text-2xl sm:text-3xl font-black tracking-wide flex items-center gap-2">
+                            <span
+                                class="inline-block px-2.5 py-0.5 text-xs font-bold rounded bg-vermilion/10 text-vermilion mb-1.5">本卦（当下处境）</span>
+                            <h3 id="primary-name"
+                                class="text-2xl sm:text-3xl font-black tracking-wide flex items-center gap-2">
                                 乾为天
                             </h3>
                             <p id="primary-trigrams" class="text-xs sm:text-sm text-inkLight dark:text-stone-400 mt-1">
                                 上乾下乾 · 八纯卦
                             </p>
                         </div>
-                        <div id="primary-symbol" class="text-5xl sm:text-6xl leading-none text-vermilion select-none font-serif">
+                        <div id="primary-symbol"
+                            class="text-5xl sm:text-6xl leading-none text-vermilion select-none font-serif">
                             ䷀
                         </div>
                     </div>
 
                     <!-- 本卦六爻图 -->
-                    <div id="primary-lines-view" class="my-4 p-4 rounded-xl bg-parchment/70 dark:bg-nightBg/70 border border-bronze/20 space-y-2.5">
+                    <div id="primary-lines-view"
+                        class="my-4 p-4 rounded-xl bg-parchment/70 dark:bg-nightBg/70 border border-bronze/20 space-y-2.5">
                     </div>
 
                     <div class="mt-4 pt-3 border-t border-bronze/20">
                         <p class="text-sm font-bold text-vermilion mb-1">【卦辞】</p>
                         <p id="primary-judgment" class="text-sm sm:text-base font-semibold leading-relaxed"></p>
                         <p class="text-sm font-bold text-bronze mt-3 mb-1">【象曰】</p>
-                        <p id="primary-image" class="text-xs sm:text-sm text-inkLight dark:text-stone-300 leading-relaxed"></p>
+                        <p id="primary-image"
+                            class="text-xs sm:text-sm text-inkLight dark:text-stone-300 leading-relaxed"></p>
                     </div>
                 </div>
 
                 <!-- 变卦卡片 -->
-                <div id="transformed-card" class="bg-white/80 dark:bg-nightCard/90 rounded-2xl p-6 zen-border relative overflow-hidden flex flex-col justify-between">
+                <div id="transformed-card"
+                    class="bg-white/80 dark:bg-nightCard/90 rounded-2xl p-6 zen-border relative overflow-hidden flex flex-col justify-between">
                     <!-- 有动爻时显示变卦，无动爻时显示静卦说明 -->
                     <div id="transformed-content">
                         <div class="flex items-start justify-between mb-4">
                             <div>
-                                <span class="inline-block px-2.5 py-0.5 text-xs font-bold rounded bg-bronze/15 text-bronze mb-1.5">变卦 / 之卦（发展趋势）</span>
+                                <span
+                                    class="inline-block px-2.5 py-0.5 text-xs font-bold rounded bg-bronze/15 text-bronze mb-1.5">变卦
+                                    / 之卦（发展趋势）</span>
                                 <h3 id="transformed-name" class="text-2xl sm:text-3xl font-black tracking-wide">
                                     --
                                 </h3>
-                                <p id="transformed-trigrams" class="text-xs sm:text-sm text-inkLight dark:text-stone-400 mt-1">
+                                <p id="transformed-trigrams"
+                                    class="text-xs sm:text-sm text-inkLight dark:text-stone-400 mt-1">
                                     --
                                 </p>
                             </div>
-                            <div id="transformed-symbol" class="text-5xl sm:text-6xl leading-none text-bronze select-none font-serif">
+                            <div id="transformed-symbol"
+                                class="text-5xl sm:text-6xl leading-none text-bronze select-none font-serif">
                                 ䷁
                             </div>
                         </div>
 
                         <!-- 变卦六爻图 -->
-                        <div id="transformed-lines-view" class="my-4 p-4 rounded-xl bg-parchment/70 dark:bg-nightBg/70 border border-bronze/20 space-y-2.5">
+                        <div id="transformed-lines-view"
+                            class="my-4 p-4 rounded-xl bg-parchment/70 dark:bg-nightBg/70 border border-bronze/20 space-y-2.5">
                         </div>
 
                         <div class="mt-4 pt-3 border-t border-bronze/20">
                             <p class="text-sm font-bold text-bronze mb-1">【变卦卦辞】</p>
                             <p id="transformed-judgment" class="text-sm sm:text-base font-semibold leading-relaxed"></p>
                             <p class="text-sm font-bold text-inkLight dark:text-stone-400 mt-3 mb-1">【变卦象曰】</p>
-                            <p id="transformed-image" class="text-xs sm:text-sm text-inkLight dark:text-stone-300 leading-relaxed"></p>
+                            <p id="transformed-image"
+                                class="text-xs sm:text-sm text-inkLight dark:text-stone-300 leading-relaxed"></p>
                         </div>
                     </div>
 
                     <!-- 静卦专属展示 -->
-                    <div id="static-hexagram-notice" class="hidden h-full flex flex-col items-center justify-center text-center py-8 px-4">
-                        <div class="w-16 h-16 rounded-full border-2 border-bronze/40 flex items-center justify-center text-3xl text-bronze mb-4">
+                    <div id="static-hexagram-notice"
+                        class="hidden h-full flex flex-col items-center justify-center text-center py-8 px-4">
+                        <div
+                            class="w-16 h-16 rounded-full border-2 border-bronze/40 flex items-center justify-center text-3xl text-bronze mb-4">
                             静
                         </div>
                         <h3 class="text-xl font-bold mb-2">六爻皆静 · 无变卦</h3>
@@ -500,7 +599,8 @@
                         <span class="seal-stamp text-sm">易理详批</span>
                         <span>白话精解与多维启示</span>
                     </h3>
-                    <span id="hexagram-nature-tag" class="px-3 py-1 rounded-full text-xs font-bold bg-bronze/15 text-bronze">
+                    <span id="hexagram-nature-tag"
+                        class="px-3 py-1 rounded-full text-xs font-bold bg-bronze/15 text-bronze">
                         上上卦
                     </span>
                 </div>
@@ -510,7 +610,9 @@
                     <h4 class="font-bold text-base text-vermilion flex items-center gap-1.5">
                         <span>◈</span> 卦象总论与处世智慧
                     </h4>
-                    <p id="interp-overview" class="text-sm sm:text-base leading-relaxed text-ink dark:text-stone-200 bg-parchment/60 dark:bg-nightBg/50 p-4 rounded-xl"></p>
+                    <p id="interp-overview"
+                        class="text-sm sm:text-base leading-relaxed text-ink dark:text-stone-200 bg-parchment/60 dark:bg-nightBg/50 p-4 rounded-xl">
+                    </p>
                 </div>
 
                 <!-- 四维运势网格 -->
@@ -547,43 +649,51 @@
                 <!-- 动爻变局补充（如有变卦） -->
                 <div id="transformation-insight-box" class="hidden p-4 rounded-xl bg-bronze/10 border border-bronze/30">
                     <h4 class="font-bold text-sm text-bronze mb-1.5">☯ 动变启示（由本卦向变卦演进）</h4>
-                    <p id="transformation-insight-text" class="text-sm leading-relaxed text-ink dark:text-stone-200"></p>
+                    <p id="transformation-insight-text" class="text-sm leading-relaxed text-ink dark:text-stone-200">
+                    </p>
                 </div>
             </div>
         </section>
     </main>
 
     <!-- 页脚 -->
-    <footer class="relative z-10 w-full max-w-5xl mx-auto px-4 py-6 text-center text-xs text-inkLight dark:text-stone-500 border-t border-bronze/15">
+    <footer
+        class="relative z-10 w-full max-w-5xl mx-auto px-4 py-6 text-center text-xs text-inkLight dark:text-stone-500 border-t border-bronze/15">
         <p>“善易者不占” —— 卦象乃天地自然之理的映射，重在启迪心智、审时度势，最终决定权仍在您自己手中。</p>
     </footer>
 
     <!-- 占卜心法弹窗 Modal -->
-    <div id="rules-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-        <div class="bg-parchment dark:bg-nightCard border border-bronze/50 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 animate-fade-in">
+    <div id="rules-modal"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+        <div
+            class="bg-parchment dark:bg-nightCard border border-bronze/50 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 animate-fade-in">
             <div class="flex items-center justify-between border-b border-bronze/20 pb-3">
                 <h3 class="text-lg font-bold flex items-center gap-2">
                     <span class="text-vermilion">📜</span> 金钱卦占卜心法与原理
                 </h3>
-                <button onclick="closeRulesModal()" class="text-xl leading-none hover:text-vermilion px-2">&times;</button>
+                <button onclick="closeRulesModal()"
+                    class="text-xl leading-none hover:text-vermilion px-2">&times;</button>
             </div>
-            <div class="space-y-3 text-sm text-inkLight dark:text-stone-300 leading-relaxed max-h-[65vh] overflow-y-auto pr-1">
+            <div
+                class="space-y-3 text-sm text-inkLight dark:text-stone-300 leading-relaxed max-h-[65vh] overflow-y-auto pr-1">
                 <p><strong>1. 占卜三不占原则：</strong><br>
-                ① <strong>不诚不占</strong>：心浮气躁、心存戏谑时不占；<br>
-                ② <strong>不义不占</strong>：违背道义、损人利己之事不占；<br>
-                ③ <strong>不疑不占</strong>：已有定见、无需决断之事不占。</p>
+                    ① <strong>不诚不占</strong>：心浮气躁、心存戏谑时不占；<br>
+                    ② <strong>不义不占</strong>：违背道义、损人利己之事不占；<br>
+                    ③ <strong>不疑不占</strong>：已有定见、无需决断之事不占。</p>
                 <p><strong>2. 三枚铜钱起卦法（火珠林法）：</strong><br>
-                取三枚古铜钱（以“乾隆通宝”或“开元通宝”为佳），有汉字的一面为<strong>字（阴，代表数字 2）</strong>，无汉字有满文/纹饰的一面为<strong>背（阳，代表数字 3）</strong>。</p>
+                    取三枚古铜钱（以“乾隆通宝”或“开元通宝”为佳），有汉字的一面为<strong>字（阴，代表数字 2）</strong>，无汉字有满文/纹饰的一面为<strong>背（阳，代表数字
+                        3）</strong>。</p>
                 <p><strong>3. 六爻成卦规则（自下而上）：</strong><br>
-                每次掷出三枚铜钱，将三者数值相加：<br>
-                • <strong>三背（3+3+3 = 9）</strong>：称为<strong>老阳（○）</strong>，画为阳爻，且为动爻，物极必反，将变为阴爻。<br>
-                • <strong>二背一字（3+3+2 = 8）</strong>：称为<strong>少阴（⚋）</strong>，画为阴爻，静而不动。<br>
-                • <strong>一背二字（3+2+2 = 7）</strong>：称为<strong>少阳（⚊）</strong>，画为阳爻，静而不动。<br>
-                • <strong>三字（2+2+2 = 6）</strong>：称为<strong>老阴（✕）</strong>，画为阴爻，且为动爻，物极必反，将变为阳爻。</p>
+                    每次掷出三枚铜钱，将三者数值相加：<br>
+                    • <strong>三背（3+3+3 = 9）</strong>：称为<strong>老阳（○）</strong>，画为阳爻，且为动爻，物极必反，将变为阴爻。<br>
+                    • <strong>二背一字（3+3+2 = 8）</strong>：称为<strong>少阴（⚋）</strong>，画为阴爻，静而不动。<br>
+                    • <strong>一背二字（3+2+2 = 7）</strong>：称为<strong>少阳（⚊）</strong>，画为阳爻，静而不动。<br>
+                    • <strong>三字（2+2+2 = 6）</strong>：称为<strong>老阴（✕）</strong>，画为阴爻，且为动爻，物极必反，将变为阳爻。</p>
                 <p>连续掷六次，依次生成<strong>初爻、二爻、三爻、四爻、五爻、上爻</strong>，下三爻为内卦（下卦），上三爻为外卦（上卦），组合成周易六十四卦之一。</p>
             </div>
             <div class="pt-2 text-right">
-                <button onclick="closeRulesModal()" class="px-5 py-2 rounded-xl bg-vermilion text-white text-sm font-bold hover:bg-[#9E2E1F] transition">
+                <button onclick="closeRulesModal()"
+                    class="px-5 py-2 rounded-xl bg-vermilion text-white text-sm font-bold hover:bg-[#9E2E1F] transition">
                     谨记于心
                 </button>
             </div>
@@ -1366,7 +1476,7 @@
             for (let i = 0; i < 3; i++) {
                 const coinEl = document.getElementById(`coin-${i}`);
                 const labelEl = document.getElementById(`coin-label-${i}`);
-                
+
                 // 重置动画类
                 coinEl.classList.remove('flipping');
                 void coinEl.offsetWidth; // 强制重绘
@@ -1446,7 +1556,7 @@
             for (let i = 5; i >= 0; i--) {
                 const toss = state.tosses[i];
                 const row = document.createElement('div');
-                row.className = 'flex items-center justify-between gap-3 px-3 py-2 rounded-xl transition ' + 
+                row.className = 'flex items-center justify-between gap-3 px-3 py-2 rounded-xl transition ' +
                     (toss ? 'bg-parchment/90 dark:bg-nightBg/80 border border-bronze/30' : 'border border-dashed border-bronze/25 opacity-55');
 
                 const posSpan = `<span class="text-xs font-bold w-10 text-inkLight dark:text-stone-400">${YAO_POSITIONS[i]}</span>`;
@@ -1566,7 +1676,7 @@
                 document.getElementById('transformed-image').textContent = transformedHex.image;
                 renderHexagramLines('transformed-lines-view', transformedLines, true);
 
-                document.getElementById('transformation-insight-text').innerHTML = 
+                document.getElementById('transformation-insight-text').innerHTML =
                     `本卦为<strong>【${primaryHex.name}】</strong>，因 <strong>${movingIndices.map(i => YAO_POSITIONS[i]).join('、')}</strong> 发动，演化为<strong>【${transformedHex.name}】</strong>。这意味着事态正处于动态演变之中：当下需遵循“${primaryHex.name}”的处世智慧稳住局面，而事情的最终走向与长远归宿将向“${transformedHex.name}”靠拢——${transformedHex.advice}`;
             } else {
                 transContent.classList.add('hidden');
@@ -1678,4 +1788,5 @@
         }
     </script>
 </body>
+
 </html>
