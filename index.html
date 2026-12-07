@@ -356,7 +356,8 @@
         }
     </style>
     <!-- Umami Analytics -->
-    <script defer src="https://cloud.umami.is/script.js" data-website-id="3605c372-c5de-4447-b327-792a391d7c52"></script>
+    <script defer src="https://cloud.umami.is/script.js"
+        data-website-id="3605c372-c5de-4447-b327-792a391d7c52"></script>
 
 </head>
 
@@ -463,7 +464,7 @@
                 icon: "🪖",
                 color: "green"
             },
-            metalmax:{
+            metalmax: {
                 title: "重装机兵",
                 icon: "🪖",
                 color: "green"
@@ -527,7 +528,7 @@
                     title.textContent = info.title + info.icon;
 
                     const description = document.createElement("p");
-                    description.textContent = `${game.name}（--）`;
+                    description.textContent = `${game.name}（累计访问：--）`;
                     description.className = `game-text ${info.color}`;
                     description.dataset.gameName = game.name;
 
@@ -563,25 +564,33 @@
                     cache: "no-store"
                 });
 
-                if (!response.ok) throw new Error(`统计接口 HTTP ${response.status}`);
+                if (!response.ok) {
+                    throw new Error(`统计接口 HTTP ${response.status}`);
+                }
 
                 const result = await response.json();
+
                 if (!result.success || !Array.isArray(result.data)) {
                     throw new Error("统计接口返回的数据格式不正确");
                 }
 
                 const counts = Object.fromEntries(
-                    result.data.map(item => [item.game_id, Number(item.views) || 0])
+                    result.data.map(item => [
+                        item.game_id,
+                        Number(item.views) || 0
+                    ])
                 );
 
                 document.querySelectorAll(".game-text[data-game-name]").forEach(element => {
                     const gameId = element.dataset.gameName;
                     const value = counts[gameId] ?? 0;
-                    element.textContent = `${element.dataset.gameName}（${count}）`;
+
+                    element.textContent =
+                        `${gameId}（累计访问：${value}）`;
                 });
+
             } catch (error) {
                 console.warn("游戏访问量加载失败：", error);
-                // 接口暂时不可用时保留占位文字，不影响游戏列表和游戏启动
             }
         }
 
