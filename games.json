@@ -78,5 +78,9 @@
   {
     "name": "travian-web",
     "url": "./travian-web/"
+  },
+  {
+    "name": "yijing",
+    "url": "./yijing/"
   }
 ]
