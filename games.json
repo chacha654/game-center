@@ -1,9 +1,5 @@
 [
   {
-    "name": "4heros",
-    "url": "./4heros/"
-  },
-  {
     "name": "castlevania",
     "url": "./castlevania/"
   },
@@ -58,6 +54,10 @@
   {
     "name": "sokoban",
     "url": "./sokoban/"
+  },
+  {
+    "name": "space-invader",
+    "url": "./space-invader/"
   },
   {
     "name": "starrylink-phone",
