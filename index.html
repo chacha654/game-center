@@ -236,6 +236,14 @@
             min-width: 0;
         }
 
+        /* 游戏累计访问量 */
+        .game-views {
+            margin: 6px 0 0;
+            color: #7f91aa;
+            font-size: 11px;
+            line-height: 1.4;
+        }
+
         /* 开始游戏按钮 */
         .play-btn {
             width: 50px;
@@ -522,12 +530,17 @@
                     description.textContent = game.name;
                     description.className = `game-text ${info.color}`;
 
+                    const views = document.createElement("p");
+                    views.className = "game-views";
+                    views.dataset.gameName = game.name;
+                    views.textContent = "累计访问：--";
+
                     const link = document.createElement("a");
                     link.className = `play-btn ${info.color}`;
                     link.href = game.url;
                     link.textContent = "▶";
 
-                    textArea.append(title, description);
+                    textArea.append(title, description, views);
                     content.append(textArea, link);
                     card.append(content);
 
@@ -544,7 +557,28 @@
             }
         }
 
-        loadGames();
+        // 读取 GitHub Actions 定时生成的累计访问量；统计文件不可用时不影响游戏列表。
+        async function loadGameStats() {
+            try {
+                const response = await fetch("./stats.json", { cache: "no-store" });
+                if (!response.ok) throw new Error("无法读取 stats.json");
+
+                const stats = await response.json();
+                const counts = stats.games || {};
+
+                document.querySelectorAll(".game-views").forEach(element => {
+                    const name = element.dataset.gameName;
+                    const value = counts[name];
+                    if (Number.isFinite(Number(value)) && value !== undefined && value !== null) {
+                        element.textContent = `累计访问：${Number(value).toLocaleString("zh-CN")} 次`;
+                    }
+                });
+            } catch (error) {
+                console.warn("游戏访问量加载失败：", error);
+            }
+        }
+
+        loadGames().then(loadGameStats);
     </script>
 
 
