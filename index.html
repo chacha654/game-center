@@ -527,20 +527,16 @@
                     title.textContent = info.title + info.icon;
 
                     const description = document.createElement("p");
-                    description.textContent = game.name;
+                    description.textContent = `${game.name}（--）`;
                     description.className = `game-text ${info.color}`;
-
-                    const views = document.createElement("p");
-                    views.className = "game-views";
-                    views.dataset.gameName = game.name;
-                    views.textContent = "累计访问：--";
+                    description.dataset.gameName = game.name;
 
                     const link = document.createElement("a");
                     link.className = `play-btn ${info.color}`;
                     link.href = game.url;
                     link.textContent = "▶";
 
-                    textArea.append(title, description, views);
+                    textArea.append(title, description);
                     content.append(textArea, link);
                     card.append(content);
 
@@ -578,10 +574,10 @@
                     result.data.map(item => [item.game_id, Number(item.views) || 0])
                 );
 
-                document.querySelectorAll(".game-views").forEach(element => {
+                document.querySelectorAll(".game-text[data-game-name]").forEach(element => {
                     const gameId = element.dataset.gameName;
                     const value = counts[gameId] ?? 0;
-                    element.textContent = `累计访问：${value.toLocaleString("zh-CN")} 次`;
+                    element.textContent = `${element.dataset.gameName}（${count}）`;
                 });
             } catch (error) {
                 console.warn("游戏访问量加载失败：", error);
