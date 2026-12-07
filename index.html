@@ -557,24 +557,35 @@
             }
         }
 
-        // 读取 GitHub Actions 定时生成的累计访问量；统计文件不可用时不影响游戏列表。
+        // 从 CloudBase PostgreSQL 读取所有游戏的累计访问量
+        const STATS_API = "https://classical-orca-d3gj4jpp75c22d593-1542796321.ap-shanghai.app.tcloudbase.com/gamecenter-stats";
+
         async function loadGameStats() {
             try {
-                const response = await fetch("./stats.json", { cache: "no-store" });
-                if (!response.ok) throw new Error("无法读取 stats.json");
+                const response = await fetch(`${STATS_API}?action=stats`, {
+                    method: "GET",
+                    cache: "no-store"
+                });
 
-                const stats = await response.json();
-                const counts = stats.games || {};
+                if (!response.ok) throw new Error(`统计接口 HTTP ${response.status}`);
+
+                const result = await response.json();
+                if (!result.success || !Array.isArray(result.data)) {
+                    throw new Error("统计接口返回的数据格式不正确");
+                }
+
+                const counts = Object.fromEntries(
+                    result.data.map(item => [item.game_id, Number(item.views) || 0])
+                );
 
                 document.querySelectorAll(".game-views").forEach(element => {
-                    const name = element.dataset.gameName;
-                    const value = counts[name];
-                    if (Number.isFinite(Number(value)) && value !== undefined && value !== null) {
-                        element.textContent = `累计访问：${Number(value).toLocaleString("zh-CN")} 次`;
-                    }
+                    const gameId = element.dataset.gameName;
+                    const value = counts[gameId] ?? 0;
+                    element.textContent = `累计访问：${value.toLocaleString("zh-CN")} 次`;
                 });
             } catch (error) {
                 console.warn("游戏访问量加载失败：", error);
+                // 接口暂时不可用时保留占位文字，不影响游戏列表和游戏启动
             }
         }
 
