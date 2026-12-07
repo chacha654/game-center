@@ -240,7 +240,7 @@
         .game-views {
             margin: 6px 0 0;
             color: #7f91aa;
-            font-size: 11px;
+            font-size: 12px;
             line-height: 1.4;
         }
 
@@ -538,7 +538,7 @@
                     const views = document.createElement("p");
                     views.className = "game-views";
                     views.dataset.gameName = game.name;
-                    views.textContent = "累计访问：--";
+                    views.textContent = "visit：--";
 
                     const link = document.createElement("a");
                     link.className = `play-btn ${info.color}`;
@@ -586,7 +586,7 @@
                 document.querySelectorAll(".game-views").forEach(element => {
                     const gameId = element.dataset.gameName;
                     const value = counts[gameId] ?? 0;
-                    element.textContent = `累计访问：${value.toLocaleString("zh-CN")} 次`;
+                    element.textContent = `visit：${value.toLocaleString("zh-CN")} 次`;
                 });
             } catch (error) {
                 console.warn("游戏访问量加载失败：", error);
