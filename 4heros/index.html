@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>四勇者远征记 - 回合制RPG</title>
+  <style>
+    :root {
+      --bg: #12151e;
+      --panel: #1c2130;
+      --panel-light: #262d40;
+      --border: #36405a;
+      --text: #e8ecf4;
+      --muted: #8f9bb3;
+      --accent: #4e8cff;
+      --danger: #ff5c5c;
+      --success: #3dd598;
+      --warning: #ffc542;
+      --mp: #4da6ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 12px;
+    }
+    .app {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    /* 顶部状态与地图栏 */
+    .header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .map-info h2 { font-size: 18px; color: var(--warning); }
+    .map-info p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .map-selector {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .map-btn {
+      background: var(--panel-light);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .map-btn.active { border-color: var(--accent); background: #263859; font-weight: bold; }
+    .map-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* 主战斗舞台 */
+    .battle-arena {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      min-height: 310px;
+    }
+    @media (max-width: 680px) {
+      .battle-arena { grid-template-columns: 1fr; }
+    }
+    .side-title {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .unit-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .unit-card {
+      background: var(--panel-light);
+      border: 2px solid transparent;
+      border-radius: 8px;
+      padding: 10px 12px;
+      position: relative;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .unit-card.active-turn { border-color: var(--warning); transform: translateX(4px); }
+    .unit-card.targetable { cursor: pointer; border-color: var(--danger); }
+    .unit-card.targetable:hover { background: #3a2733; }
+    .unit-card.dead { opacity: 0.4; filter: grayscale(1); }
+    .unit-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+    .unit-role { font-size: 12px; color: var(--muted); font-weight: normal; }
+    .bar-wrap {
+      background: #12151e;
+      height: 8px;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .bar-hp { background: var(--success); height: 100%; transition: width 0.25s; }
+    .bar-mp { background: var(--mp); height: 100%; transition: width 0.25s; }
+    .stat-text {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* 控制栏 */
+    .controls {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .action-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    button.btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    button.btn:hover:not(:disabled) { opacity: 0.88; }
+    button.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.btn-boss { background: var(--danger); }
+    button.btn-skill { background: #8b5cf6; }
+    button.btn-rest { background: var(--success); color: #0f172a; }
+
+    .toggle-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      cursor: pointer;
+      background: var(--panel-light);
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .toggle-label input { width: 16px; height: 16px; cursor: pointer; }
+
+    /* 战斗日志 */
+    .log-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      height: 180px;
+      overflow-y: auto;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .log-line { margin-bottom: 4px; border-bottom: 1px dashed rgba(255,255,255,0.05); padding-bottom: 2px; }
+    .c-dmg { color: #ff7b7b; }
+    .c-heal { color: #5ce6a8; }
+    .c-sys { color: #ffd166; font-weight: bold; }
+    .c-skill { color: #b794f4; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <!-- 顶部地图导航 -->
+  <div class="header">
+    <div class="map-info">
+      <h2 id="mapTitle">第1章：微风草原 (Lv.1)</h2>
+      <p id="mapProgress">探索进度：0 / 5 场胜利 | 队伍等级：Lv.1 (经验 0/100)</p>
+    </div>
+    <div class="map-selector" id="mapSelector"></div>
+  </div>
+
+  <!-- 战斗舞台 -->
+  <div class="battle-arena">
+    <div>
+      <div class="side-title">我方冒险小队</div>
+      <div class="unit-list" id="heroList"></div>
+    </div>
+    <div>
+      <div class="side-title" id="enemySideTitle">敌方阵营</div>
+      <div class="unit-list" id="enemyList"></div>
+    </div>
+  </div>
+
+  <!-- 操作面板 -->
+  <div class="controls">
+    <div class="action-group" id="exploreControls">
+      <button class="btn" id="btnExplore" onclick="startBattle(false)">探索遇敌</button>
+      <button class="btn btn-boss" id="btnBoss" onclick="startBattle(true)" disabled>挑战地图 Boss</button>
+      <button class="btn btn-rest" id="btnRest" onclick="restParty()">营地休整 (回满状态)</button>
+    </div>
+
+    <div class="action-group" id="manualControls" style="display:none;">
+      <span id="turnPrompt" style="font-size:13px;color:var(--warning);font-weight:bold;">等待行动...</span>
+      <button class="btn" id="btnAtk" onclick="selectCommand('attack')">普通攻击</button>
+      <button class="btn btn-skill" id="btnSkill" onclick="selectCommand('skill')">释放技能</button>
+    </div>
+
+    <div class="action-group">
+      <label class="toggle-label">
+        <input type="checkbox" id="autoBattleCheck" checked onchange="toggleAutoBattle()" />
+        <span>自动战斗</span>
+      </label>
+      <label class="toggle-label">
+        <input type="checkbox" id="autoExploreCheck" onchange="toggleAutoExplore()" />
+        <span>连续探索</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- 战斗日志 -->
+  <div class="log-box" id="logBox"></div>
+</div>
+
+<script>
+// ==================== 1. 游戏基础配置 ====================
+const MAPS = [
+  { id: 1, name: "微风草原", lv: 1, reqKills: 5, mobs: ["史莱姆", "草原狼"], boss: "巨型史莱姆王", scale: 1.0 },
+  { id: 2, name: "幽暗森林", lv: 3, reqKills: 5, mobs: ["剧毒蜘蛛", "哥布林哨兵"], boss: "森林古树精", scale: 1.45 },
+  { id: 3, name: "废弃矿洞", lv: 6, reqKills: 5, mobs: ["狗头人矿工", "洞穴蝙蝠"], boss: "地精工头", scale: 2.1 },
+  { id: 4, name: "灼热峡谷", lv: 10, reqKills: 5, mobs: ["熔岩蜥蜴", "火焰元素"], boss: "炎魔领主", scale: 3.0 },
+  { id: 5, name: "永冻冰原", lv: 15, reqKills: 5, mobs: ["冰霜巨狼", "雪原 yeti"], boss: "寒冰女巫", scale: 4.3 },
+  { id: 6, name: "古代遗迹", lv: 21, reqKills: 5, mobs: ["石像鬼", "骷髅骑士"], boss: "遗迹守护者", scale: 6.2 },
+  { id: 7, name: "深渊裂隙", lv: 28, reqKills: 5, mobs: ["深渊魔犬", "堕落法师"], boss: "混沌双头龙", scale: 8.8 },
+  { id: 8, name: "魔王王座", lv: 36, reqKills: 5, mobs: ["皇家近卫魔", "暗影刺客"], boss: "终焉大魔王", scale: 12.5 }
+];
+
+// 四大主角职业配置
+const HERO_TEMPLATES = [
+  {
+    id: "warrior", name: "亚瑟", role: "战士",
+    baseHp: 160, baseMp: 40, baseAtk: 22, baseDef: 10, spd: 12,
+    skillName: "重斩 (1.6倍单体)", mpCost: 15
+  },
+  {
+    id: "mage", name: "梅林", role: "法师",
+    baseHp: 95, baseMp: 90, baseAtk: 32, baseDef: 4, spd: 14,
+    skillName: "火球风暴 (1.1倍全体)", mpCost: 25
+  },
+  {
+    id: "priest", name: "莉莉丝", role: "牧师",
+    baseHp: 110, baseMp: 100, baseAtk: 24, baseDef: 6, spd: 15,
+    skillName: "圣光治愈 (单体大治疗)", mpCost: 20
+  },
+  {
+    id: "archer", name: "罗宾", role: "射手",
+    baseHp: 115, baseMp: 60, baseAtk: 28, baseDef: 6, spd: 18,
+    skillName: "精准连射 (2次0.85倍)", mpCost: 18
+  }
+];
+
+// ==================== 2. 游戏状态 ====================
+const state = {
+  currentMapIdx: 0,
+  unlockedMapIdx: 0,
+  mapKills: [0, 0, 0, 0, 0, 0, 0, 0],
+  bossDefeated: [false, false, false, false, false, false, false, false],
+  partyLv: 1,
+  partyExp: 0,
+  nextExp: 100,
+  heroes: [],
+  enemies: [],
+  inBattle: false,
+  isBossBattle: false,
+  autoBattle: true,
+  autoExplore: false,
+  turnQueue: [],
+  activeUnit: null,
+  pendingCommand: null, // 'attack' | 'skill'
+  battleTimer: null
+};
+
+// 初始化队伍
+function initHeroes() {
+  state.heroes = HERO_TEMPLATES.map(t => ({
+    ...t,
+    isHero: true,
+    maxHp: t.baseHp,
+    hp: t.baseHp,
+    maxMp: t.baseMp,
+    mp: t.baseMp,
+    atk: t.baseAtk,
+    def: t.baseDef
+  }));
+}
+
+function recalcHeroStats(healFull = false) {
+  const mult = Math.pow(1.13, state.partyLv - 1);
+  state.heroes.forEach(h => {
+    h.maxHp = Math.round(h.baseHp * mult);
+    h.maxMp = Math.round(h.baseMp * (1 + (state.partyLv - 1) * 0.08));
+    h.atk = Math.round(h.baseAtk * mult);
+    h.def = Math.round(h.baseDef * mult);
+    if (healFull) {
+      h.hp = h.maxHp;
+      h.mp = h.maxMp;
+    } else {
+      h.hp = Math.min(h.hp, h.maxHp);
+      h.mp = Math.min(h.mp, h.maxMp);
+    }
+  });
+}
+
+// ==================== 3. 战斗生成与核心循环 ====================
+function startBattle(isBoss) {
+  if (state.inBattle) return;
+  // 若全员阵亡则先自动恢复
+  if (state.heroes.every(h => h.hp <= 0)) {
+    recalcHeroStats(true);
+    addLog("队伍已重新整备完毕！", "c-sys");
+  }
+
+  const map = MAPS[state.currentMapIdx];
+  state.inBattle = true;
+  state.isBossBattle = isBoss;
+  state.pendingCommand = null;
+  state.enemies = [];
+
+  if (isBoss) {
+    state.enemies.push({
+      id: "boss_1",
+      name: `【BOSS】${map.boss}`,
+      role: `Lv.${map.lv + 2} 首领`,
+      isHero: false,
+      isBoss: true,
+      maxHp: Math.round(420 * map.scale),
+      hp: Math.round(420 * map.scale),
+      maxMp: 200,
+      mp: 200,
+      atk: Math.round(28 * map.scale),
+      def: Math.round(10 * map.scale),
+      spd: 13
+    });
+    addLog(`=== 遭遇地图首领：${map.boss}！ ===`, "c-sys");
+  } else {
+    const count = Math.floor(Math.random() * 2) + 2; // 2~3个小怪
+    for (let i = 0; i < count; i++) {
+      const mobName = map.mobs[Math.floor(Math.random() * map.mobs.length)];
+      state.enemies.push({
+        id: `mob_${i}`,
+        name: `${mobName} ${String.fromCharCode(65 + i)}`,
+        role: `Lv.${map.lv} 魔物`,
+        isHero: false,
+        isBoss: false,
+        maxHp: Math.round(115 * map.scale),
+        hp: Math.round(115 * map.scale),
+        maxMp: 50,
+        mp: 50,
+        atk: Math.round(19 * map.scale),
+        def: Math.round(5 * map.scale),
+        spd: 10 + Math.floor(Math.random() * 6)
+      });
+    }
+    addLog(`在【${map.name}】遭遇了 ${count} 只魔物！`, "c-sys");
+  }
+
+  buildTurnQueue();
+  updateUI();
+  nextTurn();
+}
+
+function buildTurnQueue() {
+  const all = [...state.heroes, ...state.enemies].filter(u => u.hp > 0);
+  all.sort((a, b) => b.spd - a.spd + (Math.random() * 2 - 1));
+  state.turnQueue = all;
+}
+
+function nextTurn() {
+  if (!state.inBattle) return;
+
+  // 检查胜负
+  if (state.enemies.every(e => e.hp <= 0)) {
+    endBattle(true);
+    return;
+  }
+  if (state.heroes.every(h => h.hp <= 0)) {
+    endBattle(false);
+    return;
+  }
+
+  if (state.turnQueue.length === 0) {
+    buildTurnQueue();
+  }
+
+  const unit = state.turnQueue.shift();
+  if (!unit || unit.hp <= 0) {
+    nextTurn();
+    return;
+  }
+
+  state.activeUnit = unit;
+  // 每回合微量回蓝
+  unit.mp = Math.min(unit.maxMp, unit.mp + 4);
+  updateUI();
+
+  if (unit.isHero) {
+    if (state.autoBattle) {
+      state.battleTimer = setTimeout(() => executeHeroAutoAI(unit), 450);
+    } else {
+      enableManualInput(unit);
+    }
+  } else {
+    state.battleTimer = setTimeout(() => executeEnemyAI(unit), 450);
+  }
+}
+
+// ==================== 4. 自动AI 与 手动指令 ====================
+function executeHeroAutoAI(hero) {
+  if (!state.inBattle) return;
+  const aliveEnemies = state.enemies.filter(e => e.hp > 0);
+  const aliveHeroes = state.heroes.filter(h => h.hp > 0);
+  if (aliveEnemies.length === 0) return nextTurn();
+
+  const targetEnemy = aliveEnemies[Math.floor(Math.random() * aliveEnemies.length)];
+
+  // 牧师AI：有人血量低于75%且蓝量充足则治疗
+  if (hero.id === "priest") {
+    const injured = aliveHeroes.sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
+    if (injured && injured.hp / injured.maxHp < 0.75 && hero.mp >= hero.mpCost) {
+      performHeroSkill(hero, injured);
+      return finishTurn();
+    }
+  } else if (hero.mp >= hero.mpCost) {
+    // 其他职业有蓝优先放技能
+    performHeroSkill(hero, targetEnemy);
+    return finishTurn();
+  }
+
+  performBasicAttack(hero, targetEnemy);
+  finishTurn();
+}
+
+function enableManualInput(hero) {
+  state.pendingCommand = null;
+  const mc = document.getElementById("manualControls");
+  mc.style.display = "flex";
+  document.getElementById("turnPrompt").textContent = `轮到【${hero.name} (${hero.role})】行动：`;
+  const btnSkill = document.getElementById("btnSkill");
+  btnSkill.textContent = `${hero.skillName} (${hero.mpCost}MP)`;
+  btnSkill.disabled = hero.mp < hero.mpCost;
+  updateUI();
+}
+
+function selectCommand(cmd) {
+  const hero = state.activeUnit;
+  if (!hero || !hero.isHero) return;
+
+  // 法师AOE或牧师自动找最低血量队友，可直接释放无需选敌
+  if (cmd === "skill" && hero.id === "mage") {
+    performHeroSkill(hero, null);
+    document.getElementById("manualControls").style.display = "none";
+    finishTurn();
+    return;
+  }
+  if (cmd === "skill" && hero.id === "priest") {
+    const lowest = state.heroes.filter(h => h.hp > 0).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
+    performHeroSkill(hero, lowest);
+    document.getElementById("manualControls").style.display = "none";
+    finishTurn();
+    return;
+  }
+
+  state.pendingCommand = cmd;
+  document.getElementById("turnPrompt").textContent = "请点击右侧要攻击的敌人！";
+  updateUI();
+}
+
+function onEnemyClick(enemyId) {
+  if (!state.inBattle || state.autoBattle || !state.pendingCommand) return;
+  const enemy = state.enemies.find(e => e.id === enemyId && e.hp > 0);
+  if (!enemy) return;
+
+  const hero = state.activeUnit;
+  if (state.pendingCommand === "attack") {
+    performBasicAttack(hero, enemy);
+  } else if (state.pendingCommand === "skill") {
+    performHeroSkill(hero, enemy);
+  }
+
+  state.pendingCommand = null;
+  document.getElementById("manualControls").style.display = "none";
+  finishTurn();
+}
+
+function executeEnemyAI(enemy) {
+  if (!state.inBattle) return;
+  const aliveHeroes = state.heroes.filter(h => h.hp > 0);
+  if (aliveHeroes.length === 0) return nextTurn();
+
+  // 战士嘲讽倾向：45%概率优先打战士
+  const warrior = aliveHeroes.find(h => h.id === "warrior");
+  let target = aliveHeroes[Math.floor(Math.random() * aliveHeroes.length)];
+  if (warrior && Math.random() < 0.45) target = warrior;
+
+  if (enemy.isBoss && Math.random() < 0.35) {
+    // Boss 群体技能
+    addLog(`${enemy.name} 释放了【毁灭震荡波】！`, "c-skill");
+    aliveHeroes.forEach(h => {
+      const dmg = calcDamage(enemy.atk * 0.75, h.def);
+      h.hp = Math.max(0, h.hp - dmg);
+      addLog(`  → ${h.name} 受到 ${dmg} 点范围伤害`, "c-dmg");
+    });
+  } else {
+    performBasicAttack(enemy, target);
+  }
+
+  finishTurn();
+}
+
+// ==================== 5. 伤害与技能计算 ====================
+function calcDamage(rawAtk, targetDef) {
+  const variance = 0.9 + Math.random() * 0.2;
+  const dmg = Math.max(1, Math.round((rawAtk - targetDef * 0.5) * variance));
+  return dmg;
+}
+
+function performBasicAttack(attacker, target) {
+  const dmg = calcDamage(attacker.atk, target.def);
+  target.hp = Math.max(0, target.hp - dmg);
+  addLog(`${attacker.name} 攻击 ${target.name}，造成 <span class="c-dmg">${dmg}</span> 点伤害。`);
+}
+
+function performHeroSkill(hero, target) {
+  hero.mp = Math.max(0, hero.mp - hero.mpCost);
+
+  if (hero.id === "warrior") {
+    const dmg = calcDamage(hero.atk * 1.6, target.def);
+    target.hp = Math.max(0, target.hp - dmg);
+    addLog(`${hero.name} 发动 <span class="c-skill">【重斩】</span> 劈向 ${target.name}，造成 <span class="c-dmg">${dmg}</span> 点暴击伤害！`);
+  } else if (hero.id === "mage") {
+    addLog(`${hero.name} 吟唱 <span class="c-skill">【火球风暴】</span> 席卷全场！`);
+    state.enemies.filter(e => e.hp > 0).forEach(e => {
+      const dmg = calcDamage(hero.atk * 1.1, e.def);
+      e.hp = Math.max(0, e.hp - dmg);
+      addLog(`  → ${e.name} 受到 <span class="c-dmg">${dmg}</span> 点火焰伤害`);
+    });
+  } else if (hero.id === "priest") {
+    const heal = Math.round(hero.atk * 2.2);
+    target.hp = Math.min(target.maxHp, target.hp + heal);
+    addLog(`${hero.name} 施放 <span class="c-skill">【圣光治愈】</span>，为 ${target.name} 恢复了 <span class="c-heal">${heal}</span> 点生命！`);
+  } else if (hero.id === "archer") {
+    addLog(`${hero.name} 对 ${target.name} 发动 <span class="c-skill">【精准连射】</span>！`);
+    for (let i = 1; i <= 2; i++) {
+      if (target.hp <= 0) break;
+      const dmg = calcDamage(hero.atk * 0.85, target.def);
+      target.hp = Math.max(0, target.hp - dmg);
+      addLog(`  → 第${i}箭命中，造成 <span class="c-dmg">${dmg}</span> 点伤害`);
+    }
+  }
+}
+
+function finishTurn() {
+  state.activeUnit = null;
+  updateUI();
+  state.battleTimer = setTimeout(nextTurn, 300);
+}
+
+// ==================== 6. 战斗结算与地图进度 ====================
+function endBattle(isVictory) {
+  state.inBattle = false;
+  state.activeUnit = null;
+  state.pendingCommand = null;
+  document.getElementById("manualControls").style.display = "none";
+
+  const map = MAPS[state.currentMapIdx];
+
+  if (isVictory) {
+    const expGain = Math.round((state.isBossBattle ? 120 : 35) * map.scale);
+    state.partyExp += expGain;
+    addLog(`战斗胜利！全队获得 ${expGain} 点经验值。`, "c-sys");
+
+    // 升级判定
+    while (state.partyExp >= state.nextExp) {
+      state.partyExp -= state.nextExp;
+      state.partyLv++;
+      state.nextExp = Math.round(state.nextExp * 1.32);
+      recalcHeroStats(true);
+      addLog(`★ 队伍升级至 Lv.${state.partyLv}！全员属性提升且状态已回满！`, "c-sys");
+    }
+
+    if (state.isBossBattle) {
+      state.bossDefeated[state.currentMapIdx] = true;
+      recalcHeroStats(true);
+      addLog(`🎉 恭喜击败【${map.name}】首领！全队状态已恢复！`, "c-sys");
+
+      if (state.currentMapIdx < MAPS.length - 1) {
+        if (state.unlockedMapIdx === state.currentMapIdx) {
+          state.unlockedMapIdx++;
+        }
+        state.currentMapIdx++;
+        addLog(`>>> 已解锁并自动前往下一张地图：【${MAPS[state.currentMapIdx].name}】！`, "c-sys");
+      } else {
+        addLog(`🏆 传奇诞生！你已通关全部 8 张地图，击败了终焉大魔王！`, "c-sys");
+        state.autoExplore = false;
+        document.getElementById("autoExploreCheck").checked = false;
+      }
+    } else {
+      state.mapKills[state.currentMapIdx]++;
+      // 战斗后微弱自然恢复
+      state.heroes.forEach(h => {
+        if (h.hp > 0) {
+          h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp * 0.1));
+          h.mp = Math.min(h.maxMp, h.mp + Math.round(h.maxMp * 0.15));
+        }
+      });
+    }
+  } else {
+    addLog(`队伍全灭，被迫撤回营地休整...`, "c-dmg");
+    state.autoExplore = false;
+    document.getElementById("autoExploreCheck").checked = false;
+    recalcHeroStats(true);
+  }
+
+  updateUI();
+
+  // 若开启连续探索，自动进入下一场
+  if (isVictory && state.autoExplore) {
+    const curMap = MAPS[state.currentMapIdx];
+    const canBoss = state.mapKills[state.currentMapIdx] >= curMap.reqKills && !state.bossDefeated[state.currentMapIdx];
+    setTimeout(() => {
+      if (!state.inBattle && state.autoExplore) {
+        startBattle(canBoss);
+      }
+    }, 800);
+  }
+}
+
+function restParty() {
+  if (state.inBattle) return;
+  recalcHeroStats(true);
+  addLog("在营地进行了充分休整，全队生命与法力已完全恢复！", "c-heal");
+  updateUI();
+}
+
+function switchMap(idx) {
+  if (state.inBattle || idx > state.unlockedMapIdx) return;
+  state.currentMapIdx = idx;
+  addLog(`切换探索区域至：【${MAPS[idx].name}】`, "c-sys");
+  updateUI();
+}
+
+function toggleAutoBattle() {
+  state.autoBattle = document.getElementById("autoBattleCheck").checked;
+  if (state.inBattle && state.autoBattle && state.activeUnit && state.activeUnit.isHero) {
+    document.getElementById("manualControls").style.display = "none";
+    state.pendingCommand = null;
+    executeHeroAutoAI(state.activeUnit);
+  }
+}
+
+function toggleAutoExplore() {
+  state.autoExplore = document.getElementById("autoExploreCheck").checked;
+  if (state.autoExplore && !state.inBattle) {
+    startBattle(false);
+  }
+}
+
+// ==================== 7. 界面渲染 ====================
+function updateUI() {
+  const map = MAPS[state.currentMapIdx];
+  const kills = state.mapKills[state.currentMapIdx];
+  const bossDone = state.bossDefeated[state.currentMapIdx];
+
+  document.getElementById("mapTitle").textContent = `第${map.id}章：${map.name} (推荐Lv.${map.lv}) ${bossDone ? "✅已通关" : ""}`;
+  document.getElementById("mapProgress").textContent =
+    `击败敌人：${kills} / ${map.reqKills} | 队伍等级：Lv.${state.partyLv} (经验 ${state.partyExp}/${state.nextExp})`;
+
+  // 地图按钮
+  const selector = document.getElementById("mapSelector");
+  selector.innerHTML = "";
+  MAPS.forEach((m, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "map-btn" + (idx === state.currentMapIdx ? " active" : "");
+    btn.textContent = `${m.id}.${m.name}`;
+    btn.disabled = state.inBattle || idx > state.unlockedMapIdx;
+    btn.onclick = () => switchMap(idx);
+    selector.appendChild(btn);
+  });
+
+  // 探索与Boss按钮状态
+  document.getElementById("btnExplore").disabled = state.inBattle;
+  document.getElementById("btnRest").disabled = state.inBattle;
+  const btnBoss = document.getElementById("btnBoss");
+  btnBoss.disabled = state.inBattle || kills < map.reqKills;
+  btnBoss.textContent = kills >= map.reqKills ? `挑战 ${map.boss}` : `挑战 Boss (需击败${map.reqKills}敌)`;
+
+  // 渲染我方角色
+  const heroList = document.getElementById("heroList");
+  heroList.innerHTML = state.heroes.map(h => {
+    const isTurn = state.activeUnit && state.activeUnit.id === h.id;
+    const hpPct = Math.max(0, Math.min(100, (h.hp / h.maxHp) * 100));
+    const mpPct = Math.max(0, Math.min(100, (h.mp / h.maxMp) * 100));
+    return `
+      <div class="unit-card ${isTurn ? "active-turn" : ""} ${h.hp <= 0 ? "dead" : ""}">
+        <div class="unit-top">
+          <span>${h.name} <span class="unit-role">[${h.role}]</span></span>
+          <span class="unit-role">攻:${h.atk} 防:${h.def}</span>
+        </div>
+        <div class="bar-wrap"><div class="bar-hp" style="width:${hpPct}%"></div></div>
+        <div class="stat-text"><span>HP: ${h.hp}/${h.maxHp}</span><span>MP: ${h.mp}/${h.maxMp}</span></div>
+        <div class="bar-wrap"><div class="bar-mp" style="width:${mpPct}%"></div></div>
+      </div>
+    `;
+  }).join("");
+
+  // 渲染敌方单位
+  const enemyList = document.getElementById("enemyList");
+  if (state.enemies.length === 0) {
+    enemyList.innerHTML = `<div style="color:var(--muted);font-size:13px;padding:20px 0;">当前区域风平浪静，点击下方“探索遇敌”开始战斗。</div>`;
+  } else {
+    enemyList.innerHTML = state.enemies.map(e => {
+      const isTurn = state.activeUnit && state.activeUnit.id === e.id;
+      const canTarget = !state.autoBattle && state.pendingCommand && e.hp > 0;
+      const hpPct = Math.max(0, Math.min(100, (e.hp / e.maxHp) * 100));
+      return `
+        <div class="unit-card ${isTurn ? "active-turn" : ""} ${canTarget ? "targetable" : ""} ${e.hp <= 0 ? "dead" : ""}"
+             onclick="onEnemyClick('${e.id}')">
+          <div class="unit-top">
+            <span style="color:${e.isBoss ? "var(--warning)" : "inherit"}">${e.name}</span>
+            <span class="unit-role">${e.role}</span>
+          </div>
+          <div class="bar-wrap"><div class="bar-hp" style="width:${hpPct}%;background:var(--danger)"></div></div>
+          <div class="stat-text"><span>HP: ${e.hp}/${e.maxHp}</span><span>攻:${e.atk} 防:${e.def}</span></div>
+        </div>
+      `;
+    }).join("");
+  }
+}
+
+function addLog(html, cls = "") {
+  const box = document.getElementById("logBox");
+  const div = document.createElement("div");
+  div.className = `log-line ${cls}`;
+  div.innerHTML = html;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+// 启动初始化
+initHeroes();
+updateUI();
+addLog("欢迎来到《四勇者远征记》！勾选【连续探索】可全自动刷怪升级，取消【自动战斗】可手动指挥。", "c-sys");
+</script>
+</body>
+</html>
