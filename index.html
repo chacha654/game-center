@@ -538,7 +538,7 @@
                     const views = document.createElement("p");
                     views.className = "game-views";
                     views.dataset.gameName = game.name;
-                    views.textContent = "visit：--";
+                    views.textContent = "visit:--";
 
                     const link = document.createElement("a");
                     link.className = `play-btn ${info.color}`;
@@ -586,7 +586,7 @@
                 document.querySelectorAll(".game-views").forEach(element => {
                     const gameId = element.dataset.gameName;
                     const value = counts[gameId] ?? 0;
-                    element.textContent = `visit：${value.toLocaleString("zh-CN")} `;
+                    element.textContent = `visit:${value.toLocaleString("zh-CN")} `;
                 });
             } catch (error) {
                 console.warn("游戏访问量加载失败：", error);
