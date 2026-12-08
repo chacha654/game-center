@@ -40,6 +40,10 @@
     "url": "./metalmax/"
   },
   {
+    "name": "moba-lasthit",
+    "url": "./moba-lasthit/"
+  },
+  {
     "name": "nonogram",
     "url": "./nonogram/"
   },
