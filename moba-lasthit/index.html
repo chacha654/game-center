@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>极限补刀 - MOBA Last Hit 原型</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body {
+      background: #141923;
+      color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+    #app {
+      position: relative;
+      width: 100%;
+      max-width: 900px;
+      aspect-ratio: 16 / 9;
+      background: #1e293b;
+      border-radius: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .hud-bar {
+      position: absolute;
+      top: 12px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .hud-group {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .pill {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 6px 12px;
+      border-radius: 999px;
+      min-width: 96px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .pill.gold { color: #fbbf24; border-color: rgba(251, 191, 36, 0.4); }
+    .pill.streak { color: #38bdf8; }
+    .pill.remain { color: #f87171; }
+
+    .top-btn {
+      pointer-events: auto;
+      background: rgba(30, 41, 59, 0.92);
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .top-btn:hover { border-color: #38bdf8; }
+    .top-btn.melee-active {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: #f59e0b;
+      color: #fcd34d;
+    }
+    .top-btn.ranged-active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: #38bdf8;
+      color: #7dd3fc;
+    }
+
+    .controls-hint {
+      position: absolute;
+      bottom: 12px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+    #attackBtn {
+      pointer-events: auto;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 22px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.4);
+      transition: transform 0.06s ease;
+    }
+    #attackBtn:active { transform: scale(0.94); }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.86);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 18px;
+      padding: 24px;
+      z-index: 10;
+    }
+    .overlay.active { display: flex; }
+    .overlay h2 { font-size: 26px; color: #f8fafc; }
+    .card-row {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .perk-card {
+      background: #1e293b;
+      border: 2px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+      width: 210px;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+      text-align: left;
+    }
+    .perk-card:hover {
+      transform: translateY(-4px);
+      border-color: #fbbf24;
+    }
+    .perk-card h3 { color: #fbbf24; font-size: 17px; margin-bottom: 6px; }
+    .perk-card p { color: #cbd5e1; font-size: 13px; line-height: 1.45; }
+    .restart-btn {
+      background: #38bdf8;
+      color: #0f172a;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 28px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" width="900" height="506"></canvas>
+
+    <div class="hud-bar">
+      <div class="hud-group">
+        <div class="pill" id="hudWave">波次 1 / 10</div>
+        <div class="pill remain" id="hudRemain">本波剩余 5</div>
+        <div class="pill gold" id="hudGold">金币 0</div>
+        <div class="pill streak" id="hudStreak">连击 0</div>
+      </div>
+      <div class="hud-group">
+        <button class="top-btn ranged-active" id="heroSwitchBtn">形态：远程射手 [Q]</button>
+        <button class="top-btn" id="muteBtn">音效：开</button>
+      </div>
+    </div>
+
+    <div class="controls-hint">
+      <span>操作：WASD/拖动走位 | 点击锁敌 | [Q] 切换近战/远程 | [空格] 补刀（清完当前波才进下一波）</span>
+      <button id="attackBtn">补刀攻击 (SPACE)</button>
+    </div>
+
+    <div class="overlay" id="perkOverlay">
+      <h2>本波已清空！选择一项局内强化</h2>
+      <div class="card-row" id="perkCards"></div>
+    </div>
+
+    <div class="overlay" id="endOverlay">
+      <h2 id="endTitle">全部波次完成！</h2>
+      <p id="endStats" style="color:#cbd5e1;font-size:16px;"></p>
+      <button class="restart-btn" id="restartBtn">再来一局</button>
+    </div>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
