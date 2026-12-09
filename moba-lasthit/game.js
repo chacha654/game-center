@@ -3,25 +3,19 @@ import { sound } from "./audio.js";
 import { InputController } from "./input.js";
 import { renderGame } from "./render.js";
 
-const canvas = document.getElementById("gameCanvas");
-const ctx = canvas.getContext("2d");
+const UI_W = CFG.uiCanvas?.width ?? CFG.canvas.width;
+const UI_H = CFG.uiCanvas?.height ?? CFG.canvas.height + 200;
+const TOP_H = CFG.uiCanvas?.topBarHeight ?? 96;
+const ARENA_SIZE = CFG.canvas.width;
 
-const hudWave = document.getElementById("hudWave");
-const hudRemain = document.getElementById("hudRemain");
-const hudHarassers = document.getElementById("hudHarassers");
-const hudGold = document.getElementById("hudGold");
-const hudStreak = document.getElementById("hudStreak");
-const heroSwitchBtn = document.getElementById("heroSwitchBtn");
-const jumpPopover = document.getElementById("jumpPopover");
-const jumpWaveInput = document.getElementById("jumpWaveInput");
-const skillBar = document.getElementById("skillBar");
-const perkOverlay = document.getElementById("perkOverlay");
-const perkOverlayTitle = document.getElementById("perkOverlayTitle");
-const perkOverlaySub = document.getElementById("perkOverlaySub");
-const perkCards = document.getElementById("perkCards");
-const endOverlay = document.getElementById("endOverlay");
-const endTitle = document.getElementById("endTitle");
-const endStats = document.getElementById("endStats");
+const canvas =
+  typeof wx !== "undefined" && typeof wx.createCanvas === "function"
+    ? wx.createCanvas()
+    : document.getElementById("gameCanvas");
+
+canvas.width = UI_W;
+canvas.height = UI_H;
+const ctx = canvas.getContext("2d");
 
 let state = {};
 
@@ -40,25 +34,9 @@ function clampPlayerPos(x, y) {
   };
 }
 
-function closeJumpPopover() {
-  jumpPopover?.classList.remove("active");
-}
-
-function toggleJumpPopover() {
-  if (!jumpPopover) return;
-  const nextActive = !jumpPopover.classList.contains("active");
-  jumpPopover.classList.toggle("active", nextActive);
-  if (nextActive && jumpWaveInput) {
-    jumpWaveInput.value = String(Math.min(CFG.waves.totalWaves, (state.wave || 1) + 1));
-    jumpWaveInput.focus();
-    jumpWaveInput.select();
-  }
-}
-
 function skipToNextWave() {
   if (state.gameOver) return;
-  closeJumpPopover();
-  perkOverlay.classList.remove("active");
+  state.perkModal = { active: false, title: "", sub: "", cards: [] };
   state.paused = false;
   state.waveTransitioning = false;
 
@@ -70,12 +48,11 @@ function skipToNextWave() {
 }
 
 function jumpToWave(rawWave) {
-  closeJumpPopover();
-  perkOverlay.classList.remove("active");
+  state.perkModal = { active: false, title: "", sub: "", cards: [] };
+  state.endModal = { active: false, title: "", lines: [] };
   state.paused = false;
   state.gameOver = false;
   state.waveTransitioning = false;
-  endOverlay.classList.remove("active");
 
   const parsed = Number.isFinite(rawWave) ? rawWave : 1;
   const targetWave = Math.max(1, Math.min(CFG.waves.totalWaves, Math.floor(parsed)));
@@ -95,10 +72,54 @@ function jumpToWave(rawWave) {
     "#fbbf24",
     18
   );
-  updateHud();
+}
+
+function handleUiTap(x, y) {
+  const hitboxes = state.uiHitboxes || [];
+  const hit = hitboxes.find(
+    (b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h
+  );
+
+  // 弹窗激活时拦截穿透点击，防止误触底层战场
+  if (state.perkModal?.active || state.endModal?.active) {
+    if (!hit) return true;
+    if (hit.id === "pickCard") {
+      selectPerkCard(hit.index);
+    } else if (hit.id === "restart") {
+      initGame();
+    }
+    return true;
+  }
+
+  if (!hit) return false;
+
+  if (hit.id === "switchHero") {
+    switchHeroMode();
+    return true;
+  }
+  if (hit.id === "toggleMute") {
+    sound.toggleMute();
+    return true;
+  }
+  if (hit.id === "skipNextWave") {
+    skipToNextWave();
+    return true;
+  }
+  if (hit.id === "jumpFiveWaves") {
+    const nextFive = Math.min(CFG.waves.totalWaves, (state.wave || 1) + 5);
+    jumpToWave(nextFive);
+    return true;
+  }
+  if (hit.id === "useSkill") {
+    useActiveSkill(hit.index);
+    return true;
+  }
+
+  return false;
 }
 
 const input = new InputController(canvas, {
+  onUiTap: (x, y) => handleUiTap(x, y),
   onClickEnemyAt: (x, y) => {
     if (state.paused || state.gameOver) return false;
     for (const enemy of state.enemies) {
@@ -128,14 +149,11 @@ const input = new InputController(canvas, {
   onSwitchHero: () => switchHeroMode(),
   onUseSkill: (slotIndex) => useActiveSkill(slotIndex),
   onSkipNextWave: () => skipToNextWave(),
-  onToggleJumpPopover: () => toggleJumpPopover(),
   onJumpToWave: (targetWave) => jumpToWave(targetWave),
-  onCloseJumpPopover: () => closeJumpPopover(),
   onRestart: () => initGame()
 });
 
 function initGame() {
-  closeJumpPopover();
   state = {
     wave: 1,
     paused: false,
@@ -164,7 +182,7 @@ function initGame() {
       windupTimer: 0,
       pendingTargetId: null,
       moveTarget: null,
-      isHoldingMove: false,
+      isHoldingMove: false
     },
     enemies: [],
     harassers: [],
@@ -175,15 +193,13 @@ function initGame() {
     floatingTexts: [],
     particles: [],
     selectedTargetId: null,
-    allyAttackTimer: 0
+    allyAttackTimer: 0,
+    uiHitboxes: [],
+    perkModal: { active: false, title: "", sub: "", cards: [] },
+    endModal: { active: false, title: "", lines: [] }
   };
 
-  endOverlay.classList.remove("active");
-  perkOverlay.classList.remove("active");
-  updateHeroButtonUI();
-  renderSkillBar();
   spawnWave(state.wave);
-  updateHud();
 }
 
 function getCurrentHeroStats() {
@@ -213,7 +229,6 @@ function switchHeroMode() {
   state.heroMode = state.heroMode === "ranged" ? "melee" : "ranged";
   const isMelee = state.heroMode === "melee";
   sound.playSwitchHero(isMelee);
-  updateHeroButtonUI();
 
   const stats = getCurrentHeroStats();
   addFloatingText(
@@ -223,45 +238,6 @@ function switchHeroMode() {
     stats.color,
     15
   );
-}
-
-function updateHeroButtonUI() {
-  const isMelee = state.heroMode === "melee";
-  heroSwitchBtn.textContent = isMelee ? "形态：近战剑客 [Q]" : "形态：远程射手 [Q]";
-  heroSwitchBtn.className = `top-btn ${isMelee ? "melee-active" : "ranged-active"}`;
-}
-
-function renderSkillBar() {
-  skillBar.innerHTML = "";
-  for (let i = 0; i < 3; i++) {
-    const skill = state.equippedSkills[i];
-    const slot = document.createElement("div");
-
-    if (!skill) {
-      slot.className = "skill-slot empty";
-      slot.innerHTML = `
-        <span class="skill-key">${i + 1}</span>
-        <span class="skill-icon">🔒</span>
-        <span class="skill-name">第${(i + 1) * 6}波解锁</span>
-      `;
-    } else {
-      const isReady = skill.cdTimer <= 0;
-      slot.className = `skill-slot ${isReady ? "ready" : ""}`;
-      slot.innerHTML = `
-        <span class="skill-key">${i + 1}</span>
-        <span class="skill-lv">Lv.${skill.level}</span>
-        <span class="skill-icon">${skill.icon}</span>
-        <span class="skill-name">${skill.name}</span>
-        ${!isReady ? `<div class="skill-cd-mask">${skill.cdTimer.toFixed(1)}</div>` : ""}
-      `;
-      slot.onclick = () => {
-        sound.ensureContext();
-        useActiveSkill(i);
-      };
-    }
-
-    skillBar.appendChild(slot);
-  }
 }
 
 function useActiveSkill(slotIndex) {
@@ -347,15 +323,11 @@ function useActiveSkill(slotIndex) {
       addFloatingText(target.x, target.y - 44, "💰 点金双倍赏金！", "#fde047", 15);
     }
   }
-
-  renderSkillBar();
 }
 
-// 按 640x640 正方形战场排列敌方兵线阵列
 function buildWaveMonsters(waveNum, hpMult) {
   const list = [];
 
-  // 1. 近战兵（前排 x ≈ 355）
   const meleeCount = waveNum >= 12 ? 5 : waveNum >= 5 ? 4 : 3;
   for (let i = 0; i < meleeCount; i++) {
     const maxHp = Math.round(115 * hpMult);
@@ -373,7 +345,6 @@ function buildWaveMonsters(waveNum, hpMult) {
     });
   }
 
-  // 2. 远程兵（后排 x ≈ 475）
   const rangedCount = waveNum >= 14 ? 4 : waveNum >= 7 ? 3 : 2;
   for (let i = 0; i < rangedCount; i++) {
     const maxHp = Math.round(84 * hpMult);
@@ -391,7 +362,6 @@ function buildWaveMonsters(waveNum, hpMult) {
     });
   }
 
-  // 3. 炮车（中排 x = 415）
   if (waveNum >= 3 && (waveNum % 3 === 0 || waveNum >= 9)) {
     const cannonCount = waveNum >= 15 ? 2 : 1;
     for (let i = 0; i < cannonCount; i++) {
@@ -410,7 +380,6 @@ function buildWaveMonsters(waveNum, hpMult) {
     }
   }
 
-  // 4. 攻城巨怪（后阵中央 x = 535）
   if (waveNum >= 8 && waveNum % 4 === 0) {
     const maxHp = Math.round(320 * hpMult);
     list.push({
@@ -429,7 +398,6 @@ function buildWaveMonsters(waveNum, hpMult) {
   return list;
 }
 
-// 适配 640x640 右侧抢刀手初始站位
 function spawnHarassersForWave(waveNum) {
   const count = CFG.harasser.countByWave(waveNum);
   const presetPositions = [
@@ -518,11 +486,9 @@ function findBestTargetInRange(attackRange) {
 
   if (inRange.length === 0) return null;
 
-  // 若当前选中的目标也在射程内，优先打当前选中的
   const selected = inRange.find((e) => e.id === state.selectedTargetId);
   if (selected) return selected;
 
-  // 否则优先打血量最低的怪物（更贴近补刀逻辑）
   return [...inRange].sort((a, b) => a.hp - b.hp)[0];
 }
 
@@ -627,33 +593,25 @@ function executeAttack(target) {
 function openPassivePerkSelection() {
   state.paused = true;
   sound.playLevelUp();
-  perkOverlayTitle.textContent = "本波已清空！选择一项被动强化";
-  perkOverlaySub.textContent = "提升全形态基础属性与补刀容错";
-  perkCards.innerHTML = "";
 
   const shuffled = [...CFG.perks].sort(() => Math.random() - 0.5).slice(0, 3);
-  shuffled.forEach((perk) => {
-    const card = document.createElement("div");
-    card.className = "perk-card";
-    card.innerHTML = `<h3>${perk.title}</h3><p>${perk.desc}</p>`;
-    card.onclick = () => {
-      perk.apply(state);
-      perkOverlay.classList.remove("active");
-      state.paused = false;
-      advanceWave();
-    };
-    perkCards.appendChild(card);
-  });
-
-  perkOverlay.classList.add("active");
+  state.perkModal = {
+    active: true,
+    mode: "perk",
+    title: "本波已清空！选择一项被动强化",
+    sub: "提升全形态基础属性与补刀容错",
+    cards: shuffled.map((perk) => ({
+      title: perk.title,
+      desc: perk.desc,
+      isSkill: false,
+      raw: perk
+    }))
+  };
 }
 
 function openActiveSkillSelection() {
   state.paused = true;
   sound.playLevelUp();
-  perkOverlayTitle.textContent = "领悟主动技能！选择一项装备至右下角技能栏";
-  perkOverlaySub.textContent = "点击右下角技能图标或按数字键 1 / 2 / 3 释放";
-  perkCards.innerHTML = "";
 
   const pool =
     state.equippedSkills.length >= 3
@@ -661,48 +619,62 @@ function openActiveSkillSelection() {
       : [...CFG.activeSkills];
 
   const shuffled = pool.sort(() => Math.random() - 0.5).slice(0, 3);
-  shuffled.forEach((skillCfg) => {
-    const existing = state.equippedSkills.find((s) => s.id === skillCfg.id);
-    const card = document.createElement("div");
-    card.className = "perk-card skill-card";
-
-    if (existing) {
-      card.innerHTML = `
-        <h3>${skillCfg.icon} ${skillCfg.name} (升至 Lv.${existing.level + 1})</h3>
-        <p>${skillCfg.upgradeDesc}</p>
-      `;
-    } else {
-      card.innerHTML = `
-        <h3>${skillCfg.icon} ${skillCfg.name} (冷却 ${skillCfg.baseCooldown}s)</h3>
-        <p>${skillCfg.desc}</p>
-      `;
-    }
-
-    card.onclick = () => {
+  state.perkModal = {
+    active: true,
+    mode: "skill",
+    title: "领悟主动技能！选择一项装备至底部技能栏",
+    sub: "点击底部技能图标或按数字键 1 / 2 / 3 释放",
+    cards: shuffled.map((skillCfg) => {
+      const existing = state.equippedSkills.find((s) => s.id === skillCfg.id);
       if (existing) {
-        existing.level += 1;
-        existing.maxCooldown = Math.max(2.5, existing.maxCooldown - 1.5);
-        existing.cdTimer = 0;
-      } else {
-        state.equippedSkills.push({
-          id: skillCfg.id,
-          name: skillCfg.name,
-          icon: skillCfg.icon,
-          level: 1,
-          maxCooldown: skillCfg.baseCooldown,
-          cdTimer: 0
-        });
+        return {
+          title: `${skillCfg.icon} ${skillCfg.name} (升至 Lv.${existing.level + 1})`,
+          desc: skillCfg.upgradeDesc,
+          isSkill: true,
+          raw: skillCfg,
+          existing
+        };
       }
+      return {
+        title: `${skillCfg.icon} ${skillCfg.name} (冷却 ${skillCfg.baseCooldown}s)`,
+        desc: skillCfg.desc,
+        isSkill: true,
+        raw: skillCfg,
+        existing: null
+      };
+    })
+  };
+}
 
-      renderSkillBar();
-      perkOverlay.classList.remove("active");
-      state.paused = false;
-      advanceWave();
-    };
-    perkCards.appendChild(card);
-  });
+function selectPerkCard(index) {
+  const modal = state.perkModal;
+  const chosen = modal?.cards?.[index];
+  if (!chosen) return;
 
-  perkOverlay.classList.add("active");
+  if (modal.mode === "perk") {
+    chosen.raw.apply(state);
+  } else if (modal.mode === "skill") {
+    const skillCfg = chosen.raw;
+    const existing = chosen.existing;
+    if (existing) {
+      existing.level += 1;
+      existing.maxCooldown = Math.max(2.5, existing.maxCooldown - 1.5);
+      existing.cdTimer = 0;
+    } else {
+      state.equippedSkills.push({
+        id: skillCfg.id,
+        name: skillCfg.name,
+        icon: skillCfg.icon,
+        level: 1,
+        maxCooldown: skillCfg.baseCooldown,
+        cdTimer: 0
+      });
+    }
+  }
+
+  state.perkModal = { active: false, title: "", sub: "", cards: [] };
+  state.paused = false;
+  advanceWave();
 }
 
 function advanceWave() {
@@ -720,16 +692,20 @@ function advanceWave() {
     "#38bdf8",
     18
   );
-  updateHud();
 }
 
 function finishGame() {
   state.gameOver = true;
   const totalAttempted = state.lastHitCount + state.missedCount;
   const rate = totalAttempted > 0 ? Math.round((state.lastHitCount / totalAttempted) * 100) : 100;
-  endTitle.textContent = "20 波全数清空！补刀大师";
-  endStats.textContent = `总金币：${state.gold}  |  补刀率：${rate}%（成功 ${state.lastHitCount} / 被抢或漏刀 ${state.missedCount}）  |  最高连击：${state.maxStreak}`;
-  endOverlay.classList.add("active");
+  state.endModal = {
+    active: true,
+    title: "20 波全数清空！补刀大师",
+    lines: [
+      `总金币：${state.gold}  |  最高连击：${state.maxStreak}`,
+      `补刀率：${rate}%（成功 ${state.lastHitCount} / 漏刀 ${state.missedCount}）`
+    ]
+  };
 }
 
 function addFloatingText(x, y, text, color = "#fff", size = 16) {
@@ -752,14 +728,6 @@ function spawnHitParticles(x, y, color, count = 10) {
   }
 }
 
-function updateHud() {
-  hudWave.textContent = `波次 ${state.wave} / ${CFG.waves.totalWaves}`;
-  hudRemain.textContent = `剩余 ${state.enemies.length}`;
-  hudHarassers.textContent = `抢刀手 ${state.harassers.length}`;
-  hudGold.textContent = `金币 ${state.gold}`;
-  hudStreak.textContent = `连击 ${state.streak}`;
-}
-
 function update(dt) {
   if (state.paused || state.gameOver) return;
 
@@ -768,14 +736,11 @@ function update(dt) {
     return;
   }
 
-  let skillCdChanged = false;
   state.equippedSkills.forEach((s) => {
     if (s.cdTimer > 0) {
       s.cdTimer = Math.max(0, s.cdTimer - dt);
-      skillCdChanged = true;
     }
   });
-  if (skillCdChanged) renderSkillBar();
 
   if (state.freezeTimer > 0) {
     state.freezeTimer = Math.max(0, state.freezeTimer - dt);
@@ -1001,8 +966,6 @@ function update(dt) {
       advanceWave();
     }
   }
-
-  updateHud();
 }
 
 let lastTime = performance.now();
@@ -1014,7 +977,13 @@ function loop(now) {
 
   const stats = getCurrentHeroStats();
   const killThreshold = stats.damage + getKillTolerance();
-  renderGame(ctx, state, stats, killThreshold);
+  state.uiHitboxes = renderGame(ctx, state, stats, killThreshold, {
+    remainCount: state.enemies.length,
+    muted: sound.muted,
+    skills: state.equippedSkills,
+    perkModal: state.perkModal,
+    endModal: state.endModal
+  });
 
   requestAnimationFrame(loop);
 }

@@ -1,5 +1,7 @@
-import { GAME_CONFIG as CFG } from "./config.js";
 import { sound } from "./audio.js";
+
+const TOP_H = 96;
+const ARENA_SIZE = 640;
 
 export class InputController {
   constructor(canvas, callbacks) {
@@ -12,17 +14,20 @@ export class InputController {
     this._bindEvents();
   }
 
-  isTypingTarget(target) {
-    if (!target) return false;
-    const tag = target.tagName;
-    return tag === "INPUT" || tag === "TEXTAREA" || target.isContentEditable;
-  }
-
-  getCanvasCoords(clientX, clientY) {
-    const rect = this.canvas.getBoundingClientRect();
+  // 屏幕坐标 -> 640x840 逻辑画布坐标（同时兼容浏览器 getBoundingClientRect 与微信小游戏全屏画布）
+  getLogicalCoords(clientX, clientY) {
+    if (typeof this.canvas.getBoundingClientRect === "function") {
+      const rect = this.canvas.getBoundingClientRect();
+      return {
+        x: ((clientX - rect.left) / rect.width) * this.canvas.width,
+        y: ((clientY - rect.top) / rect.height) * this.canvas.height
+      };
+    }
+    // 微信小游戏主屏 canvas（windowWidth / windowHeight）
+    const sys = typeof wx !== "undefined" ? wx.getSystemInfoSync() : { windowWidth: this.canvas.width, windowHeight: this.canvas.height };
     return {
-      x: ((clientX - rect.left) / rect.width) * CFG.canvas.width,
-      y: ((clientY - rect.top) / rect.height) * CFG.canvas.height
+      x: (clientX / sys.windowWidth) * this.canvas.width,
+      y: (clientY / sys.windowHeight) * this.canvas.height
     };
   }
 
@@ -41,150 +46,114 @@ export class InputController {
     return { x: 0, y: 0 };
   }
 
+  _handleStart(clientX, clientY, pointerId = null) {
+    sound.ensureContext();
+    const pos = this.getLogicalCoords(clientX, clientY);
+
+    // 1. 优先检测是否点中 Canvas 上的顶部按钮 / 底部技能槽 / 弹窗卡牌
+    const handledUi = this.callbacks.onUiTap?.(pos.x, pos.y);
+    if (handledUi) return;
+
+    // 2. 判断是否点在中间 640x640 战场区域内 (y: 96 ~ 736)
+    if (pos.y < TOP_H || pos.y > TOP_H + ARENA_SIZE) return;
+    const arenaX = pos.x;
+    const arenaY = pos.y - TOP_H;
+
+    // 点中怪物则直接选中/攻击
+    const hitEnemy = this.callbacks.onClickEnemyAt?.(arenaX, arenaY);
+    if (hitEnemy) return;
+
+    // 点中地面则进入按住持续移动状态
+    this.isPointerDown = true;
+    this.activePointerId = pointerId;
+    this.callbacks.onHoldMove?.(arenaX, arenaY);
+  }
+
+  _handleMove(clientX, clientY, pointerId = null) {
+    if (!this.isPointerDown) return;
+    if (this.activePointerId !== null && pointerId !== null && pointerId !== this.activePointerId) return;
+
+    const pos = this.getLogicalCoords(clientX, clientY);
+    const arenaX = pos.x;
+    const arenaY = Math.max(0, Math.min(ARENA_SIZE, pos.y - TOP_H));
+    this.callbacks.onHoldMove?.(arenaX, arenaY);
+  }
+
+  _handleEnd(pointerId = null) {
+    if (this.activePointerId !== null && pointerId !== null && pointerId !== this.activePointerId) return;
+    if (!this.isPointerDown) return;
+    this.isPointerDown = false;
+    this.activePointerId = null;
+    this.callbacks.onReleaseMove?.();
+  }
+
   _bindEvents() {
-    // 1. 画布按住/滑动/松开：点中怪物攻击，按住地面持续向按住点移动
-    this.canvas.addEventListener("pointerdown", (e) => {
-      if (e.pointerType === "mouse" && e.button !== 0) return;
+    // 浏览器 Pointer 事件（PC 鼠标 + 手机 H5 触控）
+    if (typeof this.canvas.addEventListener === "function") {
+      this.canvas.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        try { this.canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        this._handleStart(e.clientX, e.clientY, e.pointerId);
+      });
 
-      sound.ensureContext();
-      const pos = this.getCanvasCoords(e.clientX, e.clientY);
+      this.canvas.addEventListener("pointermove", (e) => {
+        this._handleMove(e.clientX, e.clientY, e.pointerId);
+      });
 
-      const hitEnemy = this.callbacks.onClickEnemyAt?.(pos.x, pos.y);
-      if (hitEnemy) return;
+      this.canvas.addEventListener("pointerup", (e) => this._handleEnd(e.pointerId));
+      this.canvas.addEventListener("pointercancel", (e) => this._handleEnd(e.pointerId));
+    }
 
-      this.isPointerDown = true;
-      this.activePointerId = e.pointerId;
-      try {
-        this.canvas.setPointerCapture(e.pointerId);
-      } catch (_) {}
+    // 微信小游戏原生触摸事件（未来迁移到微信平台时直接生效）
+    if (typeof wx !== "undefined" && typeof wx.onTouchStart === "function") {
+      wx.onTouchStart((res) => {
+        const t = res.changedTouches?.[0];
+        if (t) this._handleStart(t.clientX, t.clientY, t.identifier);
+      });
+      wx.onTouchMove((res) => {
+        const t = res.changedTouches?.[0];
+        if (t) this._handleMove(t.clientX, t.clientY, t.identifier);
+      });
+      wx.onTouchEnd((res) => {
+        const t = res.changedTouches?.[0];
+        this._handleEnd(t?.identifier ?? null);
+      });
+      wx.onTouchCancel((res) => {
+        const t = res.changedTouches?.[0];
+        this._handleEnd(t?.identifier ?? null);
+      });
+    }
 
-      this.callbacks.onHoldMove?.(pos.x, pos.y);
-    });
-
-    this.canvas.addEventListener("pointermove", (e) => {
-      if (!this.isPointerDown) return;
-      if (this.activePointerId !== null && e.pointerId !== this.activePointerId) return;
-
-      const pos = this.getCanvasCoords(e.clientX, e.clientY);
-      this.callbacks.onHoldMove?.(pos.x, pos.y);
-    });
-
-    const releasePointer = (e) => {
-      if (this.activePointerId !== null && e && e.pointerId !== this.activePointerId) {
-        return;
-      }
-      if (!this.isPointerDown) return;
-      this.isPointerDown = false;
-      this.activePointerId = null;
-      this.callbacks.onReleaseMove?.();
-    };
-
-    this.canvas.addEventListener("pointerup", releasePointer);
-    this.canvas.addEventListener("pointercancel", releasePointer);
-
-    // 2. 键盘按键监听（含主动技能快捷键 1 / 2 / 3 与跳关快捷键 ] / \）
-    window.addEventListener("keydown", (e) => {
-      if (this.isTypingTarget(e.target)) {
-        if (e.code === "Escape") {
-          this.callbacks.onCloseJumpPopover?.();
+    // PC 键盘快捷键（仅在浏览器 window 存在时绑定）
+    if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+      window.addEventListener("keydown", (e) => {
+        this.keys[e.code] = true;
+        if (e.code === "Space") {
+          e.preventDefault();
+          sound.ensureContext();
+          this.callbacks.onAttack?.();
+        } else if (e.code === "KeyQ") {
+          sound.ensureContext();
+          this.callbacks.onSwitchHero?.();
+        } else if (e.code === "Digit1" || e.code === "Numpad1") {
+          sound.ensureContext();
+          this.callbacks.onUseSkill?.(0);
+        } else if (e.code === "Digit2" || e.code === "Numpad2") {
+          sound.ensureContext();
+          this.callbacks.onUseSkill?.(1);
+        } else if (e.code === "Digit3" || e.code === "Numpad3") {
+          sound.ensureContext();
+          this.callbacks.onUseSkill?.(2);
+        } else if (e.code === "BracketRight") {
+          e.preventDefault();
+          sound.ensureContext();
+          this.callbacks.onSkipNextWave?.();
         }
-        return;
-      }
+      });
 
-      this.keys[e.code] = true;
-      if (e.code === "Space") {
-        e.preventDefault();
-        sound.ensureContext();
-        this.callbacks.onAttack?.();
-      } else if (e.code === "KeyQ") {
-        sound.ensureContext();
-        this.callbacks.onSwitchHero?.();
-      } else if (e.code === "Digit1" || e.code === "Numpad1") {
-        sound.ensureContext();
-        this.callbacks.onUseSkill?.(0);
-      } else if (e.code === "Digit2" || e.code === "Numpad2") {
-        sound.ensureContext();
-        this.callbacks.onUseSkill?.(1);
-      } else if (e.code === "Digit3" || e.code === "Numpad3") {
-        sound.ensureContext();
-        this.callbacks.onUseSkill?.(2);
-      } else if (e.code === "BracketRight") {
-        e.preventDefault();
-        sound.ensureContext();
-        this.callbacks.onSkipNextWave?.();
-      } else if (e.code === "Backslash") {
-        e.preventDefault();
-        sound.ensureContext();
-        this.callbacks.onToggleJumpPopover?.();
-      } else if (e.code === "Escape") {
-        this.callbacks.onCloseJumpPopover?.();
-      }
-    });
-
-    window.addEventListener("keyup", (e) => {
-      this.keys[e.code] = false;
-    });
-
-    // 3. 顶部、跳波面板与结算按钮绑定
-    const heroSwitchBtn = document.getElementById("heroSwitchBtn");
-    const skipNextBtn = document.getElementById("skipNextBtn");
-    const jumpWaveBtn = document.getElementById("jumpWaveBtn");
-    const jumpPopover = document.getElementById("jumpPopover");
-    const jumpWaveInput = document.getElementById("jumpWaveInput");
-    const jumpConfirmBtn = document.getElementById("jumpConfirmBtn");
-    const muteBtn = document.getElementById("muteBtn");
-    const restartBtn = document.getElementById("restartBtn");
-
-    heroSwitchBtn?.addEventListener("click", () => {
-      sound.ensureContext();
-      this.callbacks.onSwitchHero?.();
-    });
-
-    skipNextBtn?.addEventListener("click", () => {
-      sound.ensureContext();
-      this.callbacks.onSkipNextWave?.();
-    });
-
-    jumpWaveBtn?.addEventListener("click", () => {
-      sound.ensureContext();
-      this.callbacks.onToggleJumpPopover?.();
-    });
-
-    jumpConfirmBtn?.addEventListener("click", () => {
-      sound.ensureContext();
-      const val = parseInt(jumpWaveInput?.value ?? "1", 10);
-      this.callbacks.onJumpToWave?.(val);
-    });
-
-    jumpWaveInput?.addEventListener("keydown", (e) => {
-      if (e.code === "Enter") {
-        e.preventDefault();
-        sound.ensureContext();
-        const val = parseInt(jumpWaveInput.value ?? "1", 10);
-        this.callbacks.onJumpToWave?.(val);
-      } else if (e.code === "Escape") {
-        this.callbacks.onCloseJumpPopover?.();
-      }
-    });
-
-    muteBtn?.addEventListener("click", () => {
-      const muted = sound.toggleMute();
-      muteBtn.textContent = muted ? "音效：关" : "音效：开";
-    });
-
-    restartBtn?.addEventListener("click", () => {
-      sound.ensureContext();
-      this.callbacks.onRestart?.();
-    });
-
-    // 点击空白处收起跳波输入条
-    window.addEventListener("pointerdown", (e) => {
-      if (!jumpPopover?.classList.contains("active")) return;
-      const clickedInside =
-        jumpPopover.contains(e.target) || jumpWaveBtn?.contains(e.target);
-      if (!clickedInside) {
-        this.callbacks.onCloseJumpPopover?.();
-      }
-    });
+      window.addEventListener("keyup", (e) => {
+        this.keys[e.code] = false;
+      });
+    }
   }
 }

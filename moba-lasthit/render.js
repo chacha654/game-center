@@ -1,18 +1,33 @@
 import { GAME_CONFIG as CFG } from "./config.js";
 
-/**
- * 渲染主入口：纯绘制函数，不修改任何游戏逻辑状态
- * @param {CanvasRenderingContext2D} ctx
- * @param {object} state 当前游戏状态
- * @param {object} stats 当前英雄形态属性
- * @param {number} killThreshold 当前普攻斩杀线血量
- */
-export function renderGame(ctx, state, stats, killThreshold) {
-  const { width, height } = CFG.canvas;
-  const nowSec = performance.now() / 1000;
-  ctx.clearRect(0, 0, width, height);
+const TOP_H = 96;
+const ARENA_SIZE = 640;
+const TOTAL_W = 640;
+const TOTAL_H = 840;
 
-  drawArena(ctx, width, height, state.freezeTimer > 0);
+/**
+ * 纯 Canvas 渲染主入口（无任何 DOM 依赖，可直接迁移至微信小游戏）
+ * @returns {Array<{id: string, x: number, y: number, w: number, h: number, payload?: any}>} 当前帧可点击 UI 热区
+ */
+export function renderGame(ctx, state, stats, killThreshold, uiData) {
+  const nowSec = performance.now() / 1000;
+  const hitboxes = [];
+
+  ctx.clearRect(0, 0, TOTAL_W, TOTAL_H);
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(0, 0, TOTAL_W, TOTAL_H);
+
+  // 1. 绘制顶部 HUD 状态与功能按钮 (y: 0 ~ 96)
+  drawTopHud(ctx, state, uiData, hitboxes);
+
+  // 2. 绘制中间 640x640 正方形战场 (y: 96 ~ 736，内部逻辑坐标仍为 0~640)
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, TOP_H, ARENA_SIZE, ARENA_SIZE);
+  ctx.clip();
+  ctx.translate(0, TOP_H);
+
+  drawArena(ctx, ARENA_SIZE, ARENA_SIZE, state.freezeTimer > 0);
   drawMoveTarget(ctx, state.player.moveTarget, nowSec);
   drawAlliedMinions(ctx, state.freezeTimer > 0, nowSec);
   drawPlayerHero(ctx, state, stats, nowSec);
@@ -21,9 +36,310 @@ export function renderGame(ctx, state, stats, killThreshold) {
   drawSlashAndAoeEffects(ctx, state.slashEffects, state.aoeRings);
   drawProjectiles(ctx, state.projectiles, state.harasserShots);
   drawParticlesAndTexts(ctx, state.particles, state.floatingTexts);
+  ctx.restore();
+
+  // 3. 绘制底部主动技能栏 (y: 736 ~ 840)
+  drawBottomSkillBar(ctx, state, uiData.skills || [], hitboxes);
+
+  // 4. 绘制局内强化三选一弹窗 / 结算弹窗（若激活则覆盖全屏并独占热区）
+  if (uiData.perkModal?.active) {
+    hitboxes.length = 0;
+    drawPerkModal(ctx, uiData.perkModal, hitboxes);
+  } else if (uiData.endModal?.active) {
+    hitboxes.length = 0;
+    drawEndModal(ctx, uiData.endModal, hitboxes);
+  }
+
+  return hitboxes;
 }
 
-// 1. 正方形战场背景与时间凝滞滤镜
+function roundRectPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}
+
+// 顶部状态胶囊与功能按钮
+function drawTopHud(ctx, state, uiData, hitboxes) {
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(0, 0, TOTAL_W, TOP_H);
+
+  // 第一行：波次、剩余、抢刀手、金币、连击
+  const pills = [
+    { text: `波次 ${state.wave}/${CFG.waves.totalWaves || 20}`, color: "#f1f5f9", border: "rgba(148,163,184,0.3)" },
+    { text: `剩余 ${uiData.remainCount ?? 0}`, color: "#f87171", border: "rgba(248,113,113,0.35)" },
+    { text: `抢刀手 ${state.harassers.length}`, color: "#fb7185", border: "rgba(251,113,133,0.35)" },
+    { text: `金币 ${state.gold}`, color: "#fbbf24", border: "rgba(251,191,36,0.45)" },
+    { text: `连击 ${state.streak}`, color: "#38bdf8", border: "rgba(56,189,248,0.35)" }
+  ];
+
+  ctx.font = "bold 14px sans-serif";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "center";
+
+  const pillGap = 8;
+  const pillWidths = pills.map((p) => ctx.measureText(p.text).width + 20);
+  const totalPillW = pillWidths.reduce((a, b) => a + b, 0) + pillGap * (pills.length - 1);
+  let px = (TOTAL_W - totalPillW) / 2;
+  const py = 12;
+  const ph = 30;
+
+  pills.forEach((p, i) => {
+    const pw = pillWidths[i];
+    roundRectPath(ctx, px, py, pw, ph, 15);
+    ctx.fillStyle = "rgba(30, 41, 59, 0.95)";
+    ctx.fill();
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = p.border;
+    ctx.stroke();
+
+    ctx.fillStyle = p.color;
+    ctx.fillText(p.text, px + pw / 2, py + ph / 2 + 0.5);
+    px += pw + pillGap;
+  });
+
+  // 第二行：切形态、音效、跳关+1、跳波+5
+  const isMelee = state.heroMode === "melee";
+  const buttons = [
+    {
+      id: "switchHero",
+      text: isMelee ? "形态：近战剑客" : "形态：远程射手",
+      bg: isMelee ? "rgba(245, 158, 11, 0.24)" : "rgba(56, 189, 248, 0.24)",
+      border: isMelee ? "#f59e0b" : "#38bdf8",
+      color: isMelee ? "#fcd34d" : "#7dd3fc"
+    },
+    {
+      id: "toggleMute",
+      text: uiData.muted ? "音效：关" : "音效：开",
+      bg: "rgba(30, 41, 59, 0.95)",
+      border: "#475569",
+      color: "#f8fafc"
+    },
+    {
+      id: "skipNextWave",
+      text: "跳关 +1",
+      bg: "rgba(30, 41, 59, 0.95)",
+      border: "#475569",
+      color: "#f8fafc"
+    },
+    {
+      id: "jumpFiveWaves",
+      text: "跳波 +5",
+      bg: "rgba(30, 41, 59, 0.95)",
+      border: "#475569",
+      color: "#f8fafc"
+    }
+  ];
+
+  ctx.font = "bold 14px sans-serif";
+  const btnGap = 10;
+  const btnWidths = buttons.map((b) => ctx.measureText(b.text).width + 24);
+  const totalBtnW = btnWidths.reduce((a, b) => a + b, 0) + btnGap * (buttons.length - 1);
+  let bx = (TOTAL_W - totalBtnW) / 2;
+  const by = 52;
+  const bh = 32;
+
+  buttons.forEach((b, i) => {
+    const bw = btnWidths[i];
+    roundRectPath(ctx, bx, by, bw, bh, 16);
+    ctx.fillStyle = b.bg;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = b.border;
+    ctx.stroke();
+
+    ctx.fillStyle = b.color;
+    ctx.fillText(b.text, bx + bw / 2, by + bh / 2 + 0.5);
+
+    hitboxes.push({ id: b.id, x: bx, y: by, w: bw, h: bh });
+    bx += bw + btnGap;
+  });
+}
+
+// 底部三个主动技能槽 (y: 736 ~ 840)
+function drawBottomSkillBar(ctx, state, skills, hitboxes) {
+  const barY = TOP_H + ARENA_SIZE;
+  const barH = TOTAL_H - barY;
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(0, barY, TOTAL_W, barH);
+
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.18)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, barY);
+  ctx.lineTo(TOTAL_W, barY);
+  ctx.stroke();
+
+  const slotSize = 74;
+  const slotGap = 24;
+  const totalSlotsW = slotSize * 3 + slotGap * 2;
+  const startX = (TOTAL_W - totalSlotsW) / 2;
+  const slotY = barY + (barH - slotSize) / 2;
+
+  for (let i = 0; i < 3; i++) {
+    const sx = startX + i * (slotSize + slotGap);
+    const sk = skills[i];
+
+    roundRectPath(ctx, sx, slotY, slotSize, slotSize, 14);
+    if (!sk) {
+      ctx.fillStyle = "rgba(30, 41, 59, 0.55)";
+      ctx.fill();
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = "#64748b";
+      ctx.font = "bold 12px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`槽位 ${i + 1}`, sx + slotSize / 2, slotY + slotSize / 2);
+      continue;
+    }
+
+    const ready = sk.cdTimer <= 0;
+    ctx.fillStyle = "rgba(30, 41, 59, 0.96)";
+    ctx.fill();
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = ready ? "#38bdf8" : "#475569";
+    ctx.stroke();
+
+    // 快捷键 & 等级
+    ctx.font = "bold 12px sans-serif";
+    ctx.textBaseline = "top";
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText(`${i + 1}`, sx + 7, slotY + 5);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#fbbf24";
+    ctx.fillText(`Lv.${sk.level || 1}`, sx + slotSize - 7, slotY + 5);
+
+    // 图标与技能名
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "24px sans-serif";
+    ctx.fillText(sk.icon || "⚡", sx + slotSize / 2, slotY + slotSize * 0.46);
+
+    ctx.font = "bold 12px sans-serif";
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillText(sk.name, sx + slotSize / 2, slotY + slotSize - 13);
+
+    // 冷却遮罩
+    if (!ready) {
+      roundRectPath(ctx, sx, slotY, slotSize, slotSize, 14);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+      ctx.fill();
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 20px sans-serif";
+      ctx.fillText(`${sk.cdTimer.toFixed(1)}s`, sx + slotSize / 2, slotY + slotSize / 2);
+    } else {
+      hitboxes.push({ id: "useSkill", index: i, x: sx, y: slotY, w: slotSize, h: slotSize });
+    }
+  }
+}
+
+// 局内强化三选一弹窗（纯 Canvas 绘制）
+function drawPerkModal(ctx, modal, hitboxes) {
+  ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+  ctx.fillRect(0, 0, TOTAL_W, TOTAL_H);
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 24px sans-serif";
+  ctx.fillText(modal.title || "本波已清空！选择一项强化", TOTAL_W / 2, 135);
+
+  if (modal.sub) {
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "15px sans-serif";
+    ctx.fillText(modal.sub, TOTAL_W / 2, 170);
+  }
+
+  const cards = modal.cards || [];
+  const cardW = 480;
+  const cardH = 126;
+  const cardGap = 18;
+  const startX = (TOTAL_W - cardW) / 2;
+  let cy = 215;
+
+  cards.forEach((card, idx) => {
+    const isSkill = card.isSkill;
+    roundRectPath(ctx, startX, cy, cardW, cardH, 16);
+    ctx.fillStyle = isSkill ? "#0f2942" : "#1e293b";
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = isSkill ? "#38bdf8" : "#fbbf24";
+    ctx.stroke();
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = isSkill ? "#38bdf8" : "#fbbf24";
+    ctx.font = "bold 19px sans-serif";
+    ctx.fillText(card.title, startX + 20, cy + 18);
+
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "15px sans-serif";
+    wrapCanvasText(ctx, card.desc || "", startX + 20, cy + 52, cardW - 40, 22);
+
+    hitboxes.push({ id: "pickCard", index: idx, x: startX, y: cy, w: cardW, h: cardH });
+    cy += cardH + cardGap;
+  });
+}
+
+// 结算弹窗（纯 Canvas 绘制）
+function drawEndModal(ctx, modal, hitboxes) {
+  ctx.fillStyle = "rgba(15, 23, 42, 0.94)";
+  ctx.fillRect(0, 0, TOTAL_W, TOTAL_H);
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 28px sans-serif";
+  ctx.fillText(modal.title || "全部波次完成！", TOTAL_W / 2, 260);
+
+  const lines = modal.lines || [];
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "18px sans-serif";
+  lines.forEach((line, i) => {
+    ctx.fillText(line, TOTAL_W / 2, 325 + i * 32);
+  });
+
+  const btnW = 220;
+  const btnH = 54;
+  const bx = (TOTAL_W - btnW) / 2;
+  const by = 480;
+  roundRectPath(ctx, bx, by, btnW, btnH, 14);
+  ctx.fillStyle = "#38bdf8";
+  ctx.fill();
+
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 20px sans-serif";
+  ctx.fillText("再来一局", bx + btnW / 2, by + btnH / 2);
+
+  hitboxes.push({ id: "restart", x: bx, y: by, w: btnW, h: btnH });
+}
+
+function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+  let line = "";
+  let currY = y;
+  for (const ch of text) {
+    const test = line + ch;
+    if (ctx.measureText(test).width > maxWidth && line !== "") {
+      ctx.fillText(line, x, currY);
+      line = ch;
+      currY += lineHeight;
+    } else {
+      line = test;
+    }
+  }
+  if (line) ctx.fillText(line, x, currY);
+}
+
+// ================= 以下为原有的 640x640 战场绘制（保持完全一致） =================
+
 function drawArena(ctx, width, height, isFrozen) {
   ctx.fillStyle = "#141c2b";
   ctx.fillRect(0, 0, width, height);
@@ -38,7 +354,6 @@ function drawArena(ctx, width, height, isFrozen) {
   ctx.fillStyle = groundGrad;
   ctx.fillRect(pad, pad, arenaW, arenaH);
 
-  // 轻微地砖格线增强空间感
   ctx.strokeStyle = "rgba(255, 255, 255, 0.035)";
   ctx.lineWidth = 1;
   for (let x = pad + 48; x < width - pad; x += 48) {
@@ -54,7 +369,6 @@ function drawArena(ctx, width, height, isFrozen) {
     ctx.stroke();
   }
 
-  // 战场中线分界（正方形中轴 x = 310）
   ctx.strokeStyle = "rgba(148, 163, 184, 0.18)";
   ctx.lineWidth = 2;
   ctx.setLineDash([10, 10]);
@@ -94,7 +408,6 @@ function drawCuteEyes(ctx, x, y, lookDir = 1, eyeSpacing = 6, eyeR = 2.6, pupilC
   ctx.fill();
 }
 
-// 2. 点击地面移动目标指示圈
 function drawMoveTarget(ctx, moveTarget, nowSec) {
   if (!moveTarget) return;
   const pulse = 1 + Math.sin(nowSec * 10) * 0.18;
@@ -113,7 +426,6 @@ function drawMoveTarget(ctx, moveTarget, nowSec) {
   ctx.restore();
 }
 
-// 3. 己方 Q 版辅助小兵（适配 640x640 纵深站位）
 function drawAlliedMinions(ctx, isFrozen, nowSec) {
   [225, 415].forEach((ay, idx) => {
     const bob = Math.sin(nowSec * 5 + idx * 1.7) * 2.5;
@@ -139,7 +451,6 @@ function drawAlliedMinions(ctx, isFrozen, nowSec) {
   });
 }
 
-// 4. 玩家英雄（Q 版远程射手 / 近战剑客）
 function drawPlayerHero(ctx, state, stats, nowSec) {
   const p = state.player;
   const isMelee = state.heroMode === "melee";
@@ -217,7 +528,6 @@ function drawPlayerHero(ctx, state, stats, nowSec) {
   drawCuteEyes(ctx, hx + 2, hy - 1, 1, 6.2, 2.7);
 }
 
-// 5. 多名 Q 版纯抢刀型干扰英雄（每人独立配色）
 function drawHarassers(ctx, harassers, isFrozen, nowSec) {
   harassers.forEach((h, idx) => {
     const bob = Math.sin(nowSec * 7 + idx * 2) * 2.5;
@@ -261,7 +571,6 @@ function drawHarassers(ctx, harassers, isFrozen, nowSec) {
   });
 }
 
-// 6. 敌方 Q 版怪物阵列与动态斩杀线
 function drawEnemies(ctx, enemies, selectedTargetId, killThreshold, nowSec) {
   enemies.forEach((e, idx) => {
     const isSelected = e.id === selectedTargetId;
@@ -374,7 +683,6 @@ function drawEnemies(ctx, enemies, selectedTargetId, killThreshold, nowSec) {
   });
 }
 
-// 7. 近战刀光与全屏剑气波纹
 function drawSlashAndAoeEffects(ctx, slashEffects, aoeRings) {
   slashEffects.forEach((sl) => {
     const alpha = Math.max(0, sl.life / sl.maxLife);
@@ -402,7 +710,6 @@ function drawSlashAndAoeEffects(ctx, slashEffects, aoeRings) {
   });
 }
 
-// 8. 玩家弹道与抢刀手弹道
 function drawProjectiles(ctx, projectiles, harasserShots) {
   projectiles.forEach((proj) => {
     const r = proj.isCrit ? 7.5 : 5.5;
@@ -425,7 +732,6 @@ function drawProjectiles(ctx, projectiles, harasserShots) {
   });
 }
 
-// 9. 受击粒子与伤害/金币飘字
 function drawParticlesAndTexts(ctx, particles, floatingTexts) {
   particles.forEach((pt) => {
     ctx.globalAlpha = Math.max(0, pt.life / 0.35);

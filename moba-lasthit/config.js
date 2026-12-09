@@ -1,8 +1,16 @@
 export const GAME_CONFIG = {
-  // 正方形场景画布尺寸
+  // 正方形战场逻辑尺寸（内部坐标保持 0~640 不变）
   canvas: {
     width: 640,
     height: 640
+  },
+
+  // 纯 Canvas 竖屏一体画布尺寸（顶部 HUD 96 + 战场 640 + 底部技能栏 104）
+  uiCanvas: {
+    width: 640,
+    height: 840,
+    topBarHeight: 96,
+    bottomBarHeight: 104
   },
 
   // 1. 英雄双形态配置（按 640x640 正方形战场适配射程）
