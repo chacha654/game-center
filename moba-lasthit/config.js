@@ -1,10 +1,11 @@
 export const GAME_CONFIG = {
+  // 正方形场景画布尺寸
   canvas: {
-    width: 900,
-    height: 506
+    width: 640,
+    height: 640
   },
 
-  // 1. 英雄双形态配置
+  // 1. 英雄双形态配置（按 640x640 正方形战场适配射程）
   heroes: {
     ranged: {
       id: "ranged",
@@ -15,8 +16,8 @@ export const GAME_CONFIG = {
       baseDamage: 46,
       attackCooldown: 0.62,
       windupTime: 0.11,
-      attackRange: 450,
-      projectileSpeed: 780,
+      attackRange: 380,
+      projectileSpeed: 740,
       critChance: 0.15,
       critMultiplier: 1.75
     },
@@ -29,7 +30,7 @@ export const GAME_CONFIG = {
       baseDamage: 62,
       attackCooldown: 0.54,
       windupTime: 0.08,
-      attackRange: 140,
+      attackRange: 135,
       projectileSpeed: 0,
       critChance: 0.10,
       critMultiplier: 1.85
@@ -37,9 +38,9 @@ export const GAME_CONFIG = {
   },
 
   player: {
-    startX: 210,
-    startY: 270,
-    radius: 22
+    startX: 135,
+    startY: 320,
+    radius: 21
   },
 
   // 2. 补刀判定与反馈配置
@@ -57,23 +58,23 @@ export const GAME_CONFIG = {
   // 3. 波次推进配置
   waves: {
     totalWaves: 20,
-    perkWaves: [3, 9, 15],        // 常规被动强化波次
-    skillWaves: [6, 12, 18],      // 替换为“主动技能三选一”的波次
+    perkWaves: [3, 9, 15],
+    skillWaves: [6, 12, 18],
     hpGrowthPerWave: 1.11,
     allyFireInterval: 1.05,
     allyBaseDamage: 18
   },
 
-  // 4. 纯抢刀型干扰英雄配置
+  // 4. 纯抢刀型干扰英雄配置（适配 640x640 右侧活动区）
   harasser: {
-    minX: 455,
-    maxX: 685,
-    minY: 115,
-    maxY: 410,
-    moveSpeed: 108,
+    minX: 345,
+    maxX: 565,
+    minY: 110,
+    maxY: 530,
+    moveSpeed: 105,
     stealCooldown: 2.6,
     stealDamage: 24,
-    shotSpeed: 460,
+    shotSpeed: 430,
     countByWave: (waveNum) => {
       if (waveNum >= 16) return 4;
       if (waveNum >= 11) return 3;

@@ -25,35 +25,13 @@ const endStats = document.getElementById("endStats");
 
 let state = {};
 
+// 适配 640x640 正方形战场的玩家移动边界
 const MOVE_BOUNDS = {
-  minX: 60,
-  maxX: 620,
-  minY: 90,
-  maxY: 435
+  minX: 52,
+  maxX: 460,
+  minY: 56,
+  maxY: 584
 };
-
-const requestLandscapeBtn = document.getElementById("requestLandscapeBtn");
-
-async function requestLandscapeLock() {
-  try {
-    if (screen.orientation && typeof screen.orientation.lock === "function") {
-      await screen.orientation.lock("landscape");
-    }
-  } catch (_) {
-    // 某些浏览器或非全屏上下文下不允许锁定方向，忽略即可
-  }
-}
-
-requestLandscapeBtn?.addEventListener("click", () => {
-  sound.ensureContext();
-  requestLandscapeLock();
-});
-
-window.addEventListener("pointerdown", () => {
-  if (window.matchMedia("(orientation: portrait)").matches) {
-    requestLandscapeLock();
-  }
-}, { once: true });
 
 function clampPlayerPos(x, y) {
   return {
@@ -112,10 +90,10 @@ function jumpToWave(rawWave) {
   spawnWave(state.wave);
   addFloatingText(
     CFG.canvas.width / 2,
-    110,
+    80,
     `⚡ 已跳转至第 ${state.wave} 波（抢刀手 ${state.harassers.length} 名）`,
     "#fbbf24",
-    20
+    18
   );
   updateHud();
 }
@@ -315,10 +293,10 @@ function useActiveSkill(slotIndex) {
     skill.cdTimer = skill.maxCooldown;
 
     state.aoeRings.push({
-      x: 540,
-      y: 265,
+      x: 420,
+      y: 320,
       radius: 20,
-      maxRadius: 230,
+      maxRadius: 260,
       life: 0.35,
       maxLife: 0.35
     });
@@ -333,7 +311,7 @@ function useActiveSkill(slotIndex) {
     const duration = isUpgraded ? 5.0 : 3.5;
     state.freezeTimer = duration;
     skill.cdTimer = skill.maxCooldown;
-    addFloatingText(CFG.canvas.width / 2, 130, `⏳ 时间凝滞！抢刀手冻结 ${duration} 秒`, "#38bdf8", 18);
+    addFloatingText(CFG.canvas.width / 2, 95, `⏳ 时间凝滞！抢刀手冻结 ${duration} 秒`, "#38bdf8", 17);
   } else if (skill.id === "midas_touch") {
     if (state.enemies.length === 0) return;
     sound.playActiveSkill();
@@ -355,17 +333,19 @@ function useActiveSkill(slotIndex) {
   renderSkillBar();
 }
 
+// 按 640x640 正方形战场排列敌方兵线阵列
 function buildWaveMonsters(waveNum, hpMult) {
   const list = [];
 
+  // 1. 近战兵（前排 x ≈ 355）
   const meleeCount = waveNum >= 12 ? 5 : waveNum >= 5 ? 4 : 3;
   for (let i = 0; i < meleeCount; i++) {
     const maxHp = Math.round(115 * hpMult);
-    const spreadY = meleeCount <= 3 ? 165 + i * 95 : 120 + i * 68;
+    const spreadY = meleeCount <= 3 ? 170 + i * 150 : 110 + i * 105;
     list.push({
       id: `m_${waveNum}_${i}`,
       type: "melee",
-      x: 465 + (i % 2) * 20,
+      x: 350 + (i % 2) * 18,
       y: spreadY,
       radius: 19,
       hp: maxHp,
@@ -375,14 +355,15 @@ function buildWaveMonsters(waveNum, hpMult) {
     });
   }
 
+  // 2. 远程兵（后排 x ≈ 475）
   const rangedCount = waveNum >= 14 ? 4 : waveNum >= 7 ? 3 : 2;
   for (let i = 0; i < rangedCount; i++) {
     const maxHp = Math.round(84 * hpMult);
-    const spreadY = rangedCount <= 2 ? 205 + i * 115 : 145 + i * 82;
+    const spreadY = rangedCount <= 2 ? 235 + i * 170 : 145 + i * 116;
     list.push({
       id: `r_${waveNum}_${i}`,
       type: "ranged",
-      x: 590 + (i % 2) * 16,
+      x: 470 + (i % 2) * 16,
       y: spreadY,
       radius: 16,
       hp: maxHp,
@@ -392,6 +373,7 @@ function buildWaveMonsters(waveNum, hpMult) {
     });
   }
 
+  // 3. 炮车（中排 x = 415）
   if (waveNum >= 3 && (waveNum % 3 === 0 || waveNum >= 9)) {
     const cannonCount = waveNum >= 15 ? 2 : 1;
     for (let i = 0; i < cannonCount; i++) {
@@ -399,8 +381,8 @@ function buildWaveMonsters(waveNum, hpMult) {
       list.push({
         id: `c_${waveNum}_${i}`,
         type: "cannon",
-        x: 530,
-        y: cannonCount === 1 ? 262 : 205 + i * 115,
+        x: 415,
+        y: cannonCount === 1 ? 320 : 235 + i * 170,
         radius: 24,
         hp: maxHp,
         maxHp,
@@ -410,13 +392,14 @@ function buildWaveMonsters(waveNum, hpMult) {
     }
   }
 
+  // 4. 攻城巨怪（后阵中央 x = 535）
   if (waveNum >= 8 && waveNum % 4 === 0) {
     const maxHp = Math.round(320 * hpMult);
     list.push({
       id: `s_${waveNum}`,
       type: "siege",
-      x: 645,
-      y: 262,
+      x: 535,
+      y: 320,
       radius: 28,
       hp: maxHp,
       maxHp,
@@ -428,13 +411,14 @@ function buildWaveMonsters(waveNum, hpMult) {
   return list;
 }
 
+// 适配 640x640 右侧抢刀手初始站位
 function spawnHarassersForWave(waveNum) {
   const count = CFG.harasser.countByWave(waveNum);
   const presetPositions = [
-    { x: 565, y: 155 },
-    { x: 615, y: 265 },
-    { x: 555, y: 365 },
-    { x: 655, y: 210 }
+    { x: 455, y: 155 },
+    { x: 515, y: 320 },
+    { x: 455, y: 485 },
+    { x: 550, y: 235 }
   ];
   const harasserThemes = [
     { color: "#d946ef", strokeColor: "#f5d0fe", labelColor: "#f0abfc" },
@@ -677,10 +661,10 @@ function advanceWave() {
   const hCount = state.harassers.length;
   addFloatingText(
     CFG.canvas.width / 2,
-    110,
+    80,
     `第 ${state.wave} 波兵线抵达！（抢刀手 ${hCount} 名）`,
     "#38bdf8",
-    20
+    18
   );
   updateHud();
 }
@@ -716,7 +700,7 @@ function spawnHitParticles(x, y, color, count = 10) {
 
 function updateHud() {
   hudWave.textContent = `波次 ${state.wave} / ${CFG.waves.totalWaves}`;
-  hudRemain.textContent = `本波剩余 ${state.enemies.length}`;
+  hudRemain.textContent = `剩余 ${state.enemies.length}`;
   hudHarassers.textContent = `抢刀手 ${state.harassers.length}`;
   hudGold.textContent = `金币 ${state.gold}`;
   hudStreak.textContent = `连击 ${state.streak}`;
@@ -833,7 +817,7 @@ function update(dt) {
         const targetMonster = sortedByHp[idx % sortedByHp.length] || sortedByHp[0];
         if (!targetMonster) return;
 
-        const desiredX = Math.max(CFG.harasser.minX, Math.min(CFG.harasser.maxX, targetMonster.x + 38));
+        const desiredX = Math.max(CFG.harasser.minX, Math.min(CFG.harasser.maxX, targetMonster.x + 36));
         const desiredY = Math.max(CFG.harasser.minY, Math.min(CFG.harasser.maxY, targetMonster.y));
         const dx = desiredX - h.x;
         const dy = desiredY - h.y;
