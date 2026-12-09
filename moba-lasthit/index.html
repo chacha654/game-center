@@ -2,10 +2,10 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>极限补刀 - MOBA Last Hit 原型</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
     body {
       background: #141923;
       color: #f1f5f9;
@@ -13,14 +13,17 @@
       display: flex;
       justify-content: center;
       align-items: center;
-      height: 100vh;
+      min-height: 100vh;
+      height: 100dvh;
       overflow: hidden;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     }
     #app {
       position: relative;
       width: 100%;
       max-width: 900px;
       aspect-ratio: 16 / 9;
+      max-height: 100dvh;
       background: #1e293b;
       border-radius: 14px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
@@ -34,44 +37,49 @@
     }
     .hud-bar {
       position: absolute;
-      top: 12px;
-      left: 16px;
-      right: 16px;
+      top: 10px;
+      left: 14px;
+      right: 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       pointer-events: none;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13px;
     }
     .hud-group {
       display: flex;
-      gap: 10px;
+      gap: 7px;
       align-items: center;
+      flex-wrap: nowrap;
     }
     .pill {
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(15, 23, 42, 0.86);
       border: 1px solid rgba(148, 163, 184, 0.25);
-      padding: 6px 12px;
+      padding: 5px 10px;
       border-radius: 999px;
-      min-width: 96px;
+      min-width: 78px;
       text-align: center;
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
     .pill.gold { color: #fbbf24; border-color: rgba(251, 191, 36, 0.4); }
     .pill.streak { color: #38bdf8; }
     .pill.remain { color: #f87171; }
+    .pill.rival { color: #fb7185; }
 
     .top-btn {
       pointer-events: auto;
-      background: rgba(30, 41, 59, 0.92);
+      background: rgba(30, 41, 59, 0.94);
       color: #f8fafc;
       border: 1px solid #475569;
       border-radius: 999px;
-      padding: 6px 14px;
-      font-size: 13px;
+      padding: 6px 12px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
       transition: background 0.15s, border-color 0.15s;
     }
     .top-btn:hover { border-color: #38bdf8; }
@@ -86,111 +94,358 @@
       color: #7dd3fc;
     }
 
-    .controls-hint {
+    /* 跳波输入条 */
+    .jump-popover {
       position: absolute;
-      bottom: 12px;
-      left: 16px;
-      right: 16px;
-      display: flex;
-      justify-content: space-between;
+      top: 48px;
+      right: 14px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid #38bdf8;
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: none;
       align-items: center;
-      pointer-events: none;
-      font-size: 13px;
-      color: #cbd5e1;
+      gap: 6px;
+      z-index: 8;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
     }
-    #attackBtn {
-      pointer-events: auto;
-      background: linear-gradient(135deg, #f59e0b, #d97706);
-      color: #fff;
+    .jump-popover.active { display: flex; }
+    .jump-popover input {
+      width: 64px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+    }
+    .jump-popover input:focus { border-color: #38bdf8; }
+    .jump-popover button {
+      background: #38bdf8;
+      color: #0f172a;
       border: none;
-      border-radius: 12px;
-      padding: 12px 22px;
-      font-size: 16px;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
       font-weight: 800;
       cursor: pointer;
-      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.4);
-      transition: transform 0.06s ease;
     }
-    #attackBtn:active { transform: scale(0.94); }
+
+    .bottom-bar {
+      position: absolute;
+      bottom: 10px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+    .controls-hint {
+      font-size: 12px;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.68);
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+
+    /* 右下方主动技能栏 */
+    #skillBar {
+      pointer-events: auto;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-left: auto;
+    }
+    .skill-slot {
+      position: relative;
+      width: 66px;
+      height: 66px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 2px solid #475569;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.08s, border-color 0.15s;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+    }
+    .skill-slot.ready {
+      border-color: #38bdf8;
+    }
+    .skill-slot.ready:hover {
+      transform: translateY(-2px);
+      border-color: #fbbf24;
+    }
+    .skill-slot.ready:active {
+      transform: scale(0.93);
+    }
+    .skill-slot.empty {
+      border-style: dashed;
+      border-color: rgba(148, 163, 184, 0.3);
+      cursor: default;
+      opacity: 0.55;
+    }
+    .skill-key {
+      position: absolute;
+      top: 4px;
+      left: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #94a3b8;
+    }
+    .skill-lv {
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #fbbf24;
+    }
+    .skill-icon {
+      font-size: 21px;
+      line-height: 1;
+      margin-bottom: 3px;
+    }
+    .skill-name {
+      font-size: 11px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+    .skill-cd-mask {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.78);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 18px;
+      font-weight: 800;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+    }
 
     .overlay {
       position: absolute;
       inset: 0;
-      background: rgba(15, 23, 42, 0.86);
+      background: rgba(15, 23, 42, 0.9);
       display: none;
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      gap: 18px;
-      padding: 24px;
+      gap: 14px;
+      padding: 16px;
       z-index: 10;
+      overflow-y: auto;
     }
     .overlay.active { display: flex; }
-    .overlay h2 { font-size: 26px; color: #f8fafc; }
+    .overlay h2 { font-size: 22px; color: #f8fafc; text-align: center; }
+    .overlay p.sub { font-size: 13px; color: #94a3b8; margin-top: -6px; text-align: center; }
     .card-row {
       display: flex;
-      gap: 14px;
+      gap: 10px;
       flex-wrap: wrap;
       justify-content: center;
+      max-width: 100%;
     }
     .perk-card {
       background: #1e293b;
       border: 2px solid #334155;
       border-radius: 12px;
-      padding: 16px;
-      width: 210px;
+      padding: 12px 14px;
+      width: 215px;
       cursor: pointer;
       transition: transform 0.15s, border-color 0.15s;
       text-align: left;
     }
-    .perk-card:hover {
-      transform: translateY(-4px);
+    .perk-card:hover, .perk-card:active {
+      transform: translateY(-2px);
       border-color: #fbbf24;
     }
-    .perk-card h3 { color: #fbbf24; font-size: 17px; margin-bottom: 6px; }
-    .perk-card p { color: #cbd5e1; font-size: 13px; line-height: 1.45; }
+    .perk-card.skill-card {
+      border-color: #0284c7;
+      background: linear-gradient(160deg, #1e293b 0%, #0f2942 100%);
+    }
+    .perk-card.skill-card:hover, .perk-card.skill-card:active {
+      border-color: #38bdf8;
+    }
+    .perk-card h3 { color: #fbbf24; font-size: 15px; margin-bottom: 4px; }
+    .perk-card.skill-card h3 { color: #38bdf8; }
+    .perk-card p { color: #cbd5e1; font-size: 12px; line-height: 1.4; }
     .restart-btn {
       background: #38bdf8;
       color: #0f172a;
       border: none;
       border-radius: 10px;
-      padding: 12px 28px;
-      font-size: 16px;
+      padding: 11px 24px;
+      font-size: 15px;
       font-weight: 800;
       cursor: pointer;
+    }
+
+    /* 竖屏横屏提示遮罩 */
+    .rotate-overlay {
+      position: fixed;
+      inset: 0;
+      background: #0f172a;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      padding: 24px;
+      z-index: 30;
+      text-align: center;
+    }
+    .rotate-icon {
+      font-size: 42px;
+      animation: rotateHint 1.8s ease-in-out infinite;
+    }
+    .rotate-overlay h2 { font-size: 20px; color: #f8fafc; }
+    .rotate-overlay p { font-size: 13px; color: #94a3b8; max-width: 280px; line-height: 1.5; }
+    .rotate-lock-btn {
+      margin-top: 4px;
+      background: #38bdf8;
+      color: #0f172a;
+      border: none;
+      border-radius: 999px;
+      padding: 9px 20px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    @keyframes rotateHint {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-90deg); }
+    }
+
+    @media (orientation: portrait) and (max-width: 900px) {
+      .rotate-overlay {
+        display: flex;
+      }
+    }
+
+    /* 横屏移动端适配 */
+    @media (orientation: landscape) and (max-height: 520px), (max-width: 720px) and (orientation: landscape) {
+      body { padding: 0; }
+      #app {
+        width: 100vw;
+        height: 100dvh;
+        max-width: none;
+        aspect-ratio: auto;
+        border-radius: 0;
+      }
+      .hud-bar {
+        top: 6px;
+        left: 8px;
+        right: 8px;
+        font-size: 11px;
+        gap: 4px;
+      }
+      .hud-group {
+        gap: 4px;
+      }
+      .pill {
+        padding: 4px 7px;
+        min-width: 0;
+        font-size: 10.5px;
+      }
+      .top-btn {
+        padding: 5px 8px;
+        font-size: 10.5px;
+      }
+      #skipNextBtn,
+      #jumpWaveBtn,
+      .controls-hint {
+        display: none;
+      }
+      .bottom-bar {
+        bottom: 8px;
+        left: 8px;
+        right: 8px;
+      }
+      #skillBar {
+        gap: 8px;
+      }
+      .skill-slot {
+        width: 56px;
+        height: 56px;
+        border-radius: 12px;
+      }
+      .skill-icon {
+        font-size: 18px;
+        margin-bottom: 2px;
+      }
+      .skill-name {
+        font-size: 10px;
+      }
+      .overlay h2 { font-size: 18px; }
+      .perk-card {
+        width: calc(33.33% - 8px);
+        min-width: 145px;
+        padding: 10px;
+      }
+      .perk-card h3 { font-size: 13.5px; }
+      .perk-card p { font-size: 11px; }
     }
   </style>
 </head>
 <body>
+  <div class="rotate-overlay" id="rotateOverlay">
+    <div class="rotate-icon">📱</div>
+    <h2>请将设备转为横屏游玩</h2>
+    <p>本游戏默认使用横屏视野以获得更宽阔的补刀观察空间与顺手操作。</p>
+    <button class="rotate-lock-btn" id="requestLandscapeBtn">尝试锁定横屏</button>
+  </div>
+
   <div id="app">
     <canvas id="gameCanvas" width="900" height="506"></canvas>
 
     <div class="hud-bar">
       <div class="hud-group">
-        <div class="pill" id="hudWave">波次 1 / 10</div>
+        <div class="pill" id="hudWave">波次 1 / 20</div>
         <div class="pill remain" id="hudRemain">本波剩余 5</div>
+        <div class="pill rival" id="hudHarassers">抢刀手 1</div>
         <div class="pill gold" id="hudGold">金币 0</div>
         <div class="pill streak" id="hudStreak">连击 0</div>
       </div>
       <div class="hud-group">
         <button class="top-btn ranged-active" id="heroSwitchBtn">形态：远程射手 [Q]</button>
+        <button class="top-btn" id="skipNextBtn" title="快捷键 ]">跳关 +1 []]</button>
+        <button class="top-btn" id="jumpWaveBtn" title="快捷键 \">跳波 [\]</button>
         <button class="top-btn" id="muteBtn">音效：开</button>
       </div>
     </div>
 
-    <div class="controls-hint">
-      <span>操作：WASD/拖动走位 | 点击锁敌 | [Q] 切换近战/远程 | [空格] 补刀（清完当前波才进下一波）</span>
-      <button id="attackBtn">补刀攻击 (SPACE)</button>
+    <div class="jump-popover" id="jumpPopover">
+      <span style="font-size:12px;color:#cbd5e1;">波次:</span>
+      <input type="number" id="jumpWaveInput" min="1" max="20" value="6" />
+      <button id="jumpConfirmBtn">前往</button>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="controls-hint">
+        操作：点地移动 | 点怪攻击 | WASD走位 | [Q] 切形态 | [1-3] 主动技能 | []] 跳下一波 | [\] 指定跳波
+      </div>
+      <div id="skillBar"></div>
     </div>
 
     <div class="overlay" id="perkOverlay">
-      <h2>本波已清空！选择一项局内强化</h2>
+      <h2 id="perkOverlayTitle">本波已清空！选择一项局内强化</h2>
+      <p class="sub" id="perkOverlaySub"></p>
       <div class="card-row" id="perkCards"></div>
     </div>
 
     <div class="overlay" id="endOverlay">
       <h2 id="endTitle">全部波次完成！</h2>
-      <p id="endStats" style="color:#cbd5e1;font-size:16px;"></p>
+      <p id="endStats" style="color:#cbd5e1;font-size:15px;text-align:center;"></p>
       <button class="restart-btn" id="restartBtn">再来一局</button>
     </div>
   </div>
