@@ -23,51 +23,53 @@ export function renderGame(ctx, state, stats, killThreshold) {
   drawParticlesAndTexts(ctx, state.particles, state.floatingTexts);
 }
 
-// 1. 战场背景与时间凝滞滤镜
+// 1. 正方形战场背景与时间凝滞滤镜
 function drawArena(ctx, width, height, isFrozen) {
   ctx.fillStyle = "#141c2b";
   ctx.fillRect(0, 0, width, height);
 
-  // 草地战场底色
-  const groundGrad = ctx.createLinearGradient(0, 75, 0, height - 60);
+  const pad = 26;
+  const arenaW = width - pad * 2;
+  const arenaH = height - pad * 2;
+
+  const groundGrad = ctx.createLinearGradient(0, pad, 0, height - pad);
   groundGrad.addColorStop(0, "#23354d");
   groundGrad.addColorStop(1, "#1c2b40");
   ctx.fillStyle = groundGrad;
-  ctx.fillRect(40, 75, width - 80, height - 135);
+  ctx.fillRect(pad, pad, arenaW, arenaH);
 
   // 轻微地砖格线增强空间感
   ctx.strokeStyle = "rgba(255, 255, 255, 0.035)";
   ctx.lineWidth = 1;
-  for (let x = 80; x < width - 40; x += 45) {
+  for (let x = pad + 48; x < width - pad; x += 48) {
     ctx.beginPath();
-    ctx.moveTo(x, 75);
-    ctx.lineTo(x, height - 60);
+    ctx.moveTo(x, pad);
+    ctx.lineTo(x, height - pad);
     ctx.stroke();
   }
-  for (let y = 115; y < height - 60; y += 45) {
+  for (let y = pad + 48; y < height - pad; y += 48) {
     ctx.beginPath();
-    ctx.moveTo(40, y);
-    ctx.lineTo(width - 40, y);
+    ctx.moveTo(pad, y);
+    ctx.lineTo(width - pad, y);
     ctx.stroke();
   }
 
-  // 中线分界
+  // 战场中线分界（正方形中轴 x = 310）
   ctx.strokeStyle = "rgba(148, 163, 184, 0.18)";
   ctx.lineWidth = 2;
   ctx.setLineDash([10, 10]);
   ctx.beginPath();
-  ctx.moveTo(430, 75);
-  ctx.lineTo(430, height - 60);
+  ctx.moveTo(310, pad);
+  ctx.lineTo(310, height - pad);
   ctx.stroke();
   ctx.setLineDash([]);
 
   if (isFrozen) {
     ctx.fillStyle = "rgba(56, 189, 248, 0.1)";
-    ctx.fillRect(40, 75, width - 80, height - 135);
+    ctx.fillRect(pad, pad, arenaW, arenaH);
   }
 }
 
-// 绘制椭圆脚底阴影
 function drawShadow(ctx, x, y, rx, ry, alpha = 0.35) {
   ctx.save();
   ctx.fillStyle = `rgba(2, 6, 23, ${alpha})`;
@@ -77,7 +79,6 @@ function drawShadow(ctx, x, y, rx, ry, alpha = 0.35) {
   ctx.restore();
 }
 
-// 绘制 Q 版通用圆润眼睛
 function drawCuteEyes(ctx, x, y, lookDir = 1, eyeSpacing = 6, eyeR = 2.6, pupilColor = "#0f172a") {
   ctx.fillStyle = pupilColor;
   const shiftX = lookDir * 1.3;
@@ -86,7 +87,6 @@ function drawCuteEyes(ctx, x, y, lookDir = 1, eyeSpacing = 6, eyeR = 2.6, pupilC
   ctx.arc(x + eyeSpacing + shiftX, y, eyeR, 0, Math.PI * 2);
   ctx.fill();
 
-  // 眼白高光
   ctx.fillStyle = "#ffffff";
   ctx.beginPath();
   ctx.arc(x - eyeSpacing + shiftX - 0.8, y - 0.9, eyeR * 0.42, 0, Math.PI * 2);
@@ -113,31 +113,29 @@ function drawMoveTarget(ctx, moveTarget, nowSec) {
   ctx.restore();
 }
 
-// 3. 己方 Q 版辅助小兵
+// 3. 己方 Q 版辅助小兵（适配 640x640 纵深站位）
 function drawAlliedMinions(ctx, isFrozen, nowSec) {
-  [185, 345].forEach((ay, idx) => {
+  [225, 415].forEach((ay, idx) => {
     const bob = Math.sin(nowSec * 5 + idx * 1.7) * 2.5;
     const y = ay + bob;
     const bodyColor = isFrozen ? "#7dd3fc" : "#3b82f6";
 
-    drawShadow(ctx, 365, ay + 13, 13, 5);
+    drawShadow(ctx, 255, ay + 13, 13, 5);
 
-    // 身体
     ctx.beginPath();
-    ctx.arc(365, y, 13, 0, Math.PI * 2);
+    ctx.arc(255, y, 13, 0, Math.PI * 2);
     ctx.fillStyle = bodyColor;
     ctx.fill();
     ctx.lineWidth = 2;
     ctx.strokeStyle = "#bfdbfe";
     ctx.stroke();
 
-    // 蓝色小头盔
     ctx.beginPath();
-    ctx.arc(365, y - 4, 10, Math.PI, 0);
+    ctx.arc(255, y - 4, 10, Math.PI, 0);
     ctx.fillStyle = "#2563eb";
     ctx.fill();
 
-    drawCuteEyes(ctx, 366, y - 1, 1, 4.2, 2);
+    drawCuteEyes(ctx, 256, y - 1, 1, 4.2, 2);
   });
 }
 
@@ -149,7 +147,6 @@ function drawPlayerHero(ctx, state, stats, nowSec) {
   const hx = p.x;
   const hy = p.y + bob;
 
-  // 近战攻击范围圈
   if (isMelee) {
     ctx.beginPath();
     ctx.arc(hx, hy, stats.attackRange, 0, Math.PI * 2);
@@ -160,7 +157,6 @@ function drawPlayerHero(ctx, state, stats, nowSec) {
     ctx.setLineDash([]);
   }
 
-  // 攻击冷却进度环
   if (p.cdTimer > 0) {
     const ratio = p.cdTimer / stats.attackCooldown;
     ctx.beginPath();
@@ -172,7 +168,6 @@ function drawPlayerHero(ctx, state, stats, nowSec) {
 
   drawShadow(ctx, hx, p.y + p.radius - 1, p.radius * 0.95, 7);
 
-  // 披风/尾翼
   ctx.beginPath();
   ctx.moveTo(hx - 10, hy + 2);
   ctx.lineTo(hx - 26, hy + 12);
@@ -181,7 +176,6 @@ function drawPlayerHero(ctx, state, stats, nowSec) {
   ctx.fillStyle = isMelee ? "#b45309" : "#047857";
   ctx.fill();
 
-  // Q 版圆润大头身躯
   ctx.beginPath();
   ctx.arc(hx, hy, p.radius, 0, Math.PI * 2);
   ctx.fillStyle = stats.color;
@@ -191,7 +185,6 @@ function drawPlayerHero(ctx, state, stats, nowSec) {
   ctx.stroke();
 
   if (isMelee) {
-    // 近战剑客：头顶小护额 + 右侧大剑
     ctx.fillStyle = "#fef3c7";
     ctx.beginPath();
     ctx.roundRect(hx - 11, hy - p.radius - 3, 22, 6, 3);
@@ -206,7 +199,6 @@ function drawPlayerHero(ctx, state, stats, nowSec) {
     ctx.fillRect(-7, -3, 14, 4);
     ctx.restore();
   } else {
-    // 远程射手：精灵小尖帽/羽冠 + 右侧长弓
     ctx.beginPath();
     ctx.moveTo(hx - 8, hy - p.radius + 2);
     ctx.lineTo(hx + 2, hy - p.radius - 12);
@@ -227,51 +219,47 @@ function drawPlayerHero(ctx, state, stats, nowSec) {
 
 // 5. 多名 Q 版纯抢刀型干扰英雄（每人独立配色）
 function drawHarassers(ctx, harassers, isFrozen, nowSec) {
-    harassers.forEach((h, idx) => {
-      const bob = Math.sin(nowSec * 7 + idx * 2) * 2.5;
-      const hx = h.x;
-      const hy = h.y + bob;
-      const bodyFill = isFrozen ? "#38bdf8" : (h.color || "#e11d48");
-      const strokeFill = isFrozen ? "#bae6fd" : (h.strokeColor || "#fda4af");
-      const textFill = isFrozen ? "#7dd3fc" : (h.labelColor || "#fda4af");
-  
-      drawShadow(ctx, hx, h.y + h.radius - 1, h.radius * 0.9, 6);
-  
-      // 抢刀手恶魔小角
-      ctx.fillStyle = bodyFill;
-      ctx.beginPath();
-      ctx.moveTo(hx - 12, hy - h.radius + 5);
-      ctx.lineTo(hx - 17, hy - h.radius - 7);
-      ctx.lineTo(hx - 4, hy - h.radius + 2);
-      ctx.closePath();
-      ctx.fill();
-  
-      ctx.beginPath();
-      ctx.moveTo(hx + 12, hy - h.radius + 5);
-      ctx.lineTo(hx + 17, hy - h.radius - 7);
-      ctx.lineTo(hx + 4, hy - h.radius + 2);
-      ctx.closePath();
-      ctx.fill();
-  
-      // 本体
-      ctx.beginPath();
-      ctx.arc(hx, hy, h.radius, 0, Math.PI * 2);
-      ctx.fillStyle = bodyFill;
-      ctx.fill();
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = strokeFill;
-      ctx.stroke();
-  
-      // 朝左看（面向兵线抢刀）
-      drawCuteEyes(ctx, hx - 2, hy, -1, 5.5, 2.4);
-  
-      // 头顶标签
-      ctx.fillStyle = textFill;
-      ctx.font = "bold 11px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(isFrozen ? "已冻结" : h.label, hx, hy - h.radius - 12);
-    });
-  }
+  harassers.forEach((h, idx) => {
+    const bob = Math.sin(nowSec * 7 + idx * 2) * 2.5;
+    const hx = h.x;
+    const hy = h.y + bob;
+    const bodyFill = isFrozen ? "#38bdf8" : (h.color || "#e11d48");
+    const strokeFill = isFrozen ? "#bae6fd" : (h.strokeColor || "#fda4af");
+    const textFill = isFrozen ? "#7dd3fc" : (h.labelColor || "#fda4af");
+
+    drawShadow(ctx, hx, h.y + h.radius - 1, h.radius * 0.9, 6);
+
+    ctx.fillStyle = bodyFill;
+    ctx.beginPath();
+    ctx.moveTo(hx - 12, hy - h.radius + 5);
+    ctx.lineTo(hx - 17, hy - h.radius - 7);
+    ctx.lineTo(hx - 4, hy - h.radius + 2);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(hx + 12, hy - h.radius + 5);
+    ctx.lineTo(hx + 17, hy - h.radius - 7);
+    ctx.lineTo(hx + 4, hy - h.radius + 2);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(hx, hy, h.radius, 0, Math.PI * 2);
+    ctx.fillStyle = bodyFill;
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = strokeFill;
+    ctx.stroke();
+
+    drawCuteEyes(ctx, hx - 2, hy, -1, 5.5, 2.4);
+
+    ctx.fillStyle = textFill;
+    ctx.font = "bold 11px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(isFrozen ? "已冻结" : h.label, hx, hy - h.radius - 12);
+  });
+}
 
 // 6. 敌方 Q 版怪物阵列与动态斩杀线
 function drawEnemies(ctx, enemies, selectedTargetId, killThreshold, nowSec) {
@@ -279,13 +267,11 @@ function drawEnemies(ctx, enemies, selectedTargetId, killThreshold, nowSec) {
     const isSelected = e.id === selectedTargetId;
     const isKillable = e.hp <= killThreshold;
 
-    // 进入斩杀线时轻微活泼抖动，强化“可收割”视觉提示
     const shakeX = isKillable ? Math.sin(nowSec * 36 + idx) * 1.4 : 0;
     const bobY = Math.sin(nowSec * 5.5 + idx * 1.2) * 1.8;
     const ex = e.x + shakeX;
     const ey = e.y + bobY;
 
-    // 选中目标脚底光圈
     if (isSelected) {
       ctx.beginPath();
       ctx.arc(ex, ey, e.radius + 7, 0, Math.PI * 2);
@@ -296,9 +282,7 @@ function drawEnemies(ctx, enemies, selectedTargetId, killThreshold, nowSec) {
 
     drawShadow(ctx, ex, e.y + e.radius - 1, e.radius * 0.92, 6);
 
-    // 按怪物类型绘制不同 Q 版造型
     if (e.type === "cannon") {
-      // 炮车：炮管 + 圆滚炮身 + 底部双轮
       ctx.fillStyle = "#94a3b8";
       ctx.fillRect(ex - 32, ey - 5, 16, 8);
 
@@ -318,7 +302,6 @@ function drawEnemies(ctx, enemies, selectedTargetId, killThreshold, nowSec) {
 
       drawCuteEyes(ctx, ex - 2, ey - 2, -1, 6.5, 2.5);
     } else if (e.type === "siege") {
-      // 攻城巨怪：厚重装甲 + 重锤 + 霸气头角
       ctx.fillStyle = "#cbd5e1";
       ctx.fillRect(ex - 38, ey - 3, 12, 10);
       ctx.fillRect(ex - 35, ey - 10, 8, 24);
@@ -333,7 +316,6 @@ function drawEnemies(ctx, enemies, selectedTargetId, killThreshold, nowSec) {
 
       drawCuteEyes(ctx, ex - 3, ey - 2, -1, 7.5, 3);
     } else if (e.type === "ranged") {
-      // 远程小怪：尖顶巫师/射手帽 + 发光法球
       ctx.beginPath();
       ctx.moveTo(ex - 11, ey - e.radius + 3);
       ctx.lineTo(ex, ey - e.radius - 11);
@@ -352,7 +334,6 @@ function drawEnemies(ctx, enemies, selectedTargetId, killThreshold, nowSec) {
 
       drawCuteEyes(ctx, ex - 2, ey, -1, 5, 2.2);
     } else {
-      // 近战小怪：红润圆脸 + 左侧小盾牌
       ctx.beginPath();
       ctx.arc(ex, ey, e.radius, 0, Math.PI * 2);
       ctx.fillStyle = e.color;
@@ -361,7 +342,6 @@ function drawEnemies(ctx, enemies, selectedTargetId, killThreshold, nowSec) {
       ctx.strokeStyle = isKillable ? "#fde047" : "#fecaca";
       ctx.stroke();
 
-      // 左侧小圆盾
       ctx.beginPath();
       ctx.arc(ex - e.radius + 2, ey + 2, 7, 0, Math.PI * 2);
       ctx.fillStyle = "#64748b";
@@ -373,7 +353,6 @@ function drawEnemies(ctx, enemies, selectedTargetId, killThreshold, nowSec) {
       drawCuteEyes(ctx, ex - 1, ey - 1, -1, 5.5, 2.3);
     }
 
-    // 头顶血条与动态斩杀线
     const barW = e.type === "siege" ? 72 : e.type === "cannon" ? 64 : 50;
     const barH = 8;
     const barX = ex - barW / 2;
@@ -432,7 +411,6 @@ function drawProjectiles(ctx, projectiles, harasserShots) {
     ctx.fillStyle = proj.isCrit ? "#facc15" : "#38bdf8";
     ctx.fill();
 
-    // 弹道高光芯
     ctx.beginPath();
     ctx.arc(proj.x, proj.y, r * 0.45, 0, Math.PI * 2);
     ctx.fillStyle = "#ffffff";
@@ -447,7 +425,7 @@ function drawProjectiles(ctx, projectiles, harasserShots) {
   });
 }
 
-// 9. 受击星星/圆形粒子与伤害/金币飘字
+// 9. 受击粒子与伤害/金币飘字
 function drawParticlesAndTexts(ctx, particles, floatingTexts) {
   particles.forEach((pt) => {
     ctx.globalAlpha = Math.max(0, pt.life / 0.35);
