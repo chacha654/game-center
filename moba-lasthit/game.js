@@ -111,6 +111,15 @@ const input = new InputController(canvas, {
     }
     return false;
   },
+  onHoldMove: (x, y) => {
+    if (state.paused || state.gameOver) return;
+    const clamped = clampPlayerPos(x, y);
+    state.player.isHoldingMove = true;
+    state.player.moveTarget = clamped;
+  },
+  onReleaseMove: () => {
+    state.player.isHoldingMove = false;
+  },
   onMoveTo: (x, y) => {
     if (state.paused || state.gameOver) return;
     state.player.moveTarget = clampPlayerPos(x, y);
@@ -154,7 +163,8 @@ function initGame() {
       cdTimer: 0,
       windupTimer: 0,
       pendingTargetId: null,
-      moveTarget: null
+      moveTarget: null,
+      isHoldingMove: false,
     },
     enemies: [],
     harassers: [],
@@ -188,6 +198,14 @@ function getCurrentHeroStats() {
 
 function getKillTolerance() {
   return CFG.lastHit.killWindowTolerance + state.bonusKillTolerance;
+}
+
+function isPlayerMoving() {
+  const p = state.player;
+  const moveVec = input.getMoveVector();
+  const hasKeyboardMove = moveVec.x !== 0 || moveVec.y !== 0;
+  const hasPointerMove = Boolean(p.isHoldingMove || p.moveTarget);
+  return hasKeyboardMove || hasPointerMove;
 }
 
 function switchHeroMode() {
@@ -474,8 +492,44 @@ function autoSelectBestTarget() {
   state.selectedTargetId = best.id;
 }
 
+function findAnyTargetInRange(attackRange) {
+  const p = state.player;
+  const inRange = state.enemies.filter((e) => {
+    if (e.hp <= 0) return false;
+    const dist = Math.hypot(e.x - p.x, e.y - p.y);
+    return dist <= attackRange + e.radius;
+  });
+
+  if (inRange.length === 0) return null;
+
+  const selected = inRange.find((e) => e.id === state.selectedTargetId);
+  if (selected) return selected;
+
+  return inRange[0];
+}
+
+function findBestTargetInRange(attackRange) {
+  const p = state.player;
+  const inRange = state.enemies.filter((e) => {
+    if (e.hp <= 0) return false;
+    const dist = Math.hypot(e.x - p.x, e.y - p.y);
+    return dist <= attackRange + e.radius;
+  });
+
+  if (inRange.length === 0) return null;
+
+  // 若当前选中的目标也在射程内，优先打当前选中的
+  const selected = inRange.find((e) => e.id === state.selectedTargetId);
+  if (selected) return selected;
+
+  // 否则优先打血量最低的怪物（更贴近补刀逻辑）
+  return [...inRange].sort((a, b) => a.hp - b.hp)[0];
+}
+
 function triggerPlayerAttack(forcedTargetId = null) {
   if (state.paused || state.gameOver || state.waveTransitioning) return;
+  if (isPlayerMoving()) return;
+
   const p = state.player;
   if (p.cdTimer > 0 || p.windupTimer > 0) return;
 
@@ -734,9 +788,15 @@ function update(dt) {
   const move = input.getMoveVector();
   if (move.x !== 0 || move.y !== 0) {
     p.moveTarget = null;
+    p.isHoldingMove = false;
+    p.windupTimer = 0;
+    p.pendingTargetId = null;
     p.x += move.x * stats.moveSpeed * dt;
     p.y += move.y * stats.moveSpeed * dt;
   } else if (p.moveTarget) {
+    p.windupTimer = 0;
+    p.pendingTargetId = null;
+
     const dx = p.moveTarget.x - p.x;
     const dy = p.moveTarget.y - p.y;
     const dist = Math.hypot(dx, dy);
@@ -746,6 +806,7 @@ function update(dt) {
       p.x = p.moveTarget.x;
       p.y = p.moveTarget.y;
       p.moveTarget = null;
+      p.isHoldingMove = false;
     } else {
       p.x += (dx / dist) * step;
       p.y += (dy / dist) * step;
@@ -756,6 +817,14 @@ function update(dt) {
   p.x = clamped.x;
   p.y = clamped.y;
 
+  // 停稳后自动攻击（移动中不攻击）
+  if (!isPlayerMoving() && p.cdTimer <= 0 && p.windupTimer <= 0) {
+    const target = findAnyTargetInRange(stats.attackRange);
+    if (target) {
+      triggerPlayerAttack(target.id);
+    }
+  }
+
   if (p.windupTimer > 0) {
     p.windupTimer -= dt;
     if (p.windupTimer <= 0) {
@@ -764,6 +833,15 @@ function update(dt) {
         executeAttack(target);
       }
       p.pendingTargetId = null;
+    }
+  }
+
+  // 按住移动时，若射程内有目标且普攻就绪，自动攻击（不中断走位）
+  if (p.isHoldingMove && p.cdTimer <= 0 && p.windupTimer <= 0) {
+    const autoTarget = findBestTargetInRange(stats.attackRange);
+    if (autoTarget) {
+      state.selectedTargetId = autoTarget.id;
+      triggerPlayerAttack(autoTarget.id);
     }
   }
 

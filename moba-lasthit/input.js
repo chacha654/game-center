@@ -7,6 +7,8 @@ export class InputController {
     this.callbacks = callbacks;
 
     this.keys = {};
+    this.isPointerDown = false;
+    this.activePointerId = null;
     this._bindEvents();
   }
 
@@ -40,7 +42,7 @@ export class InputController {
   }
 
   _bindEvents() {
-    // 1. 画布点击/触摸：点中怪物攻击，点中地面移动
+    // 1. 画布按住/滑动/松开：点中怪物攻击，按住地面持续向按住点移动
     this.canvas.addEventListener("pointerdown", (e) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
 
@@ -50,8 +52,35 @@ export class InputController {
       const hitEnemy = this.callbacks.onClickEnemyAt?.(pos.x, pos.y);
       if (hitEnemy) return;
 
-      this.callbacks.onMoveTo?.(pos.x, pos.y);
+      this.isPointerDown = true;
+      this.activePointerId = e.pointerId;
+      try {
+        this.canvas.setPointerCapture(e.pointerId);
+      } catch (_) {}
+
+      this.callbacks.onHoldMove?.(pos.x, pos.y);
     });
+
+    this.canvas.addEventListener("pointermove", (e) => {
+      if (!this.isPointerDown) return;
+      if (this.activePointerId !== null && e.pointerId !== this.activePointerId) return;
+
+      const pos = this.getCanvasCoords(e.clientX, e.clientY);
+      this.callbacks.onHoldMove?.(pos.x, pos.y);
+    });
+
+    const releasePointer = (e) => {
+      if (this.activePointerId !== null && e && e.pointerId !== this.activePointerId) {
+        return;
+      }
+      if (!this.isPointerDown) return;
+      this.isPointerDown = false;
+      this.activePointerId = null;
+      this.callbacks.onReleaseMove?.();
+    };
+
+    this.canvas.addEventListener("pointerup", releasePointer);
+    this.canvas.addEventListener("pointercancel", releasePointer);
 
     // 2. 键盘按键监听（含主动技能快捷键 1 / 2 / 3 与跳关快捷键 ] / \）
     window.addEventListener("keydown", (e) => {
