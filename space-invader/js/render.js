@@ -661,7 +661,7 @@ export const Renderer = {
     ctx.fillRect(0, 0, W, H);
 
     const cardW = 430;
-    const cardH = state.status === 'MENU' ? 500 : 350;
+    const cardH = state.status === 'MENU' ? 500 : (state.status === 'GAMEOVER' ? 390 : 350);
     const cardX = (W - cardW) / 2;
     const cardY = (H - cardH) / 2 + 10 + Math.sin(time * 2.5) * 4;
 
@@ -823,31 +823,36 @@ export const Renderer = {
       ctx.fillStyle = '#fff8e7';
       ctx.fillText('防线失守啦 💫', W / 2, cardY + 46);
 
+      const totalSec = Math.max(0, Math.floor(state.playTime || 0));
+      const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+      const secs = String(totalSec % 60).padStart(2, '0');
+
       const stats = [
         { label: '本次得分', val: String(state.score), color: '#ffeaa7' },
         { label: '抵达波次', val: `WAVE ${state.wave}`, color: '#7bed9f' },
+        { label: '本局用时', val: `${mins}:${secs}`, color: '#70a1ff' },
         { label: '历史最高分', val: String(state.highScore), color: '#ff9eb5' },
       ];
 
       stats.forEach((st, idx) => {
-        const sy = cardY + 78 + idx * 44;
-        roundRectPath(ctx, cardX + 28, sy, cardW - 56, 36, 12);
+        const sy = cardY + 76 + idx * 42;
+        roundRectPath(ctx, cardX + 28, sy, cardW - 56, 35, 12);
         ctx.fillStyle = 'rgba(19, 15, 38, 0.65)';
         ctx.fill();
 
         ctx.font = '800 14px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
         ctx.textAlign = 'left';
         ctx.fillStyle = '#e6e2ff';
-        ctx.fillText(st.label, cardX + 44, sy + 19);
+        ctx.fillText(st.label, cardX + 44, sy + 18);
 
         ctx.textAlign = 'right';
         ctx.fillStyle = st.color;
-        ctx.fillText(st.val, cardX + cardW - 44, sy + 19);
+        ctx.fillText(st.val, cardX + cardW - 44, sy + 18);
       });
 
       ctx.textAlign = 'center';
       uiRects.restartBtn.x = cardX + 28;
-      uiRects.restartBtn.y = cardY + 222;
+      uiRects.restartBtn.y = cardY + 252;
       uiRects.restartBtn.w = cardW - 56;
       uiRects.restartBtn.h = 50;
 

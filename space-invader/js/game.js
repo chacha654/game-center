@@ -22,6 +22,7 @@ const GameEngine = (() => {
     lives: 3, // 当前剩余生命值
     maxLives: 3, // 最大生命值上限
     time: 0, // 游戏累计运行时间（秒），用于动画与背景表现
+    playTime: 0, // 本局实际游玩时长（秒）
     shakeTimer: 0, // 屏幕震动剩余时间（秒）
     shakeIntensity: 0, // 屏幕震动幅度（像素）
     activePowerup: null, // 当前生效的限时道具对象（如连发、散射）
@@ -50,6 +51,7 @@ const GameEngine = (() => {
   };
 
   let powerupDropCount = 0; // 本局已掉落道具次数
+  let ufoSpawnCount = 0; // 本局已刷新的 UFO 次数
   let padVisible = false; // 是否显示虚拟触控按键
   let inputCtrl = null; // 输入控制器实例
 
@@ -124,6 +126,38 @@ const GameEngine = (() => {
   }
 
   /**
+   * 根据怪物列数自动计算尺寸与间距，使左右留白与 10 列基准保持一致
+   * @param {Object} diffCfg 当前难度配置
+   * @param {number} cols 当前阵型列数
+   */
+  function resolveInvaderLayout(diffCfg, cols) {
+    const baseCols = 10;
+    const baseWidth = diffCfg.invaderWidth ?? CONFIG.INVADERS.WIDTH;
+    const baseHeight = diffCfg.invaderHeight ?? CONFIG.INVADERS.HEIGHT;
+    const baseGapX = diffCfg.gapX ?? CONFIG.INVADERS.GAP_X;
+    const baseGapY = diffCfg.gapY ?? CONFIG.INVADERS.GAP_Y;
+    const baseScale = diffCfg.invaderScale ?? 1;
+
+    // 10 列时的阵型总宽与左右边距（例如 600 - (10*36 + 9*12) = 132 -> 左右各 66px）
+    const tenColTotalW = baseCols * CONFIG.INVADERS.WIDTH + (baseCols - 1) * CONFIG.INVADERS.GAP_X;
+    const sideMargin = Math.max(16, (CONFIG.LOGIC_WIDTH - tenColTotalW) / 2);
+    const targetTotalW = CONFIG.LOGIC_WIDTH - sideMargin * 2;
+
+    // 当前列数按基础宽高与间距排列时的原始总宽
+    const rawTotalW = Math.max(1, cols * baseWidth + Math.max(0, cols - 1) * baseGapX);
+
+    // 缩放比例（按需限制范围，避免列数过多时缩得看不清）
+    const ratio = Math.max(0.35, Math.min(1.5, targetTotalW / rawTotalW));
+
+    return {
+      width: baseWidth * ratio,
+      height: baseHeight * ratio,
+      gapX: baseGapX * ratio,
+      gapY: baseGapY * ratio,
+      scale: baseScale * ratio,
+    };
+  }
+  /**
    * 根据符号矩阵模板生成指定波次的外星入侵者阵型
    * @param {number} waveNum 当前波次编号（从 1 开始）
    */
@@ -150,14 +184,10 @@ const GameEngine = (() => {
     const rows = template.length;
     const cols = Math.max(...template.map((line) => line.length));
 
-    const width = diffCfg.invaderWidth ?? CONFIG.INVADERS.WIDTH;
-    const height = diffCfg.invaderHeight ?? CONFIG.INVADERS.HEIGHT;
-    const gapX = diffCfg.gapX ?? CONFIG.INVADERS.GAP_X;
-    const gapY = diffCfg.gapY ?? CONFIG.INVADERS.GAP_Y;
+    const { width, height, gapX, gapY, scale } = resolveInvaderLayout(diffCfg, cols);
     const defaultBottomY = CONFIG.INVADERS.BOTTOM_Y ??
       (CONFIG.INVADERS.START_Y + (rows - 1) * (height + gapY));
     const bottomY = diffCfg.bottomY ?? defaultBottomY;
-    const scale = diffCfg.invaderScale ?? 1;
 
     invaderStepX = diffCfg.stepX ?? CONFIG.INVADERS.STEP_X;
     invaderStepDown = diffCfg.stepDown ?? CONFIG.INVADERS.STEP_DOWN;
@@ -275,12 +305,14 @@ const GameEngine = (() => {
     const diffCfg = CONFIG.DIFFICULTIES[state.difficulty];
     state.score = 0;
     state.wave = 1;
+    state.playTime = 0;
     state.maxLives = diffCfg.startLives;
     state.lives = diffCfg.startLives;
     state.activePowerup = null;
     state.powerupTimer = 0;
     state.shakeTimer = 0;
     powerupDropCount = 0;
+    ufoSpawnCount = 0;
 
     player = createPlayer();
     bunkers = createBunkers();
@@ -294,7 +326,7 @@ const GameEngine = (() => {
       x: 0,
       y: CONFIG.UFO.Y,
       dir: 1,
-      timer: 8 + Math.random() * 5,
+      timer: 9 + Math.random() * 3,
     };
 
     spawnWave(1);
@@ -446,6 +478,7 @@ function checkBunkerHit(bx, by, radius = 4) {
 
     // 仅在“进行中”状态下推进核心玩法逻辑
     if (state.status !== 'PLAYING') return;
+    state.playTime += dt;
 
     // 3. 更新限时道具倒计时
     if (state.activePowerup && state.powerupTimer > 0) {
@@ -543,10 +576,12 @@ function checkBunkerHit(bx, by, radius = 4) {
     enemyTryShoot(dt);
 
     // 9. 更新顶部 UFO 刷新与横向穿越逻辑
-    if (!ufo.active) {
+    const maxUfoCount = CONFIG.UFO.COUNT ?? Infinity;
+    if (!ufo.active && ufoSpawnCount < maxUfoCount) {
       ufo.timer -= dt;
       if (ufo.timer <= 0) {
         ufo.active = true;
+        ufoSpawnCount+=1;
         ufo.dir = Math.random() < 0.5 ? 1 : -1;
         ufo.x = ufo.dir === 1 ? -35 : CONFIG.LOGIC_WIDTH + 35;
         AudioSys.playUfoWarble();
