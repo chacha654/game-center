@@ -150,13 +150,15 @@ const input = new InputController(canvas, {
   onUseSkill: (slotIndex) => useActiveSkill(slotIndex),
   onSkipNextWave: () => skipToNextWave(),
   onJumpToWave: (targetWave) => jumpToWave(targetWave),
-  onRestart: () => initGame()
+  onRestart: () => initGame(),
+  onPause:() => toggleManualPause(),
 });
 
 function initGame() {
   state = {
     wave: 1,
     paused: false,
+    manualPaused: false,
     gameOver: false,
     waveTransitioning: false,
     hitstopTimer: 0,
@@ -200,6 +202,11 @@ function initGame() {
   };
 
   spawnWave(state.wave);
+}
+
+function toggleManualPause(){
+  state.manualPaused = !state.manualPaused;
+  state.paused = state.manualPaused;
 }
 
 function getCurrentHeroStats() {

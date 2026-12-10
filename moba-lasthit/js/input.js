@@ -135,6 +135,9 @@ export class InputController {
         } else if (e.code === "KeyQ") {
           sound.ensureContext();
           this.callbacks.onSwitchHero?.();
+        } else if (e.code === "KeyP") {
+          sound.ensureContext();
+          this.callbacks.onPause?.();
         } else if (e.code === "Digit1" || e.code === "Numpad1") {
           sound.ensureContext();
           this.callbacks.onUseSkill?.(0);
