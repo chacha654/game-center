@@ -85,6 +85,7 @@ export const Renderer = {
   drawBackground(ctx, time) {
     const W = CONFIG.LOGIC_WIDTH;
     const H = CONFIG.LOGIC_HEIGHT;
+    const PF_H = CONFIG.PLAYFIELD_HEIGHT;
 
     const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
     bgGrad.addColorStop(0, '#16122e');
@@ -139,12 +140,16 @@ export const Renderer = {
       ctx.restore();
     });
 
-    ctx.strokeStyle = 'rgba(255, 158, 181, 0.35)';
+    // 虚线以下虚拟按键区底板（稍微加深以区分战区与操作台）
+    ctx.fillStyle = 'rgba(15, 11, 34, 0.72)';
+    ctx.fillRect(0, PF_H - 24, W, H - (PF_H - 24));
+// 战斗底线（虚线）
+    ctx.strokeStyle = 'rgba(255, 158, 181, 0.45)';
     ctx.lineWidth = 2;
     ctx.setLineDash([8, 8]);
     ctx.beginPath();
-    ctx.moveTo(24, H - 24);
-    ctx.lineTo(W - 24, H - 24);
+    ctx.moveTo(24, PF_H - 24);
+    ctx.lineTo(W - 24, PF_H - 24);
     ctx.stroke();
     ctx.setLineDash([]);
   },
@@ -556,7 +561,7 @@ export const Renderer = {
     });
   },
 
-  drawHUD(ctx, state, uiRects, muted, padVisible, pressedKey) {
+  drawHUD(ctx, state, uiRects, muted, padVisible, pressedKey, inputState = null) {
     const W = CONFIG.LOGIC_WIDTH;
 
     roundRectPath(ctx, 14, 12, W - 154, 42, 16);
@@ -625,26 +630,35 @@ ctx.font = '900 14px system-ui, sans-serif';
       ctx.fillText(`${state.activePowerup.icon} ${state.activePowerup.label}`, 98, 71);
     }
 
-    if (padVisible && state.status === 'PLAYING') {
+if (padVisible && state.status === 'PLAYING') {
       [
-        { key: 'padLeft', rect: uiRects.padLeft, label: '◀' },
-        { key: 'padRight', rect: uiRects.padRight, label: '▶' },
-        { key: 'padFire', rect: uiRects.padFire, label: '✨' },
+        { key: 'padLeft', rect: uiRects.padLeft, label: '◀', isToggleOn: false },
+        { key: 'padRight', rect: uiRects.padRight, label: '▶', isToggleOn: false },
+        { key: 'padFire', rect: uiRects.padFire, label: '✨', isToggleOn: Boolean(inputState?.autoFire) },
       ].forEach((b) => {
         const isDown = pressedKey === b.key;
+        const activeStyle = isDown || b.isToggleOn;
         ctx.save();
         roundRectPath(ctx, b.rect.x, b.rect.y, b.rect.w, b.rect.h, 20);
-        ctx.fillStyle = isDown ? 'rgba(255, 133, 162, 0.78)' : 'rgba(255, 255, 255, 0.25)';
+        ctx.fillStyle = b.isToggleOn
+          ? 'rgba(123, 237, 159, 0.55)'
+          : (isDown ? 'rgba(255, 133, 162, 0.78)' : 'rgba(255, 255, 255, 0.25)');
         ctx.fill();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = 'rgba(44, 34, 62, 0.9)';
+        ctx.lineWidth = activeStyle ? 3.5 : 3;
+        ctx.strokeStyle = b.isToggleOn ? '#7bed9f' : 'rgba(44, 34, 62, 0.9)';
         ctx.stroke();
 
         ctx.font = '900 22px system-ui, sans-serif';
         ctx.fillStyle = '#ffffff';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(b.label, b.rect.x + b.rect.w / 2, b.rect.y + b.rect.h / 2 + 1);
+        ctx.fillText(b.label, b.rect.x + b.rect.w / 2, b.rect.y + b.rect.h / 2 + (b.isToggleOn ? -5 : 1));
+
+        if (b.isToggleOn) {
+          ctx.font = '900 10px system-ui, sans-serif';
+          ctx.fillStyle = '#ffeaa7';
+          ctx.fillText('AUTO', b.rect.x + b.rect.w / 2, b.rect.y + b.rect.h - 14);
+        }
         ctx.restore();
       });
     }
@@ -654,7 +668,7 @@ ctx.font = '900 14px system-ui, sans-serif';
     if (state.status === 'PLAYING') return;
 
     const W = CONFIG.LOGIC_WIDTH;
-    const H = CONFIG.LOGIC_HEIGHT;
+    const H = CONFIG.PLAYFIELD_HEIGHT;
 
     ctx.save();
     ctx.fillStyle = 'rgba(20, 16, 40, 0.74)';
@@ -692,14 +706,14 @@ ctx.font = '900 14px system-ui, sans-serif';
       ctx.stroke();
       ctx.font = '900 11px system-ui, sans-serif';
       ctx.fillStyle = CONFIG.OUTLINE_COLOR;
-      ctx.fillText('PURE CANVAS · 萌系街机', W / 2, cardY + 36);
+      ctx.fillText('PURE CANVAS', W / 2, cardY + 36);
 
       ctx.font = '900 32px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
       ctx.lineWidth = 5;
       ctx.strokeStyle = CONFIG.OUTLINE_COLOR;
-      ctx.strokeText('萌系太空入侵者', W / 2, cardY + 80);
+      ctx.strokeText('喵咪太空防线', W / 2, cardY + 80);
       ctx.fillStyle = '#fff8e7';
-      ctx.fillText('萌系太空入侵者', W / 2, cardY + 80);
+      ctx.fillText('喵咪太空防线', W / 2, cardY + 80);
 
       ctx.font = '600 13px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
       ctx.fillStyle = '#c8c2e8';

@@ -54,7 +54,7 @@ const GameEngine = (() => {
 
   let powerupDropCount = 0; // 本局已掉落道具次数
   let ufoSpawnCount = 0; // 本局已刷新的 UFO 次数
-  let padVisible = false; // 是否显示虚拟触控按键
+  let padVisible = true; // 是否显示虚拟触控按键
   let inputCtrl = null; // 输入控制器实例
 
   // 游戏内动态实体集合与行进参数
@@ -81,7 +81,7 @@ const GameEngine = (() => {
   function createPlayer() {
     return {
       x: CONFIG.LOGIC_WIDTH / 2,
-      y: CONFIG.LOGIC_HEIGHT - CONFIG.PLAYER.Y_OFFSET,
+      y: CONFIG.PLAYFIELD_HEIGHT - CONFIG.PLAYER.Y_OFFSET,
       vx: 0, // 当前水平速度
       fireCooldown: 0, // 射击冷却剩余时间
       invulnTimer: 0, // 受击后的无敌剩余时间
@@ -107,7 +107,7 @@ const GameEngine = (() => {
     const totalSpan = CONFIG.LOGIC_WIDTH - 96; // 左右各留出 48px 边距
     const spacing = COUNT > 1 ? (totalSpan - bunkerW * COUNT) / (COUNT - 1) : 0;
     const startX = 48;
-    const startY = CONFIG.LOGIC_HEIGHT - Y_OFFSET;
+    const startY = CONFIG.PLAYFIELD_HEIGHT - Y_OFFSET;
 
     for (let b = 0; b < COUNT; b++) {
       const grid = [];
@@ -337,6 +337,7 @@ const GameEngine = (() => {
 
     spawnWave();
     state.status = 'PLAYING';
+    inputCtrl.state.autoFire = false;
   }
 
   /**
@@ -520,8 +521,8 @@ const GameEngine = (() => {
     // 限制玩家不超出左右安全边界
     player.x = Math.max(halfW, Math.min(CONFIG.LOGIC_WIDTH - halfW, player.x));
 
-    // 6. 处理玩家开火
-    if ((input.fire || input.pointerActive) && player.fireCooldown <= 0) {
+// 6. 处理玩家开火（自动射击开启、键盘开火、开火区/战区触控均可射击）
+    if ((input.autoFire || input.fire || input.pointerActive) && player.fireCooldown <= 0) {
       firePlayerWeapon();
     }
 
@@ -800,7 +801,7 @@ const GameEngine = (() => {
     Renderer.drawBullets(ctx, playerBullets, enemyBullets, state.time);
     Renderer.drawPowerups(ctx, powerups, state.time);
     Renderer.drawParticlesAndPopups(ctx, particles, popups);
-    Renderer.drawHUD(ctx, state, uiRects, AudioSys.isMuted(), padVisible, pressedKey);
+    Renderer.drawHUD(ctx, state, uiRects, AudioSys.isMuted(), padVisible, pressedKey, inputCtrl ? inputCtrl.state : null);
     Renderer.drawOverlay(ctx, state, uiRects, pressedKey, state.time);
 
     ctx.restore();

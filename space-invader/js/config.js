@@ -17,7 +17,7 @@ const DEFAULT_INVADER_TEMPLATE = [
 ];
 
 const HARD_INVADER_TEMPLATE = [
-  ...repeatRows('J...........J', 3),
+  ...repeatRows('.J.........J.', 3),
   ...repeatRows('CC.........CC', 3),
   ...repeatRows('BBB.......BBB', 3),
   ...repeatRows('GGGG.....GGGG', 3),
@@ -36,12 +36,22 @@ const HARD_INVADER_TEMPLATE = [
   'PPPPPP.PPPPPP',
 ];
 
+const PLAYFIELD_HEIGHT = 800;
+const LOGIC_HEIGHT = 880;
+
 export const CONFIG = {
   STORAGE_KEY: 'cute_space_invaders_highscore_v1',
   LOGIC_WIDTH: 600,
-  LOGIC_HEIGHT: 800,
+  PLAYFIELD_HEIGHT, // 原有战斗区域高度（虚线位置基准）
+  LOGIC_HEIGHT,     // 画布总逻辑高度（底部多出 110px 放置虚拟按键）
   OUTLINE_COLOR: '#2c223e',
   OUTLINE_WIDTH: 3,
+
+  CONTROL_BAR: {
+    TOP_Y: PLAYFIELD_HEIGHT - 24, // 与战斗底线虚线对齐
+    MOVE_ZONE: { x: 18, y: PLAYFIELD_HEIGHT - 12, w: 456, h: 96 }, // 左侧滑动/方向区
+    FIRE_ZONE: { x: 484, y: PLAYFIELD_HEIGHT - 12, w: 98, h: 96 }, // 右侧独立开火区
+  },
 
   PLAYER: {
     WIDTH: 54,
