@@ -27,6 +27,10 @@ const GameEngine = (() => {
     maxLives: 3,
     time: 0,
     playTime: 0,
+    shotsFired: 0, // 累计发射子弹数
+    shotsHit: 0,   // 累计命中目标（怪物/UFO）子弹数
+    ufoHits: 0,    // 累计击落 UFO 数量
+    ufoSpawns: 0, // 累计出现 UFO 总数
     shakeTimer: 0,
     shakeIntensity: 0,
     activePowerup: null,
@@ -264,6 +268,10 @@ const GameEngine = (() => {
     state.shakeTimer = 0;
     powerupDropCount = 0;
     ufoSpawnCount = 0;
+    state.shotsFired = 0;
+    state.shotsHit = 0;
+    state.ufoHits = 0;
+    state.ufoSpawns = 0;
 
     player = createPlayer();
     bunkers = createBunkers();
@@ -330,6 +338,7 @@ const GameEngine = (() => {
     AudioSys.playShoot(isSpread || isDouble);
 
     if (isSpread) {
+      state.shotsFired += 3;
       [-0.22, 0, 0.22].forEach((angle) => {
         playerBullets.push({
           x: player.x,
@@ -339,6 +348,7 @@ const GameEngine = (() => {
         });
       });
     } else if (isDouble) {
+      state.shotsFired += 2;
       const offsetX = 10;
       [-offsetX, offsetX].forEach((dx) => {
         playerBullets.push({
@@ -349,6 +359,7 @@ const GameEngine = (() => {
         });
       });
     } else {
+      state.shotsFired += 1;
       playerBullets.push({
         x: player.x,
         y: player.y - 20,
@@ -529,11 +540,12 @@ const GameEngine = (() => {
       if (ufo.timer <= 0) {
         ufo.active = true;
         ufoSpawnCount += 1;
+        state.ufoSpawns += 1;
         ufo.dir = Math.random() < 0.5 ? 1 : -1;
         ufo.x = ufo.dir === 1 ? -35 : CONFIG.LOGIC_WIDTH + 35;
         AudioSys.playUfoWarble();
       }
-    } else if (ufo.active) {
+    }else if (ufo.active) {
       ufo.x += ufo.dir * CONFIG.UFO.SPEED * dt;
       if ((ufo.dir === 1 && ufo.x > CONFIG.LOGIC_WIDTH + 45) ||
         (ufo.dir === -1 && ufo.x < -45)) {
@@ -557,6 +569,8 @@ const GameEngine = (() => {
         continue;
       }
       if (ufo.active && Math.abs(b.x - ufo.x) < 30 && Math.abs(b.y - ufo.y) < 18) {
+        state.shotsHit += 1;
+        state.ufoHits += 1;
         playerBullets.splice(i, 1);
         ufo.active = false;
         ufo.timer = 16 + Math.random() * 8;
@@ -586,6 +600,7 @@ const GameEngine = (() => {
       for (const inv of invaders) {
         if (!inv.alive) continue;
         if (Math.abs(b.x - inv.x) < inv.width * 0.52 && Math.abs(b.y - inv.y) < inv.height * 0.52) {
+          state.shotsHit += 1;
           hitEnemy = true;
           inv.hp -= 1;
           const style = CONFIG.INVADERS.TYPES[inv.typeIndex ?? inv.row];

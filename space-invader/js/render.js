@@ -748,7 +748,7 @@ export const Renderer = {
     const cardW = 430;
     const cardH = state.status === 'MENU'
       ? 460
-      : ((state.status === 'GAMEOVER' || state.status === 'LEVEL_CLEAR') ? 345 : 350);
+      : ((state.status === 'GAMEOVER' || state.status === 'LEVEL_CLEAR') ? 430 : 350);
     const cardX = (W - cardW) / 2;
     const cardY = (H - cardH) / 2 + 10 + Math.sin(time * 2.5) * 4;
 
@@ -887,44 +887,51 @@ export const Renderer = {
       ctx.font = '900 28px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
       ctx.fillStyle = (isLevelClear || state.isClear) ? '#7bed9f' : '#fff8e7';
       ctx.fillText(
-        isLevelClear ? `过关 🎉` : (state.isClear ? '胜利 🎉' : '防线失守啦 💫'),
+        isLevelClear ? `第 ${state.level} 关通关 🎉` : (state.isClear ? '胜利 🎉' : '防线失守啦 💫'),
         W / 2,
-        cardY + 46
+        cardY + 42
       );
 
       const totalSec = Math.max(0, Math.floor(state.playTime || 0));
       const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
       const secs = String(totalSec % 60).padStart(2, '0');
 
+      const shotsFired = state.shotsFired || 0;
+      const shotsHit = state.shotsHit || 0;
+      const accuracyText = shotsFired > 0 ? `${Math.round((shotsHit / shotsFired) * 100)}%` : '0%';
+      const ufoHitsText = `${state.ufoHits || 0}/${state.ufoSpawns || 0}`;
+
       const stats = [
         { label: '当前得分', val: String(state.score), color: '#ffeaa7' },
+        { label: '击落 UFO', val: ufoHitsText, color: '#ff9ff3' },
+        { label: '命中率', val: accuracyText, color: '#a29bfe' },
         { label: '累计用时', val: `${mins}:${secs}`, color: '#70a1ff' },
-        { label: '历史最高分', val: String(state.highScore), color: '#ff9eb5' },
+        { label: '历史最高分', val: String(state.highScore), color: '#7bed9f' },
       ];
 
       stats.forEach((st, idx) => {
-        const sy = cardY + 78 + idx * 44;
-        roundRectPath(ctx, cardX + 28, sy, cardW - 56, 36, 12);
+        const sy = cardY + 70 + idx * 38;
+        roundRectPath(ctx, cardX + 28, sy, cardW - 56, 32, 11);
         ctx.fillStyle = 'rgba(19, 15, 38, 0.65)';
         ctx.fill();
 
-        ctx.font = '800 14px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+        ctx.font = '800 13px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
         ctx.textAlign = 'left';
         ctx.fillStyle = '#e6e2ff';
-        ctx.fillText(st.label, cardX + 44, sy + 18);
+        ctx.fillText(st.label, cardX + 44, sy + 16);
 
         ctx.textAlign = 'right';
         ctx.fillStyle = st.color;
-        ctx.fillText(st.val, cardX + cardW - 44, sy + 18);
+        ctx.fillText(st.val, cardX + cardW - 44, sy + 16);
       });
 
       ctx.textAlign = 'center';
       const actionRect = isLevelClear ? uiRects.nextLevelBtn : uiRects.restartBtn;
       const actionKey = isLevelClear ? 'nextLevelBtn' : 'restartBtn';
       actionRect.x = cardX + 28;
-      actionRect.y = cardY + 226;
+      actionRect.y = cardY + 266;
       actionRect.w = cardW - 56;
-      actionRect.h = 50;
+      actionRect.h = 48;
 
       drawButton(ctx, actionRect, {
         text: isLevelClear ? `🚀 进入第 ${state.level + 1} 关` : '✨ 再来一局',
