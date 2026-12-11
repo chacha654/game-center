@@ -22,7 +22,7 @@ const HARD_INVADER_TEMPLATE = [
   ...repeatRows('BBB.......BBB', 3),
   ...repeatRows('GGGG.....GGGG', 3),
   ...repeatRows('PPPPP...PPPPP', 3),
-    '.............',
+  '.............',
   ...repeatRows('JJJJJJ.JJJJJJ', 3),
   ...repeatRows('CCCCCC.CCCCCC', 3),
   ...repeatRows('BBBBBB.BBBBBB', 3),
@@ -42,15 +42,18 @@ const LOGIC_HEIGHT = 880;
 export const CONFIG = {
   STORAGE_KEY: 'cute_space_invaders_highscore_v1',
   LOGIC_WIDTH: 600,
-  PLAYFIELD_HEIGHT, // 原有战斗区域高度（虚线位置基准）
-  LOGIC_HEIGHT,     // 画布总逻辑高度（底部多出 110px 放置虚拟按键）
+  PLAYFIELD_HEIGHT,
+  LOGIC_HEIGHT,
   OUTLINE_COLOR: '#2c223e',
   OUTLINE_WIDTH: 3,
 
+  // 固定关卡顺序：第 1 关轻松模式，第 2 关挑战高难
+  LEVELS: ['casual', 'hard'],
+
   CONTROL_BAR: {
-    TOP_Y: PLAYFIELD_HEIGHT - 24, // 与战斗底线虚线对齐
-    MOVE_ZONE: { x: 18, y: PLAYFIELD_HEIGHT - 12, w: 456, h: 96 }, // 左侧滑动/方向区
-    FIRE_ZONE: { x: 484, y: PLAYFIELD_HEIGHT - 12, w: 98, h: 96 }, // 右侧独立开火区
+    TOP_Y: PLAYFIELD_HEIGHT - 24,
+    MOVE_ZONE: { x: 18, y: PLAYFIELD_HEIGHT - 12, w: 456, h: 96 },
+    FIRE_ZONE: { x: 484, y: PLAYFIELD_HEIGHT - 12, w: 98, h: 96 },
   },
 
   PLAYER: {
@@ -75,13 +78,12 @@ export const CONFIG = {
     STEP_DOWN: 20,
     BASE_STEP_INTERVAL: 0.72,
     MIN_STEP_INTERVAL: 0.07,
-    // 符号映射表：字符 -> TYPES 数组下标（'.' 或空格表示空位）
     SYMBOL_MAP: {
-      J: 0, // 紫水母（40分）
-      C: 1, // 绿螃蟹（20分）
-      B: 2, // 蓝螃蟹（20分）
-      G: 3, // 黄团子（10分）
-      P: 4, // 粉团子（10分）
+      J: 0,
+      C: 1,
+      B: 2,
+      G: 3,
+      P: 4,
     },
     TEMPLATE: DEFAULT_INVADER_TEMPLATE,
     TYPES: [
@@ -119,14 +121,12 @@ export const CONFIG = {
     ],
   },
 
-  // 前几次道具掉落使用 POWERUPS1，之后全部使用 POWERUPS2
   POWERUPS_FIRST_COUNT: 3,
 
   POWERUPS1: {
     FALL_SPEED: 150,
     DURATION: 10.0,
     TYPES: [
-      //   { id: 'spread', label: '三向糖果弹', color: '#ff85a2', icon: '🍬' },
       { id: 'double', label: '双排糖果弹', color: '#ffa502', icon: '🍭' },
       { id: 'rapid', label: '极速连射', color: '#70a1ff', icon: '⚡' },
       { id: 'shield', label: '护盾修复', color: '#7bed9f', icon: '🛡️' },
@@ -153,19 +153,16 @@ export const CONFIG = {
       enemyBulletSpeed: 220,
       startLives: 4,
       scoreMult: 1.0,
-      // 未写 template 时，spawnWave 自动使用 INVADERS.TEMPLATE
     },
     hard: {
       label: '挑战高难',
       shortLabel: '🔥 挑战高难',
       enemyCountMult: 10,
-      // 若高难想拉高难度，只需在这里覆盖差异项（如 enemySpeedMult: 1.15, scoreMult: 1.5）
       enemySpeedMult: 0.78,
       enemyFireRate: 0.85,
       enemyBulletSpeed: 220,
       startLives: 4,
       scoreMult: 1.0,
-
       template: HARD_INVADER_TEMPLATE,
       bottomY: 240,
     },

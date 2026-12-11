@@ -140,10 +140,9 @@ export const Renderer = {
       ctx.restore();
     });
 
-    // 虚线以下虚拟按键区底板（稍微加深以区分战区与操作台）
     ctx.fillStyle = 'rgba(15, 11, 34, 0.72)';
     ctx.fillRect(0, PF_H - 24, W, H - (PF_H - 24));
-// 战斗底线（虚线）
+
     ctx.strokeStyle = 'rgba(255, 158, 181, 0.45)';
     ctx.lineWidth = 2;
     ctx.setLineDash([8, 8]);
@@ -434,13 +433,9 @@ export const Renderer = {
           const bx = bunker.x + c * bs;
           const by = bunker.y + r * bs;
 
-          // 满血(2)为浅糖霜色，开裂(1)转为较深的烘焙焦糖/莓果色
-          ctx.fillStyle = r === 0
-            ? ('#ff9eb5')
-            : ('#ffeaa7');
+          ctx.fillStyle = r === 0 ? '#ff9eb5' : '#ffeaa7';
           ctx.fillRect(bx, by, bs, bs);
 
-          // 当砖块处于开裂状态 (hp === 1) 时，绘制锯齿状裂纹
           if (hp === 1) {
             ctx.save();
             ctx.strokeStyle = CONFIG.OUTLINE_COLOR;
@@ -448,7 +443,6 @@ export const Renderer = {
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
             ctx.beginPath();
-            // 根据行列奇偶交替裂纹方向，避免所有砖块裂纹完全雷同
             if ((r + c) % 2 === 0) {
               ctx.moveTo(bx + bs * 0.2, by + bs * 0.15);
               ctx.lineTo(bx + bs * 0.55, by + bs * 0.48);
@@ -464,7 +458,6 @@ export const Renderer = {
             ctx.restore();
           }
 
-          // 边缘描边阴影，增强方块立体感
           ctx.fillStyle = 'rgba(44, 34, 62, 0.18)';
           if (r === 0 || bunker.grid[r - 1][c] <= 0) ctx.fillRect(bx, by, bs, 1.5);
           if (r === bunker.rows - 1 || bunker.grid[r + 1][c] <= 0) ctx.fillRect(bx, by + bs - 1.5, bs, 1.5);
@@ -578,18 +571,18 @@ export const Renderer = {
       drawHeart(ctx, hx, hy, 9.5, alive ? '#ff6b81' : 'rgba(255,255,255,0.18)', alive);
     }
 
-ctx.font = '900 14px system-ui, sans-serif';
+    ctx.font = '900 14px system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = '#ffeaa7';
     ctx.fillText(`SCORE ${String(state.score).padStart(5, '0')}`, 124, 38);
 
     ctx.fillStyle = '#7bed9f';
-    ctx.fillText(`👾 ${state.remainingEnemies}`, 262, 38);
+    ctx.fillText(`👾 ${state.remainingEnemies}`, 256, 38);
 
     ctx.fillStyle = '#ff9ff3';
     ctx.font = '800 12px system-ui, sans-serif';
-    ctx.fillText(`HI ${String(state.highScore).padStart(5, '0')}`, 346, 37);
+    ctx.fillText(`L${state.level || 1} · HI ${String(state.highScore).padStart(5, '0')}`, 326, 37);
 
     drawButton(ctx, uiRects.topPad, {
       text: '🎮',
@@ -630,7 +623,7 @@ ctx.font = '900 14px system-ui, sans-serif';
       ctx.fillText(`${state.activePowerup.icon} ${state.activePowerup.label}`, 98, 71);
     }
 
-if (padVisible && state.status === 'PLAYING') {
+    if (padVisible && state.status === 'PLAYING') {
       [
         { key: 'padLeft', rect: uiRects.padLeft, label: '◀', isToggleOn: false },
         { key: 'padRight', rect: uiRects.padRight, label: '▶', isToggleOn: false },
@@ -675,7 +668,7 @@ if (padVisible && state.status === 'PLAYING') {
     ctx.fillRect(0, 0, W, H);
 
     const cardW = 430;
-    const cardH = state.status === 'MENU' ? 500 : (state.status === 'GAMEOVER' ? 390 : 350);
+    const cardH = state.status === 'MENU' ? 460 : (state.status === 'GAMEOVER' ? 390 : 350);
     const cardX = (W - cardW) / 2;
     const cardY = (H - cardH) / 2 + 10 + Math.sin(time * 2.5) * 4;
 
@@ -717,7 +710,7 @@ if (padVisible && state.status === 'PLAYING') {
 
       ctx.font = '600 13px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
       ctx.fillStyle = '#c8c2e8';
-      ctx.fillText('守护马卡龙星云！击退甜甜圈 UFO 与外星萌怪', W / 2, cardY + 114);
+      ctx.fillText('第1关轻松模式 · 第2关挑战高难，守护马卡龙星云', W / 2, cardY + 114);
 
       const legX = cardX + 24;
       const legY = cardY + 136;
@@ -753,38 +746,10 @@ if (padVisible && state.status === 'PLAYING') {
         ctx.fillText(item.label, ix, legY + 54);
       });
 
-      uiRects.diffCasual.x = cardX + 24;
-      uiRects.diffCasual.y = cardY + 228;
-      uiRects.diffCasual.w = (cardW - 60) / 2;
-      uiRects.diffCasual.h = 44;
-
-      uiRects.diffHard.x = cardX + 36 + uiRects.diffCasual.w;
-      uiRects.diffHard.y = cardY + 228;
-      uiRects.diffHard.w = uiRects.diffCasual.w;
-      uiRects.diffHard.h = 44;
-
       uiRects.startBtn.x = cardX + 24;
-      uiRects.startBtn.y = cardY + 288;
+      uiRects.startBtn.y = cardY + 244;
       uiRects.startBtn.w = cardW - 48;
-      uiRects.startBtn.h = 52;
-
-      drawButton(ctx, uiRects.diffCasual, {
-        text: '🌸 轻松模式',
-        bg: state.difficulty === 'casual' ? '#7bed9f' : '#3a3269',
-        fg: state.difficulty === 'casual' ? '#2c223e' : '#d6d0f5',
-        fontSize: 14,
-        active: state.difficulty === 'casual',
-        pressed: pressedKey === 'diffCasual',
-      });
-
-      drawButton(ctx, uiRects.diffHard, {
-        text: '🔥 挑战高难',
-        bg: state.difficulty === 'hard' ? '#ff85a2' : '#3a3269',
-        fg: state.difficulty === 'hard' ? '#2c223e' : '#d6d0f5',
-        fontSize: 14,
-        active: state.difficulty === 'hard',
-        pressed: pressedKey === 'diffHard',
-      });
+      uiRects.startBtn.h = 54;
 
       drawButton(ctx, uiRects.startBtn, {
         text: '🚀 出发守护星系',
@@ -796,8 +761,8 @@ if (padVisible && state.status === 'PLAYING') {
 
       ctx.font = '600 12px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
       ctx.fillStyle = '#b2abd6';
-      ctx.fillText('桌面端：← → / A D 移动 · 空格 / 点击 发射 · P 暂停', W / 2, cardY + 372);
-      ctx.fillText('移动端：手指左右滑动自动跟随射击 · 右上角可开虚拟键', W / 2, cardY + 394);
+      ctx.fillText('桌面端：← → / A D 移动 · 空格 / 点击 发射 · P 暂停', W / 2, cardY + 332);
+      ctx.fillText('移动端：手指左右滑动自动跟随射击 · 右上角可开虚拟键', W / 2, cardY + 354);
     } else if (state.status === 'PAUSED') {
       ctx.font = '900 28px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
       ctx.fillStyle = '#fff8e7';
@@ -805,7 +770,7 @@ if (padVisible && state.status === 'PLAYING') {
 
       ctx.font = '600 14px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
       ctx.fillStyle = '#c8c2e8';
-      ctx.fillText('猫咪宇航员正在补充草莓牛奶能量...', W / 2, cardY + 92);
+      ctx.fillText(`当前第 ${state.level || 1} 关 · 猫咪宇航员正在补充能量...`, W / 2, cardY + 92);
 
       uiRects.resumeBtn.x = cardX + 32;
       uiRects.resumeBtn.y = cardY + 132;
@@ -840,11 +805,11 @@ if (padVisible && state.status === 'PLAYING') {
       const totalSec = Math.max(0, Math.floor(state.playTime || 0));
       const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
       const secs = String(totalSec % 60).padStart(2, '0');
-      const diffText = CONFIG.DIFFICULTIES[state.difficulty]?.label || '标准模式';
+      const diffText = CONFIG.DIFFICULTIES[state.difficulty]?.label || '轻松模式';
 
       const stats = [
         { label: '本次得分', val: String(state.score), color: '#ffeaa7' },
-        { label: '挑战模式', val: diffText, color: '#7bed9f' },
+        { label: '到达关卡', val: `第 ${state.level || 1} 关（${diffText}）`, color: '#7bed9f' },
         { label: '本局用时', val: `${mins}:${secs}`, color: '#70a1ff' },
         { label: '历史最高分', val: String(state.highScore), color: '#ff9eb5' },
       ];

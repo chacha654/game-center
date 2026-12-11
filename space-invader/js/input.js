@@ -1,8 +1,5 @@
 import { CONFIG } from './config.js';
 
-/**
- * 键盘、战区跟手滑动、底部触控轨道及多指虚拟按键输入控制器
- */
 export function createInputController({
   canvas,
   getStatus,
@@ -12,18 +9,16 @@ export function createInputController({
   onInteract,
   onTogglePause,
 }) {
-const state = {
+  const state = {
     left: false,
     right: false,
     fire: false,
-    autoFire: false, // 虚拟开火键切换的“自动射击”开关
+    autoFire: false,
     pointerActive: false,
     pointerTargetX: null,
     pressedKey: null,
   };
 
-  // 记录所有活跃触控点，支持左手滑船/按方向键、右手同时开火的多指操作
-  // pointerId -> { mode: 'ui' | 'move' | 'fire' | 'arena', key?: string, rect?: Object, x: number, y: number }
   const activePointers = new Map();
 
   function clientToLogic(clientX, clientY) {
@@ -39,9 +34,6 @@ const state = {
     return pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h;
   }
 
-  /**
-   * 汇总所有当前按下的触控点，同步导出状态
-   */
   function syncInputFromPointers() {
     let leftBtn = false;
     let rightBtn = false;
@@ -70,7 +62,6 @@ const state = {
     state.fire = fireBtn;
     state.pressedKey = latestPressedKey;
 
-    // 优先响应底部触控轨道滑动目标，其次响应战区内触控目标
     if (movePointerX !== null) {
       state.pointerActive = true;
       state.pointerTargetX = movePointerX;
@@ -113,15 +104,11 @@ const state = {
     const status = getStatus();
     const uiRects = getUiRects();
 
-    // 1. 顶部通用功能按钮（任何状态下均可点击）
     if (hitRect(pt, uiRects.topPad)) { bindUiPointer(e.pointerId, 'topPad', uiRects.topPad, pt); return; }
     if (hitRect(pt, uiRects.topMute)) { bindUiPointer(e.pointerId, 'topMute', uiRects.topMute, pt); return; }
     if (hitRect(pt, uiRects.topPause)) { bindUiPointer(e.pointerId, 'topPause', uiRects.topPause, pt); return; }
 
-    // 2. 弹窗 / 菜单状态下的按钮交互
     if (status === 'MENU') {
-      if (hitRect(pt, uiRects.diffCasual)) { bindUiPointer(e.pointerId, 'diffCasual', uiRects.diffCasual, pt); return; }
-      if (hitRect(pt, uiRects.diffHard)) { bindUiPointer(e.pointerId, 'diffHard', uiRects.diffHard, pt); return; }
       if (hitRect(pt, uiRects.startBtn)) { bindUiPointer(e.pointerId, 'startBtn', uiRects.startBtn, pt); return; }
       return;
     }
@@ -137,14 +124,12 @@ const state = {
 
     if (status !== 'PLAYING') return;
 
-    // 3. 游戏中：若已开启虚拟按键图标，优先检测虚拟按键点按
     if (getPadVisible()) {
       if (hitRect(pt, uiRects.padLeft)) { bindUiPointer(e.pointerId, 'padLeft', uiRects.padLeft, pt); return; }
       if (hitRect(pt, uiRects.padRight)) { bindUiPointer(e.pointerId, 'padRight', uiRects.padRight, pt); return; }
       if (hitRect(pt, uiRects.padFire)) { bindUiPointer(e.pointerId, 'padFire', uiRects.padFire, pt); return; }
     }
 
-    // 4. 虚线下方独立控制栏触控（防手指遮挡飞船）
     const controlBar = CONFIG.CONTROL_BAR;
     if (controlBar) {
       if (hitRect(pt, controlBar.FIRE_ZONE)) {
@@ -159,7 +144,6 @@ const state = {
       }
     }
 
-    // 5. 战区内部直接触控跟手（保留原有操作习惯）
     const playfieldH = CONFIG.PLAYFIELD_HEIGHT ?? CONFIG.LOGIC_HEIGHT;
     if (pt.y <= playfieldH) {
       activePointers.set(e.pointerId, { mode: 'arena', x: pt.x, y: pt.y });
@@ -175,7 +159,6 @@ const state = {
     p.x = pt.x;
     p.y = pt.y;
 
-    // 若手指原本按在方向键上，但向外大幅滑动，则无缝转为底部滑动控船模式
     if (p.mode === 'ui' && (p.key === 'padLeft' || p.key === 'padRight') && !hitRect(pt, p.rect)) {
       p.mode = 'move';
       p.key = undefined;
@@ -184,7 +167,7 @@ const state = {
     syncInputFromPointers();
   }
 
-function onPointerRelease(e) {
+  function onPointerRelease(e) {
     const p = activePointers.get(e.pointerId);
     if (!p) return;
 
@@ -195,7 +178,6 @@ function onPointerRelease(e) {
       const inside = hitRect(pt, p.rect);
 
       if (p.key === 'padFire') {
-        // 虚拟开火键：点按一次切换自动射击状态，再点按一次取消
         if (inside) {
           state.autoFire = !state.autoFire;
         }
