@@ -573,18 +573,18 @@ export const Renderer = {
       drawHeart(ctx, hx, hy, 9.5, alive ? '#ff6b81' : 'rgba(255,255,255,0.18)', alive);
     }
 
-    ctx.font = '900 14px system-ui, sans-serif';
+ctx.font = '900 14px system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = '#ffeaa7';
     ctx.fillText(`SCORE ${String(state.score).padStart(5, '0')}`, 124, 38);
 
     ctx.fillStyle = '#7bed9f';
-    ctx.fillText(`WAVE ${state.wave}`, 266, 38);
+    ctx.fillText(`👾 ${state.remainingEnemies}`, 262, 38);
 
     ctx.fillStyle = '#ff9ff3';
     ctx.font = '800 12px system-ui, sans-serif';
-    ctx.fillText(`HI ${String(state.highScore).padStart(5, '0')}`, 352, 37);
+    ctx.fillText(`HI ${String(state.highScore).padStart(5, '0')}`, 346, 37);
 
     drawButton(ctx, uiRects.topPad, {
       text: '🎮',
@@ -820,16 +820,17 @@ export const Renderer = {
       });
     } else if (state.status === 'GAMEOVER') {
       ctx.font = '900 28px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
-      ctx.fillStyle = '#fff8e7';
-      ctx.fillText('防线失守啦 💫', W / 2, cardY + 46);
+      ctx.fillStyle = state.isClear ? '#7bed9f' : '#fff8e7';
+      ctx.fillText(state.isClear ? '守护成功 🎉' : '防线失守啦 💫', W / 2, cardY + 46);
 
       const totalSec = Math.max(0, Math.floor(state.playTime || 0));
       const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
       const secs = String(totalSec % 60).padStart(2, '0');
+      const diffText = CONFIG.DIFFICULTIES[state.difficulty]?.label || '标准模式';
 
       const stats = [
         { label: '本次得分', val: String(state.score), color: '#ffeaa7' },
-        { label: '抵达波次', val: `WAVE ${state.wave}`, color: '#7bed9f' },
+        { label: '挑战模式', val: diffText, color: '#7bed9f' },
         { label: '本局用时', val: `${mins}:${secs}`, color: '#70a1ff' },
         { label: '历史最高分', val: String(state.highScore), color: '#ff9eb5' },
       ];

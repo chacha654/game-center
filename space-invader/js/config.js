@@ -17,22 +17,17 @@ const DEFAULT_INVADER_TEMPLATE = [
 ];
 
 const HARD_INVADER_TEMPLATE = [
-  'J...........J',
-  'CC.........CC',
-  'BBB.......BBB',
-  'GGGG.....GGGG',
-  'PPPPP...PPPPP',
+  ...repeatRows('J...........J', 3),
+  ...repeatRows('CC.........CC', 3),
+  ...repeatRows('BBB.......BBB', 3),
+  ...repeatRows('GGGG.....GGGG', 3),
+  ...repeatRows('PPPPP...PPPPP', 3),
+    '.............',
   ...repeatRows('JJJJJJ.JJJJJJ', 3),
   ...repeatRows('CCCCCC.CCCCCC', 3),
   ...repeatRows('BBBBBB.BBBBBB', 3),
   ...repeatRows('GGGGGG.GGGGGG', 3),
   ...repeatRows('PPPPPP.PPPPPP', 3),
-  '.............',
-  ...repeatRows('JJJJJJ.JJJJJJ', 2),
-  ...repeatRows('CCCCCC.CCCCCC', 2),
-  ...repeatRows('BBBBBB.BBBBBB', 2),
-  ...repeatRows('GGGGGG.GGGGGG', 2),
-  ...repeatRows('PPPPPP.PPPPPP', 2),
   '.............',
   'JJJJJJ.JJJJJJ',
   'CCCCCC.CCCCCC',
@@ -80,11 +75,11 @@ export const CONFIG = {
     },
     TEMPLATE: DEFAULT_INVADER_TEMPLATE,
     TYPES: [
-      { name: 'jelly', score: 40, body: '#e082ff', cheek: '#ff9ff3', tentacle: '#be52f2', icon: '🐙' },
-      { name: 'crab',  score: 20, body: '#7bed9f', cheek: '#ff9ff3', claw: '#2ed573', icon: '🦀' },
-      { name: 'crab',  score: 20, body: '#70a1ff', cheek: '#ff9ff3', claw: '#5352ed', icon: '🦀' },
-      { name: 'ghost', score: 10, body: '#ffeaa7', cheek: '#ff7675', shade: '#fdcb6e', icon: '👻' },
-      { name: 'ghost', score: 10, body: '#fab1a0', cheek: '#ff7675', shade: '#e17055', icon: '👻' },
+      { name: 'jelly', hp: 2, score: 40, body: '#e082ff', cheek: '#ff9ff3', tentacle: '#be52f2', icon: '🐙' },
+      { name: 'crab', hp: 1, score: 20, body: '#7bed9f', cheek: '#ff9ff3', claw: '#2ed573', icon: '🦀' },
+      { name: 'crab', hp: 1, score: 20, body: '#70a1ff', cheek: '#ff9ff3', claw: '#5352ed', icon: '🦀' },
+      { name: 'ghost', hp: 1, score: 10, body: '#ffeaa7', cheek: '#ff7675', shade: '#fdcb6e', icon: '👻' },
+      { name: 'ghost', hp: 1, score: 10, body: '#fab1a0', cheek: '#ff7675', shade: '#e17055', icon: '👻' },
     ],
   },
 
@@ -96,7 +91,7 @@ export const CONFIG = {
     SPAWN_INTERVAL_MIN: 14,
     SPAWN_INTERVAL_MAX: 22,
     SCORES: [100, 200, 300],
-    COUNT: 4,
+    COUNT: 6,
   },
 
   BUNKER: {
@@ -114,29 +109,29 @@ export const CONFIG = {
     ],
   },
 
-// 前几次道具掉落使用 POWERUPS1，之后全部使用 POWERUPS2
-POWERUPS_FIRST_COUNT: 3,
+  // 前几次道具掉落使用 POWERUPS1，之后全部使用 POWERUPS2
+  POWERUPS_FIRST_COUNT: 3,
 
-POWERUPS1: {
-  FALL_SPEED: 150,
-  DURATION: 9.0,
-  TYPES: [
- //   { id: 'spread', label: '三向糖果弹', color: '#ff85a2', icon: '🍬' },
-    { id: 'double', label: '双排糖果弹', color: '#ffa502', icon: '🍭' },
-    { id: 'rapid',  label: '极速连射',   color: '#70a1ff', icon: '⚡' },
-    { id: 'shield', label: '护盾修复',   color: '#7bed9f', icon: '🛡️' },
-  ],
-},
+  POWERUPS1: {
+    FALL_SPEED: 150,
+    DURATION: 9.0,
+    TYPES: [
+      //   { id: 'spread', label: '三向糖果弹', color: '#ff85a2', icon: '🍬' },
+      { id: 'double', label: '双排糖果弹', color: '#ffa502', icon: '🍭' },
+      { id: 'rapid', label: '极速连射', color: '#70a1ff', icon: '⚡' },
+      { id: 'shield', label: '护盾修复', color: '#7bed9f', icon: '🛡️' },
+    ],
+  },
 
-POWERUPS2: {
-  FALL_SPEED: 150,
-  DURATION: 9.0,
-  TYPES: [
-    { id: 'double', label: '双排糖果弹', color: '#ffa502', icon: '🍭' },
-    { id: 'rapid',  label: '极速连射',   color: '#70a1ff', icon: '⚡' },
-    { id: 'shield', label: '护盾修复',   color: '#7bed9f', icon: '🛡️' },
-  ],
-},
+  POWERUPS2: {
+    FALL_SPEED: 150,
+    DURATION: 9.0,
+    TYPES: [
+      { id: 'double', label: '双排糖果弹', color: '#ffa502', icon: '🍭' },
+      { id: 'rapid', label: '极速连射', color: '#70a1ff', icon: '⚡' },
+      { id: 'shield', label: '护盾修复', color: '#7bed9f', icon: '🛡️' },
+    ],
+  },
 
   DIFFICULTIES: {
     casual: {

@@ -18,7 +18,9 @@ const GameEngine = (() => {
     difficulty: 'hard', // 当前难度档位：'casual' | 'hard' 等（对应 CONFIG.DIFFICULTIES）
     score: 0, // 当前对局得分
     highScore: parseInt(localStorage.getItem(CONFIG.STORAGE_KEY) || '0', 10), // 历史最高分（从本地存储读取）
-    wave: 1, // 当前波次
+    isClear: false,
+    remainingEnemies: 0,
+    totalEnemies: 0,
     lives: 3, // 当前剩余生命值
     maxLives: 3, // 最大生命值上限
     time: 0, // 游戏累计运行时间（秒），用于动画与背景表现
@@ -158,10 +160,9 @@ const GameEngine = (() => {
     };
   }
   /**
-   * 根据符号矩阵模板生成指定波次的外星入侵者阵型
-   * @param {number} waveNum 当前波次编号（从 1 开始）
+   * 生成外星入侵者阵型
    */
-  function spawnWave(waveNum) {
+  function spawnWave() {
     invaders = [];
     invaderDir = 1;
     invaderStepTimer = 0;
@@ -195,11 +196,10 @@ const GameEngine = (() => {
     // 按矩阵最大列宽居中对齐
     const totalW = cols * width + (cols - 1) * gapX;
     const offsetX = (CONFIG.LOGIC_WIDTH - totalW) / 2 + width / 2;
-    const waveDrop = Math.min(isSwarm ? 36 : 85, (waveNum - 1) * (isSwarm ? 6 : 14));
 
     for (let r = 0; r < rows; r++) {
       const line = template[r] || '';
-      const rowY = bottomY + waveDrop - (rows - 1 - r) * (height + gapY);
+      const rowY = bottomY - (rows - 1 - r) * (height + gapY);
 
       for (let c = 0; c < cols; c++) {
         const ch = line[c] || '.';
@@ -214,6 +214,9 @@ const GameEngine = (() => {
         // 未识别字符跳过，防止配置错误生成异常实体
         if (typeIndex === undefined || typeIndex < 0 || typeIndex >= typeCount) continue;
 
+        const style = CONFIG.INVADERS.TYPES[typeIndex];
+        const hp = style.hp ?? 1;
+
         invaders.push({
           row: r,
           col: c,
@@ -223,10 +226,14 @@ const GameEngine = (() => {
           width,
           height,
           scale,
+          hp,
+          maxHp: hp,
           alive: true,
           animFrame: 0,
         });
       }
+      state.totalEnemies = invaders.length;
+      state.remainingEnemies = invaders.length;
     }
   }
 
@@ -304,7 +311,6 @@ const GameEngine = (() => {
     AudioSys.init();
     const diffCfg = CONFIG.DIFFICULTIES[state.difficulty];
     state.score = 0;
-    state.wave = 1;
     state.playTime = 0;
     state.maxLives = diffCfg.startLives;
     state.lives = diffCfg.startLives;
@@ -329,53 +335,53 @@ const GameEngine = (() => {
       timer: 9 + Math.random() * 3,
     };
 
-    spawnWave(1);
+    spawnWave();
     state.status = 'PLAYING';
   }
 
-/**
-   * 发射玩家武器（支持普通单发、连发冷却、三向扇形弹、双排并排弹）
-   */
-function firePlayerWeapon() {
-  const powerId = state.activePowerup?.id;
-  const isRapid = powerId === 'rapid';
-  const isSpread = powerId === 'spread';
-  const isDouble = powerId === 'double';
+  /**
+     * 发射玩家武器（支持普通单发、连发冷却、三向扇形弹、双排并排弹）
+     */
+  function firePlayerWeapon() {
+    const powerId = state.activePowerup?.id;
+    const isRapid = powerId === 'rapid';
+    const isSpread = powerId === 'spread';
+    const isDouble = powerId === 'double';
 
-  player.fireCooldown = isRapid ? CONFIG.PLAYER.RAPID_FIRE_COOLDOWN : CONFIG.PLAYER.BASE_FIRE_COOLDOWN;
-  AudioSys.playShoot(isSpread || isDouble);
+    player.fireCooldown = isRapid ? CONFIG.PLAYER.RAPID_FIRE_COOLDOWN : CONFIG.PLAYER.BASE_FIRE_COOLDOWN;
+    AudioSys.playShoot(isSpread || isDouble);
 
-  if (isSpread) {
-    // 三向糖果弹：左、中、右扇形散射
-    [-0.22, 0, 0.22].forEach((angle) => {
+    if (isSpread) {
+      // 三向糖果弹：左、中、右扇形散射
+      [-0.22, 0, 0.22].forEach((angle) => {
+        playerBullets.push({
+          x: player.x,
+          y: player.y - 20,
+          vx: Math.sin(angle) * CONFIG.PLAYER.BULLET_SPEED,
+          vy: -Math.cos(angle) * CONFIG.PLAYER.BULLET_SPEED,
+        });
+      });
+    } else if (isDouble) {
+      // 双排糖果弹：左右各偏移 10px 并排垂直朝上发射
+      const offsetX = 10;
+      [-offsetX, offsetX].forEach((dx) => {
+        playerBullets.push({
+          x: player.x + dx,
+          y: player.y - 20,
+          vx: 0,
+          vy: -CONFIG.PLAYER.BULLET_SPEED,
+        });
+      });
+    } else {
+      // 普通单发
       playerBullets.push({
         x: player.x,
-        y: player.y - 20,
-        vx: Math.sin(angle) * CONFIG.PLAYER.BULLET_SPEED,
-        vy: -Math.cos(angle) * CONFIG.PLAYER.BULLET_SPEED,
-      });
-    });
-  } else if (isDouble) {
-    // 双排糖果弹：左右各偏移 10px 并排垂直朝上发射
-    const offsetX = 10;
-    [-offsetX, offsetX].forEach((dx) => {
-      playerBullets.push({
-        x: player.x + dx,
         y: player.y - 20,
         vx: 0,
         vy: -CONFIG.PLAYER.BULLET_SPEED,
       });
-    });
-  } else {
-    // 普通单发
-    playerBullets.push({
-      x: player.x,
-      y: player.y - 20,
-      vx: 0,
-      vy: -CONFIG.PLAYER.BULLET_SPEED,
-    });
+    }
   }
-}
 
   /**
    * 尝试让存活入侵者中“每列最靠下”的成员发射子弹
@@ -387,7 +393,7 @@ function firePlayerWeapon() {
 
     const diffCfg = CONFIG.DIFFICULTIES[state.difficulty];
     // 射击概率随难度与波次递增
-    const fireChance = (diffCfg.enemyFireRate + (state.wave - 1) * 0.18) * dt;
+    const fireChance = (diffCfg.enemyFireRate) * dt;
     if (Math.random() > fireChance) return;
 
     // 按列记录 row 最大的入侵者，避免后排敌人误伤前排同伴
@@ -399,55 +405,55 @@ function firePlayerWeapon() {
 
     const shooters = Array.from(bottomByCol.values());
     const chosen = shooters[Math.floor(Math.random() * shooters.length)];
-    const maxBullets = diffCfg.enemyCountMult >= 10 ? 10 + Math.floor(state.wave / 2) : 6 + Math.floor(state.wave / 2);
+    const maxBullets = diffCfg.enemyCountMult >= 10 ? 10  : 6 ;
     if (chosen && enemyBullets.length < maxBullets) {
       enemyBullets.push({
         x: chosen.x,
         y: chosen.y + chosen.height * 0.5,
-        vy: diffCfg.enemyBulletSpeed + (state.wave - 1) * 12,
+        vy: diffCfg.enemyBulletSpeed,
       });
     }
   }
 
-/**
-   * 检测子弹是否击中掩体方块：
-   * 满血(2)命中后降至 1（开裂状态），再次命中降至 0（摧毁）
-   * @param {number} bx 子弹 X 坐标
-   * @param {number} by 子弹 Y 坐标
-   * @param {number} [radius=4] 碰撞检测半径
-   * @returns {boolean} 是否发生有效掩体碰撞
-   */
-function checkBunkerHit(bx, by, radius = 4) {
-  const bs = CONFIG.BUNKER.BLOCK_SIZE;
-  for (const bunker of bunkers) {
-    const bw = bunker.cols * bs;
-    const bh = bunker.rows * bs;
-    // 快速包围盒过滤
-    if (bx + radius < bunker.x || bx - radius > bunker.x + bw ||
+  /**
+     * 检测子弹是否击中掩体方块：
+     * 满血(2)命中后降至 1（开裂状态），再次命中降至 0（摧毁）
+     * @param {number} bx 子弹 X 坐标
+     * @param {number} by 子弹 Y 坐标
+     * @param {number} [radius=4] 碰撞检测半径
+     * @returns {boolean} 是否发生有效掩体碰撞
+     */
+  function checkBunkerHit(bx, by, radius = 4) {
+    const bs = CONFIG.BUNKER.BLOCK_SIZE;
+    for (const bunker of bunkers) {
+      const bw = bunker.cols * bs;
+      const bh = bunker.rows * bs;
+      // 快速包围盒过滤
+      if (bx + radius < bunker.x || bx - radius > bunker.x + bw ||
         by + radius < bunker.y || by - radius > bunker.y + bh) {
-      continue;
-    }
-    const col = Math.floor((bx - bunker.x) / bs);
-    const row = Math.floor((by - bunker.y) / bs);
-    if (row >= 0 && row < bunker.rows && col >= 0 && col < bunker.cols && bunker.grid[row][col] > 0) {
-      // 扣减 1 点耐久（2 -> 1 开裂；1 -> 0 摧毁）
-      bunker.grid[row][col] -= 1;
-
-      // 溅射伤害：邻近砖块同样扣 1 点耐久（若原本为 2 则变成开裂，原本为 1 则碎裂）
-      if (col + 1 < bunker.cols && bunker.grid[row][col + 1] > 0 && Math.random() < 0.65) {
-        bunker.grid[row][col + 1] -= 1;
+        continue;
       }
-      if (col - 1 >= 0 && bunker.grid[row][col - 1] > 0 && Math.random() < 0.65) {
-        bunker.grid[row][col - 1] -= 1;
-      }
+      const col = Math.floor((bx - bunker.x) / bs);
+      const row = Math.floor((by - bunker.y) / bs);
+      if (row >= 0 && row < bunker.rows && col >= 0 && col < bunker.cols && bunker.grid[row][col] > 0) {
+        // 扣减 1 点耐久（2 -> 1 开裂；1 -> 0 摧毁）
+        bunker.grid[row][col] -= 1;
 
-      AudioSys.playBlockChip();
-      spawnExplosion(bx, by, ['#ffeaa7', '#ff9eb5', '#f6b93b'], 6);
-      return true;
+        // 溅射伤害：邻近砖块同样扣 1 点耐久（若原本为 2 则变成开裂，原本为 1 则碎裂）
+        if (col + 1 < bunker.cols && bunker.grid[row][col + 1] > 0 && Math.random() < 0.65) {
+          bunker.grid[row][col + 1] -= 1;
+        }
+        if (col - 1 >= 0 && bunker.grid[row][col - 1] > 0 && Math.random() < 0.65) {
+          bunker.grid[row][col - 1] -= 1;
+        }
+
+        AudioSys.playBlockChip();
+        spawnExplosion(bx, by, ['#ffeaa7', '#ff9eb5', '#f6b93b'], 6);
+        return true;
+      }
     }
+    return false;
   }
-  return false;
-}
 
   /**
    * 单帧逻辑更新：粒子/弹窗、玩家移动与射击、入侵者步进、UFO、子弹碰撞、道具与波次结算
@@ -529,7 +535,7 @@ function checkBunkerHit(bx, by, radius = 4) {
     const stepInterval = Math.max(
       CONFIG.INVADERS.MIN_STEP_INTERVAL,
       (CONFIG.INVADERS.BASE_STEP_INTERVAL * swarmSpeedScale * Math.pow(aliveRatio, 0.65)) /
-        (diffCfg.enemySpeedMult * (1 + (state.wave - 1) * 0.08))
+      (diffCfg.enemySpeedMult )
     );
 
     invaderStepTimer += dt;
@@ -548,7 +554,7 @@ function checkBunkerHit(bx, by, radius = 4) {
 
       const stepX = invaderStepX * invaderDir;
       const hitEdge = (invaderDir > 0 && maxX + stepX >= CONFIG.LOGIC_WIDTH - 20) ||
-                      (invaderDir < 0 && minX + stepX <= 20);
+        (invaderDir < 0 && minX + stepX <= 20);
 
       if (hitEdge) {
         // 触碰边缘后转向并整体下移
@@ -581,7 +587,7 @@ function checkBunkerHit(bx, by, radius = 4) {
       ufo.timer -= dt;
       if (ufo.timer <= 0) {
         ufo.active = true;
-        ufoSpawnCount+=1;
+        ufoSpawnCount += 1;
         ufo.dir = Math.random() < 0.5 ? 1 : -1;
         ufo.x = ufo.dir === 1 ? -35 : CONFIG.LOGIC_WIDTH + 35;
         AudioSys.playUfoWarble();
@@ -589,7 +595,7 @@ function checkBunkerHit(bx, by, radius = 4) {
     } else {
       ufo.x += ufo.dir * CONFIG.UFO.SPEED * dt;
       if ((ufo.dir === 1 && ufo.x > CONFIG.LOGIC_WIDTH + 45) ||
-          (ufo.dir === -1 && ufo.x < -45)) {
+        (ufo.dir === -1 && ufo.x < -45)) {
         ufo.active = false;
         ufo.timer = CONFIG.UFO.SPAWN_INTERVAL_MIN +
           Math.random() * (CONFIG.UFO.SPAWN_INTERVAL_MAX - CONFIG.UFO.SPAWN_INTERVAL_MIN);
@@ -644,15 +650,28 @@ function checkBunkerHit(bx, by, radius = 4) {
       for (const inv of invaders) {
         if (!inv.alive) continue;
         if (Math.abs(b.x - inv.x) < inv.width * 0.52 && Math.abs(b.y - inv.y) < inv.height * 0.52) {
-          inv.alive = false;
           hitEnemy = true;
+          inv.hp -= 1;
           const style = CONFIG.INVADERS.TYPES[inv.typeIndex ?? inv.row];
-          const gained = addScore(style.score);
-          AudioSys.playEnemyPop(4 - (inv.typeIndex ?? inv.row));
-          if (particles.length < 180) {
-            spawnExplosion(inv.x, inv.y, [style.body, '#ffffff', '#ffeaa7'], diffCfg.enemyCountMult >= 10 ? 5 : 12);
+
+          if (inv.hp > 0) {
+            // 尚未击破：扣 1 点血并给受击反馈（不加分、不触发完整击破爆炸）
+            AudioSys.playBlockChip();
+            if (particles.length < 180) {
+              spawnExplosion(b.x, b.y, [style.body, '#ffffff'], 5);
+            }
+            addPopup(inv.x, inv.y - 10, `${inv.hp} HP`, '#f3a8ff');
+          } else {
+            // HP 归零：正式击破
+            inv.alive = false;
+            state.remainingEnemies = Math.max(0, state.remainingEnemies - 1);
+            const gained = addScore(style.score);
+            AudioSys.playEnemyPop(4 - (inv.typeIndex ?? inv.row));
+            if (particles.length < 180) {
+              spawnExplosion(inv.x, inv.y, [style.body, '#ffffff', '#ffeaa7'], diffCfg.enemyCountMult >= 10 ? 5 : 12);
+            }
+            addPopup(inv.x, inv.y - 8, `+${gained}`, style.body);
           }
-          addPopup(inv.x, inv.y - 8, `+${gained}`, style.body);
           break;
         }
       }
@@ -731,14 +750,13 @@ function checkBunkerHit(bx, by, radius = 4) {
       }
     }
 
-    // 13. 波次通关检测：全部入侵者被消灭后进入下一波
+// 13. 通关检测：当前唯一关卡的入侵者全部被消灭后判定通关
     if (invaders.every((inv) => !inv.alive)) {
-      state.wave += 1;
       AudioSys.playWaveClear();
-      addPopup(CONFIG.LOGIC_WIDTH / 2, CONFIG.LOGIC_HEIGHT * 0.42, `🎉 WAVE ${state.wave} CLEAR!`, '#7bed9f');
+      addPopup(CONFIG.LOGIC_WIDTH / 2, CONFIG.LOGIC_HEIGHT * 0.42, '🎉 STAGE CLEAR!', '#7bed9f');
       playerBullets = [];
       enemyBullets = [];
-      spawnWave(state.wave);
+      state.status = 'GAMEOVER';
     }
   }
 
@@ -827,10 +845,10 @@ function checkBunkerHit(bx, by, radius = 4) {
       else if (state.status === 'PAUSED') state.status = 'PLAYING';
     } else if (key === 'diffCasual') {
       state.difficulty = 'casual';
-      spawnWave(1); // 切换难度后预览对应第一波阵型
+      spawnWave(); // 切换难度后预览对应第一波阵型
     } else if (key === 'diffHard') {
       state.difficulty = 'hard';
-      spawnWave(1);
+      spawnWave();
     } else if (key === 'startBtn' || key === 'restartBtn' || key === 'restartPauseBtn') {
       startNewGame();
     } else if (key === 'resumeBtn') {
@@ -857,7 +875,7 @@ function checkBunkerHit(bx, by, radius = 4) {
       // 主菜单背景预先生成静态/演示用的玩家、掩体与第一波敌群
       player = createPlayer();
       bunkers = createBunkers();
-      spawnWave(1);
+      spawnWave();
 
       inputCtrl = createInputController({
         canvas,
