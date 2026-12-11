@@ -15,8 +15,8 @@ const GameEngine = (() => {
   }
 
   const state = {
-    status: 'MENU', // 'MENU' | 'PLAYING' | 'PAUSED' | 'GAMEOVER'
-    level: 1, // 当前关卡（1: 轻松模式, 2: 挑战高难）
+    status: 'MENU', // 'MENU' | 'PLAYING' | 'PAUSED' | 'LEVEL_CLEAR' | 'GAMEOVER'
+    level: 1,
     difficulty: 'casual',
     score: 0,
     highScore: parseInt(localStorage.getItem(CONFIG.STORAGE_KEY) || '0', 10),
@@ -45,6 +45,7 @@ const GameEngine = (() => {
     startBtn: { x: 0, y: 0, w: 380, h: 52, r: 20 },
     resumeBtn: { x: 0, y: 0, w: 360, h: 50, r: 20 },
     restartPauseBtn: { x: 0, y: 0, w: 360, h: 46, r: 16 },
+    nextLevelBtn: { x: 0, y: 0, w: 370, h: 50, r: 20 },
     restartBtn: { x: 0, y: 0, w: 370, h: 50, r: 20 },
   };
 
@@ -289,7 +290,7 @@ const GameEngine = (() => {
     state.difficulty = getDifficultyKeyForLevel(state.level);
     const nextCfg = CONFIG.DIFFICULTIES[state.difficulty];
 
-    // 重置掩体与生命值，并清理上一关遗留的临时状态与弹幕
+    // 重置掩体与生命值，并清理上一关遗留状态
     bunkers = createBunkers();
     state.maxLives = nextCfg.startLives ?? CONFIG.PLAYER.MAX_LIVES ?? state.maxLives;
     state.lives = state.maxLives;
@@ -310,10 +311,11 @@ const GameEngine = (() => {
     ufoSpawnCount = 0;
 
     spawnWave();
+    state.status = 'PLAYING';
     addPopup(
       CONFIG.LOGIC_WIDTH / 2,
       CONFIG.LOGIC_HEIGHT * 0.42,
-      `第 ${state.level} 关：🔥难度飙升🔥`,
+      `第 ${state.level} 关：${nextCfg.label}！`,
       '#ffeaa7'
     );
   }
@@ -676,15 +678,15 @@ const GameEngine = (() => {
       }
     }
 
-    // 关卡清理判定：第 1 关进入第 2 关，第 2 关通关结束
+    // 关卡清理判定：第 1 关弹出过关结算，第 2 关全部通关结束
     if (invaders.length > 0 && invaders.every((inv) => !inv.alive)) {
       AudioSys.playWaveClear();
+      playerBullets = [];
+      enemyBullets = [];
       if (state.level < LEVELS.length) {
-        advanceToNextLevel();
+        state.status = 'LEVEL_CLEAR';
       } else {
         addPopup(CONFIG.LOGIC_WIDTH / 2, CONFIG.LOGIC_HEIGHT * 0.42, '🎉 ALL CLEAR!', '#7bed9f');
-        playerBullets = [];
-        enemyBullets = [];
         state.isClear = true;
         state.status = 'GAMEOVER';
       }
@@ -739,13 +741,14 @@ const GameEngine = (() => {
     } else if (key === 'topPause') {
       if (state.status === 'PLAYING') state.status = 'PAUSED';
       else if (state.status === 'PAUSED') state.status = 'PLAYING';
+    } else if (key === 'nextLevelBtn') {
+      advanceToNextLevel();
     } else if (key === 'startBtn' || key === 'restartBtn' || key === 'restartPauseBtn') {
       startNewGame();
     } else if (key === 'resumeBtn') {
       state.status = 'PLAYING';
     }
   }
-
   let lastTimestamp = 0;
   function loop(timestamp) {
     if (!lastTimestamp) lastTimestamp = timestamp;

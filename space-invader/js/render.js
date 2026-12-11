@@ -1,5 +1,6 @@
 import { CONFIG } from './config.js';
 
+// 背景闪烁星星数据（位置、半径、闪烁相位/频率与配色）
 const stars = Array.from({ length: 58 }, () => ({
   x: Math.random() * CONFIG.LOGIC_WIDTH,
   y: Math.random() * CONFIG.LOGIC_HEIGHT,
@@ -9,12 +10,16 @@ const stars = Array.from({ length: 58 }, () => ({
   color: ['#ffffff', '#ffeaa7', '#ff9ff3', '#70a1ff'][Math.floor(Math.random() * 4)],
 }));
 
+// 背景装饰小行星（含可选行星环）
 const planetoids = [
   { x: 92, y: 185, r: 24, color: '#ff9eb5', ring: '#ffeaa7' },
   { x: 515, y: 310, r: 18, color: '#70a1ff', ring: null },
   { x: 120, y: 540, r: 15, color: '#7bed9f', ring: '#ffffff' },
 ];
 
+/**
+ * 构建圆角矩形路径
+ */
 function roundRectPath(ctx, x, y, w, h, r) {
   const radius = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
@@ -26,6 +31,9 @@ function roundRectPath(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+/**
+ * 绘制四角星高光/粒子
+ */
 function drawFourPointStar(ctx, cx, cy, size, color) {
   ctx.save();
   ctx.fillStyle = color;
@@ -39,6 +47,9 @@ function drawFourPointStar(ctx, cx, cy, size, color) {
   ctx.restore();
 }
 
+/**
+ * 绘制爱心图形（用于生命值、尾焰、子弹与粒子）
+ */
 function drawHeart(ctx, cx, cy, size, color, stroke = true) {
   ctx.save();
   ctx.translate(cx, cy);
@@ -57,15 +68,20 @@ function drawHeart(ctx, cx, cy, size, color, stroke = true) {
   ctx.restore();
 }
 
+/**
+ * 绘制带立体投影与按压位移效果的 UI 按钮
+ */
 function drawButton(ctx, rect, { text, bg = '#ff85a2', fg = '#2c223e', fontSize = 16, active = false, pressed = false }) {
   const offsetY = pressed ? 3 : (active ? -2 : 0);
   const shadowOffset = pressed ? 2 : 5;
 
   ctx.save();
+  // 底部阴影层
   roundRectPath(ctx, rect.x, rect.y + offsetY + shadowOffset - 3, rect.w, rect.h, rect.r || 16);
   ctx.fillStyle = '#151029';
   ctx.fill();
 
+  // 按钮主体与描边
   roundRectPath(ctx, rect.x, rect.y + offsetY, rect.w, rect.h, rect.r || 16);
   ctx.fillStyle = bg;
   ctx.fill();
@@ -73,6 +89,7 @@ function drawButton(ctx, rect, { text, bg = '#ff85a2', fg = '#2c223e', fontSize 
   ctx.strokeStyle = CONFIG.OUTLINE_COLOR;
   ctx.stroke();
 
+  // 按钮居中文字
   ctx.font = `900 ${fontSize}px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif`;
   ctx.fillStyle = fg;
   ctx.textAlign = 'center';
@@ -81,12 +98,19 @@ function drawButton(ctx, rect, { text, bg = '#ff85a2', fg = '#2c223e', fontSize 
   ctx.restore();
 }
 
+/**
+ * 纯 Canvas 渲染器：负责背景星空、实体造型、特效、HUD 与弹窗界面绘制
+ */
 export const Renderer = {
+  /**
+   * 绘制渐变夜空、星云光晕、闪烁星星、漂浮小行星及底部操作区分割线
+   */
   drawBackground(ctx, time) {
     const W = CONFIG.LOGIC_WIDTH;
     const H = CONFIG.LOGIC_HEIGHT;
     const PF_H = CONFIG.PLAYFIELD_HEIGHT;
 
+    // 垂直深空渐变底色
     const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
     bgGrad.addColorStop(0, '#16122e');
     bgGrad.addColorStop(0.55, '#211b45');
@@ -94,6 +118,7 @@ export const Renderer = {
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
+    // 柔和星云光晕
     const nebulae = [
       { x: W * 0.22, y: H * 0.28, r: 190, c: 'rgba(255, 133, 162, 0.11)' },
       { x: W * 0.80, y: H * 0.45, r: 210, c: 'rgba(112, 161, 255, 0.10)' },
@@ -107,6 +132,7 @@ export const Renderer = {
       ctx.fillRect(0, 0, W, H);
     });
 
+    // 闪烁星群
     stars.forEach((s) => {
       const alpha = 0.35 + 0.65 * Math.abs(Math.sin(time * s.speed + s.phase));
       ctx.globalAlpha = alpha;
@@ -121,6 +147,7 @@ export const Renderer = {
     });
     ctx.globalAlpha = 1;
 
+    // 上下轻缓浮动的小行星
     planetoids.forEach((p, i) => {
       const py = p.y + Math.sin(time * 0.8 + i) * 8;
       ctx.save();
@@ -140,6 +167,7 @@ export const Renderer = {
       ctx.restore();
     });
 
+    // 底部虚拟按键操作区底板与战斗底线虚线
     ctx.fillStyle = 'rgba(15, 11, 34, 0.72)';
     ctx.fillRect(0, PF_H - 24, W, H - (PF_H - 24));
 
@@ -153,6 +181,9 @@ export const Renderer = {
     ctx.setLineDash([]);
   },
 
+  /**
+   * 绘制玩家飞船（受击无敌期间按频率闪烁提示）
+   */
   drawPlayer(ctx, player, time) {
     if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 16) % 2 === 0) {
       ctx.save();
@@ -164,12 +195,16 @@ export const Renderer = {
     this._renderPlayerShip(ctx, player, time);
   },
 
+  /**
+   * 绘制猫咪座驾细节：爱心尾焰、座舱穹顶、猫咪驾驶员、船身与护盾圈
+   */
   _renderPlayerShip(ctx, player, time) {
     const tilt = (player.vx / CONFIG.PLAYER.SPEED) * 0.14;
     ctx.save();
     ctx.translate(player.x, player.y);
     ctx.rotate(tilt);
 
+    // 跳动爱心尾焰
     const flameScale = 0.85 + Math.sin(time * 24) * 0.22;
     ctx.save();
     ctx.translate(0, 18);
@@ -178,6 +213,7 @@ export const Renderer = {
     drawHeart(ctx, 0, 8, 8, '#ffeaa7', false);
     ctx.restore();
 
+    // 透明座舱罩
     ctx.beginPath();
     ctx.arc(0, -4, 19, Math.PI, 0, false);
     ctx.fillStyle = 'rgba(180, 236, 255, 0.45)';
@@ -186,6 +222,7 @@ export const Renderer = {
     ctx.strokeStyle = CONFIG.OUTLINE_COLOR;
     ctx.stroke();
 
+    // 猫咪头部、耳朵、五官与腮红
     ctx.fillStyle = '#fffdf9';
     ctx.beginPath();
     ctx.arc(0, -3, 11.5, 0, Math.PI * 2);
@@ -217,6 +254,7 @@ export const Renderer = {
     ctx.ellipse(6.8, -0.8, 2.4, 1.4, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    // 座舱高光弧线
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
     ctx.lineWidth = 2.5;
     ctx.lineCap = 'round';
@@ -224,6 +262,7 @@ export const Renderer = {
     ctx.arc(0, -4, 14.5, Math.PI * 1.18, Math.PI * 1.48);
     ctx.stroke();
 
+    // 飞船主体与流光彩灯
     roundRectPath(ctx, -27, -2, 54, 16, 9);
     ctx.fillStyle = '#fff5f7';
     ctx.fill();
@@ -244,6 +283,7 @@ export const Renderer = {
       ctx.fill();
     });
 
+    // 一次性护盾外环
     if (player.hasShield) {
       ctx.beginPath();
       ctx.arc(0, 0, 34 + Math.sin(time * 8) * 2, 0, Math.PI * 2);
@@ -257,6 +297,9 @@ export const Renderer = {
     ctx.restore();
   },
 
+  /**
+   * 按怪物类型（水母 / 螃蟹 / 团子）及动画帧绘制外星敌人
+   */
   drawInvader(ctx, inv) {
     const style = CONFIG.INVADERS.TYPES[inv.typeIndex ?? inv.row];
     const frame = inv.animFrame;
@@ -272,6 +315,7 @@ export const Renderer = {
     ctx.lineCap = 'round';
 
     if (style.name === 'jelly') {
+      // 水母触须摆动
       const wave = frame === 0 ? -3 : 3;
       [-10, -3.5, 3.5, 10].forEach((tx, idx) => {
         const dir = idx % 2 === 0 ? wave : -wave;
@@ -286,6 +330,7 @@ export const Renderer = {
         ctx.stroke();
       });
 
+      // 水母伞盖
       ctx.beginPath();
       ctx.arc(0, 1, 16, Math.PI, 0, false);
       ctx.quadraticCurveTo(18, 9, 0, 9);
@@ -305,6 +350,7 @@ export const Renderer = {
 
       this._drawCuteFace(ctx, 0, 1, frame === 1);
     } else if (style.name === 'crab') {
+      // 螃蟹钳子与步足交替动画
       const clawLift = frame === 0 ? -4 : 3;
       [-1, 1].forEach((side) => {
         ctx.save();
@@ -332,6 +378,7 @@ export const Renderer = {
 
       this._drawCuteFace(ctx, 0, 0, false);
     } else {
+      // 团子弹性缩放与头顶呆毛
       ctx.scale(frame === 0 ? 1.04 : 0.96, frame === 0 ? 0.96 : 1.04);
       ctx.beginPath();
       ctx.arc(0, -2, 15, Math.PI, 0, false);
@@ -355,6 +402,9 @@ export const Renderer = {
     ctx.restore();
   },
 
+  /**
+   * 绘制怪物萌系表情（眨眼/圆眼、腮红与小嘴）
+   */
   _drawCuteFace(ctx, ox, oy, isWink) {
     ctx.fillStyle = CONFIG.OUTLINE_COLOR;
     if (isWink) {
@@ -391,6 +441,9 @@ export const Renderer = {
     ctx.stroke();
   },
 
+  /**
+   * 绘制顶部甜甜圈造型 UFO
+   */
   drawUfo(ctx, ufo, time) {
     if (!ufo || !ufo.active) return;
     ctx.save();
@@ -423,6 +476,9 @@ export const Renderer = {
     ctx.restore();
   },
 
+  /**
+   * 绘制掩体网格，并对耐久度为 1 的砖块叠加裂纹
+   */
   drawBunkers(ctx, bunkers) {
     const bs = CONFIG.BUNKER.BLOCK_SIZE;
     bunkers.forEach((bunker) => {
@@ -466,6 +522,9 @@ export const Renderer = {
     });
   },
 
+  /**
+   * 绘制玩家爱心子弹与敌方旋转弹丸
+   */
   drawBullets(ctx, playerBullets, enemyBullets, time) {
     playerBullets.forEach((b) => {
       ctx.save();
@@ -498,6 +557,9 @@ export const Renderer = {
     });
   },
 
+  /**
+   * 绘制掉落道具胶囊与图标
+   */
   drawPowerups(ctx, powerups, time) {
     powerups.forEach((p) => {
       ctx.save();
@@ -521,6 +583,9 @@ export const Renderer = {
     });
   },
 
+  /**
+   * 绘制爆炸粒子与上飘浮动提示文字
+   */
   drawParticlesAndPopups(ctx, particles, popups) {
     particles.forEach((pt) => {
       ctx.save();
@@ -554,9 +619,13 @@ export const Renderer = {
     });
   },
 
+  /**
+   * 绘制顶部状态栏（生命心、得分、剩余敌人、关卡与最高分）、顶部功能键、道具计时条及虚拟触控键
+   */
   drawHUD(ctx, state, uiRects, muted, padVisible, pressedKey, inputState = null) {
     const W = CONFIG.LOGIC_WIDTH;
 
+    // 顶部信息底框
     roundRectPath(ctx, 14, 12, W - 154, 42, 16);
     ctx.fillStyle = 'rgba(22, 18, 46, 0.72)';
     ctx.fill();
@@ -564,6 +633,7 @@ export const Renderer = {
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
     ctx.stroke();
 
+    // 生命值爱心
     for (let i = 0; i < state.maxLives; i++) {
       const hx = 32 + i * 22;
       const hy = 35;
@@ -571,6 +641,7 @@ export const Renderer = {
       drawHeart(ctx, hx, hy, 9.5, alive ? '#ff6b81' : 'rgba(255,255,255,0.18)', alive);
     }
 
+    // 当前得分、剩余敌人数、当前关卡与历史最高分
     ctx.font = '900 14px system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
@@ -584,6 +655,7 @@ export const Renderer = {
     ctx.font = '800 12px system-ui, sans-serif';
     ctx.fillText(`L${state.level || 1} · HI ${String(state.highScore).padStart(5, '0')}`, 326, 37);
 
+    // 顶部右上角功能按钮（虚拟键开关 / 静音 / 暂停）
     drawButton(ctx, uiRects.topPad, {
       text: '🎮',
       bg: padVisible ? '#ffeaa7' : 'rgba(255,255,255,0.92)',
@@ -605,6 +677,7 @@ export const Renderer = {
       pressed: pressedKey === 'topPause',
     });
 
+    // 限时道具剩余时间进度条
     if (state.activePowerup && state.powerupTimer > 0) {
       const totalDuration = state.activePowerup.duration || 9.0;
       const ratio = state.powerupTimer / totalDuration;
@@ -623,6 +696,7 @@ export const Renderer = {
       ctx.fillText(`${state.activePowerup.icon} ${state.activePowerup.label}`, 98, 71);
     }
 
+    // 底部虚拟触控按键（含开火键 AUTO 自动射击高亮状态）
     if (padVisible && state.status === 'PLAYING') {
       [
         { key: 'padLeft', rect: uiRects.padLeft, label: '◀', isToggleOn: false },
@@ -657,6 +731,9 @@ export const Renderer = {
     }
   },
 
+  /**
+   * 绘制非战斗状态遮罩弹窗：主菜单（MENU）、暂停面板（PAUSED）、结算面板（GAMEOVER）
+   */
   drawOverlay(ctx, state, uiRects, pressedKey, time) {
     if (state.status === 'PLAYING') return;
 
@@ -667,8 +744,11 @@ export const Renderer = {
     ctx.fillStyle = 'rgba(20, 16, 40, 0.74)';
     ctx.fillRect(0, 0, W, H);
 
+    // 弹窗卡片尺寸与微悬浮动画
     const cardW = 430;
-    const cardH = state.status === 'MENU' ? 460 : (state.status === 'GAMEOVER' ? 390 : 350);
+    const cardH = state.status === 'MENU'
+      ? 460
+      : ((state.status === 'GAMEOVER' || state.status === 'LEVEL_CLEAR') ? 345 : 350);
     const cardX = (W - cardW) / 2;
     const cardY = (H - cardH) / 2 + 10 + Math.sin(time * 2.5) * 4;
 
@@ -690,6 +770,7 @@ export const Renderer = {
     ctx.textBaseline = 'middle';
 
     if (state.status === 'MENU') {
+      // 顶部标签与标题
       const badgeW = 180;
       roundRectPath(ctx, W / 2 - badgeW / 2, cardY + 24, badgeW, 24, 12);
       ctx.fillStyle = '#ff85a2';
@@ -712,6 +793,7 @@ export const Renderer = {
       ctx.fillStyle = '#c8c2e8';
       ctx.fillText('第1关轻松模式 · 第2关挑战高难，守护马卡龙星云', W / 2, cardY + 114);
 
+      // 分值与 UFO 掉落图例说明
       const legX = cardX + 24;
       const legY = cardY + 136;
       const legW = cardW - 48;
@@ -746,6 +828,7 @@ export const Renderer = {
         ctx.fillText(item.label, ix, legY + 54);
       });
 
+      // 开始游戏主按钮与键鼠/触控操作提示
       uiRects.startBtn.x = cardX + 24;
       uiRects.startBtn.y = cardY + 244;
       uiRects.startBtn.w = cardW - 48;
@@ -764,6 +847,7 @@ export const Renderer = {
       ctx.fillText('桌面端：← → / A D 移动 · 空格 / 点击 发射 · P 暂停', W / 2, cardY + 332);
       ctx.fillText('移动端：手指左右滑动自动跟随射击 · 右上角可开虚拟键', W / 2, cardY + 354);
     } else if (state.status === 'PAUSED') {
+      // 暂停弹窗
       ctx.font = '900 28px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
       ctx.fillStyle = '#fff8e7';
       ctx.fillText('小憩一下 ☕', W / 2, cardY + 56);
@@ -797,26 +881,30 @@ export const Renderer = {
         fontSize: 15,
         pressed: pressedKey === 'restartPauseBtn',
       });
-    } else if (state.status === 'GAMEOVER') {
+    } else if (state.status === 'LEVEL_CLEAR' || state.status === 'GAMEOVER') {
+      const isLevelClear = state.status === 'LEVEL_CLEAR';
+
       ctx.font = '900 28px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
-      ctx.fillStyle = state.isClear ? '#7bed9f' : '#fff8e7';
-      ctx.fillText(state.isClear ? '胜利 🎉' : '防线失守啦 💫', W / 2, cardY + 46);
+      ctx.fillStyle = (isLevelClear || state.isClear) ? '#7bed9f' : '#fff8e7';
+      ctx.fillText(
+        isLevelClear ? `过关 🎉` : (state.isClear ? '胜利 🎉' : '防线失守啦 💫'),
+        W / 2,
+        cardY + 46
+      );
 
       const totalSec = Math.max(0, Math.floor(state.playTime || 0));
       const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
       const secs = String(totalSec % 60).padStart(2, '0');
-      const diffText = CONFIG.DIFFICULTIES[state.difficulty]?.label || '轻松模式';
 
       const stats = [
-        { label: '本次得分', val: String(state.score), color: '#ffeaa7' },
-        { label: '到达关卡', val: `第 ${state.level || 1} 关（${diffText}）`, color: '#7bed9f' },
-        { label: '本局用时', val: `${mins}:${secs}`, color: '#70a1ff' },
+        { label: '当前得分', val: String(state.score), color: '#ffeaa7' },
+        { label: '累计用时', val: `${mins}:${secs}`, color: '#70a1ff' },
         { label: '历史最高分', val: String(state.highScore), color: '#ff9eb5' },
       ];
 
       stats.forEach((st, idx) => {
-        const sy = cardY + 76 + idx * 42;
-        roundRectPath(ctx, cardX + 28, sy, cardW - 56, 35, 12);
+        const sy = cardY + 78 + idx * 44;
+        roundRectPath(ctx, cardX + 28, sy, cardW - 56, 36, 12);
         ctx.fillStyle = 'rgba(19, 15, 38, 0.65)';
         ctx.fill();
 
@@ -831,17 +919,19 @@ export const Renderer = {
       });
 
       ctx.textAlign = 'center';
-      uiRects.restartBtn.x = cardX + 28;
-      uiRects.restartBtn.y = cardY + 252;
-      uiRects.restartBtn.w = cardW - 56;
-      uiRects.restartBtn.h = 50;
+      const actionRect = isLevelClear ? uiRects.nextLevelBtn : uiRects.restartBtn;
+      const actionKey = isLevelClear ? 'nextLevelBtn' : 'restartBtn';
+      actionRect.x = cardX + 28;
+      actionRect.y = cardY + 226;
+      actionRect.w = cardW - 56;
+      actionRect.h = 50;
 
-      drawButton(ctx, uiRects.restartBtn, {
-        text: '✨ 再来一局',
-        bg: '#ff9eb5',
+      drawButton(ctx, actionRect, {
+        text: isLevelClear ? `🚀 进入第 ${state.level + 1} 关` : '✨ 再来一局',
+        bg: isLevelClear ? '#7bed9f' : '#ff9eb5',
         fg: '#2c223e',
         fontSize: 17,
-        pressed: pressedKey === 'restartBtn',
+        pressed: pressedKey === actionKey,
       });
     }
 

@@ -122,6 +122,10 @@ export function createInputController({
       if (hitRect(pt, uiRects.restartPauseBtn)) { bindUiPointer(e.pointerId, 'restartPauseBtn', uiRects.restartPauseBtn, pt); return; }
       return;
     }
+    if (status === 'LEVEL_CLEAR') {
+      if (hitRect(pt, uiRects.nextLevelBtn)) { bindUiPointer(e.pointerId, 'nextLevelBtn', uiRects.nextLevelBtn, pt); return; }
+      return;
+    }
     if (status === 'GAMEOVER') {
       if (hitRect(pt, uiRects.restartBtn)) { bindUiPointer(e.pointerId, 'restartBtn', uiRects.restartBtn, pt); return; }
       return;
