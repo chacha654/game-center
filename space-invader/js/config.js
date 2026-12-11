@@ -49,7 +49,7 @@ export const CONFIG = {
     Y_OFFSET: 58,
     SPEED: 390,
     BASE_FIRE_COOLDOWN: 0.30,
-    RAPID_FIRE_COOLDOWN: 0.20,
+    RAPID_FIRE_COOLDOWN: 0.17,
     BULLET_SPEED: 640,
     INVULNERABLE_TIME: 2.2,
     MAX_LIVES: 3,
@@ -64,7 +64,7 @@ export const CONFIG = {
     STEP_X: 12,
     STEP_DOWN: 20,
     BASE_STEP_INTERVAL: 0.72,
-    MIN_STEP_INTERVAL: 0.08,
+    MIN_STEP_INTERVAL: 0.07,
     // 符号映射表：字符 -> TYPES 数组下标（'.' 或空格表示空位）
     SYMBOL_MAP: {
       J: 0, // 紫水母（40分）
@@ -98,12 +98,12 @@ export const CONFIG = {
     COUNT: 4,
     COLS: 11,
     ROWS: 7,
-    BLOCK_SIZE: 11,
+    BLOCK_SIZE: 12,
     Y_OFFSET: 200,
     TEMPLATE: [
-      '.####.',
-      '######',
-      '######',
+      '.##.#.',
+      '###.##',
+      '###.##',
       '##..##',
       '##..##',
     ],
@@ -114,7 +114,7 @@ export const CONFIG = {
 
   POWERUPS1: {
     FALL_SPEED: 150,
-    DURATION: 9.0,
+    DURATION: 10.0,
     TYPES: [
       //   { id: 'spread', label: '三向糖果弹', color: '#ff85a2', icon: '🍬' },
       { id: 'double', label: '双排糖果弹', color: '#ffa502', icon: '🍭' },
@@ -125,7 +125,7 @@ export const CONFIG = {
 
   POWERUPS2: {
     FALL_SPEED: 150,
-    DURATION: 9.0,
+    DURATION: 10.0,
     TYPES: [
       { id: 'double', label: '双排糖果弹', color: '#ffa502', icon: '🍭' },
       { id: 'rapid', label: '极速连射', color: '#70a1ff', icon: '⚡' },
