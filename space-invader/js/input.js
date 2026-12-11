@@ -7,6 +7,7 @@ export function createInputController({
   getUiRects,
   onAction,
   onInteract,
+  onClearEnemies,
   onTogglePause,
 }) {
   const state = {
@@ -84,6 +85,10 @@ export function createInputController({
     }
     if (e.key === 'p' || e.key === 'P') {
       if (onTogglePause) onTogglePause();
+    }
+    if (e.key === 'k' || e.key === 'K') {
+      if (onInteract) onInteract();
+      if (onClearEnemies) onClearEnemies();
     }
   }
 

@@ -757,6 +757,38 @@ const GameEngine = (() => {
     requestAnimationFrame(loop);
   }
 
+  /**
+   * 测试辅助：一键清除当前屏幕内所有存活怪物（走正常波次/关卡结算流程）
+   */
+  function clearScreenEnemies() {
+    if (state.status !== 'PLAYING') return;
+
+    const aliveList = invaders.filter((inv) => inv.alive);
+    if (aliveList.length === 0) return;
+
+    const diffCfg = CONFIG.DIFFICULTIES[state.difficulty];
+    const isSwarm = (diffCfg?.enemyCountMult || 1) >= 10;
+
+    aliveList.forEach((inv, idx) => {
+      inv.alive = false;
+      inv.hp = 0;
+      const style = CONFIG.INVADERS.TYPES[inv.typeIndex ?? inv.row];
+      if (style && particles.length < 180) {
+        spawnExplosion(
+          inv.x,
+          inv.y,
+          [style.body, '#ffffff', '#ffeaa7'],
+          isSwarm ? (idx % 3 === 0 ? 3 : 0) : 6
+        );
+      }
+    });
+
+    state.remainingEnemies = 0;
+    enemyBullets = [];
+    AudioSys.playEnemyPop(0);
+    addPopup(CONFIG.LOGIC_WIDTH / 2, CONFIG.LOGIC_HEIGHT * 0.34, '🧹 清屏测试!', '#7bed9f');
+  }
+
   return {
     boot() {
       state.level = 1;
@@ -772,6 +804,7 @@ const GameEngine = (() => {
         getUiRects: () => uiRects,
         onAction: handleAction,
         onInteract: () => AudioSys.init(),
+        onClearEnemies: clearScreenEnemies,
         onTogglePause: () => {
           if (state.status === 'PLAYING') state.status = 'PAUSED';
           else if (state.status === 'PAUSED') state.status = 'PLAYING';

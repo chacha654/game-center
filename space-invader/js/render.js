@@ -800,7 +800,7 @@ export const Renderer = {
     } else if (state.status === 'GAMEOVER') {
       ctx.font = '900 28px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
       ctx.fillStyle = state.isClear ? '#7bed9f' : '#fff8e7';
-      ctx.fillText(state.isClear ? '守护成功 🎉' : '防线失守啦 💫', W / 2, cardY + 46);
+      ctx.fillText(state.isClear ? '胜利 🎉' : '防线失守啦 💫', W / 2, cardY + 46);
 
       const totalSec = Math.max(0, Math.floor(state.playTime || 0));
       const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');

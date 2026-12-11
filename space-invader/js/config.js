@@ -164,7 +164,6 @@ export const CONFIG = {
       startLives: 4,
       scoreMult: 1.0,
       template: HARD_INVADER_TEMPLATE,
-      bottomY: 240,
     },
   },
 };
