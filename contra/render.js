@@ -64,11 +64,35 @@ export class Renderer {
     // 12. 顶部经典 NES HUD
     this.drawHUD(ctx, game.player, game.highScore);
 
-    // 13. Game Over / Stage Clear 覆盖层
-    if (game.state === 'GAME_OVER') {
+    // 13. 暂停 / Game Over / Stage Clear 覆盖层
+    if (game.state === 'PAUSED') {
+      this.drawPauseOverlay(ctx, game.player.score);
+    } else if (game.state === 'GAME_OVER') {
       this.drawOverlay(ctx, 'GAME OVER', '#ef4444', '按 ENTER 键重新挑战', game.player.score);
     } else if (game.state === 'STAGE_CLEAR') {
       this.drawOverlay(ctx, 'STAGE 1 CLEAR!', '#facc15', '基地防御墙已摧毁! 按 ENTER 再玩一次', game.player.score);
+    }
+  }
+
+  drawPauseOverlay(ctx, score) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 28px "Press Start 2P", monospace';
+    ctx.fillStyle = '#000000';
+    ctx.fillText('PAUSED', CANVAS_W / 2 + 3, CANVAS_H / 2 - 15);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillText('PAUSED', CANVAS_W / 2, CANVAS_H / 2 - 18);
+
+    ctx.font = '12px "Press Start 2P", monospace';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(`SCORE: ${score}`, CANVAS_W / 2, CANVAS_H / 2 + 22);
+
+    if (Math.floor(Date.now() / 350) % 2 === 0) {
+      ctx.font = '11px monospace';
+      ctx.fillStyle = '#fde047';
+      ctx.fillText('按 ENTER 键继续游戏', CANVAS_W / 2, CANVAS_H / 2 + 62);
     }
   }
 

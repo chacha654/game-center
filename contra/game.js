@@ -20,7 +20,7 @@ import {
   class Player {
     constructor() {
       this.reset(80, 120);
-      this.lives = 3;
+      this.lives = 5;
       this.score = 0;
       this.weapon = 'N'; // N:普通, S:散弹, M:机枪, L:激光
       this.rapid = false;
@@ -565,7 +565,7 @@ import {
     constructor(canvas) {
       this.input = new InputManager();
       this.renderer = new Renderer(canvas);
-      this.state = 'TITLE'; // 'TITLE' | 'PLAYING' | 'GAME_OVER' | 'STAGE_CLEAR'
+      this.state = 'TITLE'; // 'TITLE' | 'PLAYING' | 'PAUSED' | 'GAME_OVER' | 'STAGE_CLEAR'
       this.highScore = 20000;
       this.resetWorld();
     }
@@ -618,6 +618,14 @@ import {
     }
   
     update() {
+      if (this.state === 'PAUSED') {
+        if (this.input.wasPressed('Enter')) {
+          this.state = 'PLAYING';
+        }
+        this.input.clearJustPressed();
+        return;
+      }
+  
       if (this.state !== 'PLAYING') {
         if (
           this.input.wasPressed('Enter') ||
@@ -626,6 +634,12 @@ import {
         ) {
           this.startGame();
         }
+        this.input.clearJustPressed();
+        return;
+      }
+  
+      if (this.input.wasPressed('Enter')) {
+        this.state = 'PAUSED';
         this.input.clearJustPressed();
         return;
       }
