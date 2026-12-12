@@ -1,9 +1,9 @@
-// config.js - 全局常量、第一关关卡数据与碰撞几何工具
+// config.js - 全局常量、多关配置（丛林 / 雪地水平推进）与碰撞几何工具
 
 export const CANVAS_W = 512;
 export const CANVAS_H = 384;
 export const LEVEL_LENGTH = 4600; // 第一关总长度
-export const WATER_Y = 332;       // 水面高度
+export const WATER_Y = 332;       // 第一关水面高度
 export const GRAVITY = 0.44;
 export const MAX_FALL_SPEED = 8.5;
 export const BOSS_X = 4380;
@@ -17,12 +17,9 @@ export const PLAYER_BULLET_LIMITS = {
   L: 1
 };
 
-// 关卡地形数据构建 (经典第一关丛林：高地、水域、双爆破木桥、基地墙)
+// 第一关：经典丛林高地、水域、双爆破木桥、基地墙
 export function createLevelData() {
-  // 平台结构: { x, y, w, h, type: 'ground' | 'grass' }
-  // type === 'grass' 为单向穿透平台，支持从下方跳上，以及“下+跳”向下跳落
   const platforms = [
-    // 起始丛林高地 (0 ~ 880)
     { x: 0,    y: 230, w: 660, h: 154, type: 'ground' },
     { x: 130,  y: 165, w: 170, h: 16,  type: 'grass' },
     { x: 340,  y: 120, w: 140, h: 16,  type: 'grass' },
@@ -30,26 +27,19 @@ export function createLevelData() {
     { x: 660,  y: 270, w: 220, h: 114, type: 'ground' },
     { x: 710,  y: 200, w: 120, h: 16,  type: 'grass' },
 
-    // 第一座经典跨水木桥区域 (880 ~ 1160 为水域，桥面 y=270)
-
-    // 桥后双层丛林岛屿 (1160 ~ 1880)
     { x: 1160, y: 270, w: 320, h: 114, type: 'ground' },
     { x: 1220, y: 195, w: 200, h: 16,  type: 'grass' },
     { x: 1480, y: 225, w: 400, h: 159, type: 'ground' },
     { x: 1550, y: 150, w: 180, h: 16,  type: 'grass' },
 
-    // 第二座跨水木桥区域 (1880 ~ 2160 为水域，桥面 y=225)
-
-    // 中段峡谷与多层次高台 (2160 ~ 3300)
     { x: 2160, y: 225, w: 260, h: 159, type: 'ground' },
     { x: 2420, y: 285, w: 320, h: 99,  type: 'ground' },
     { x: 2470, y: 210, w: 130, h: 16,  type: 'grass' },
     { x: 2640, y: 155, w: 160, h: 16,  type: 'grass' },
-    { x: 2820, y: 245, w: 140, h: 16,  type: 'grass' }, // 水上浮台
+    { x: 2820, y: 245, w: 140, h: 16,  type: 'grass' },
     { x: 3020, y: 265, w: 280, h: 119, type: 'ground' },
     { x: 3080, y: 185, w: 180, h: 16,  type: 'grass' },
 
-    // 终段通往基地防御墙 (3300 ~ 4600)
     { x: 3380, y: 240, w: 150, h: 16,  type: 'grass' },
     { x: 3580, y: 280, w: 1020, h: 104, type: 'ground' },
     { x: 3680, y: 210, w: 160, h: 16,  type: 'grass' },
@@ -57,13 +47,11 @@ export function createLevelData() {
     { x: 4160, y: 215, w: 130, h: 16,  type: 'grass' }
   ];
 
-  // 两座经典爆破木桥
   const bridges = [
     { id: 1, startX: 880,  y: 270, segments: 7, segW: 40, triggered: false, timer: 0, explodedCount: 0 },
     { id: 2, startX: 1880, y: 225, segments: 7, segW: 40, triggered: false, timer: 0, explodedCount: 0 }
   ];
 
-  // 飞行武器胶囊触发点 (玩家走到 triggerX 时飞出红色猎鹰)
   const capsuleTriggers = [
     { triggerX: 160,  y: 95,  weapon: 'M', spawned: false },
     { triggerX: 780,  y: 110, weapon: 'S', spawned: false },
@@ -72,14 +60,12 @@ export function createLevelData() {
     { triggerX: 3320, y: 110, weapon: 'S', spawned: false }
   ];
 
-  // 固定壁挂武器传感器
   const wallSensors = [
     { x: 540,  y: 205, weapon: 'R', hp: 3, maxHp: 3, dead: false, openTimer: 0 },
     { x: 1720, y: 198, weapon: 'S', hp: 4, maxHp: 4, dead: false, openTimer: 0 },
     { x: 3180, y: 238, weapon: 'M', hp: 4, maxHp: 4, dead: false, openTimer: 0 }
   ];
 
-  // 固定炮台与狙击手配置
   const fixedEnemies = [
     { type: 'sniper', x: 410,  y: 120, hp: 2 },
     { type: 'sniper', x: 770,  y: 200, hp: 2 },
@@ -99,7 +85,6 @@ export function createLevelData() {
     { type: 'turret', x: 4120, y: 280, hp: 8 }
   ];
 
-  // 丛林背景装饰树
   const trees = [];
   for (let tx = 40; tx < LEVEL_LENGTH - 350; tx += 110) {
     trees.push({
@@ -111,6 +96,115 @@ export function createLevelData() {
 
   return { platforms, bridges, capsuleTriggers, wallSensors, fixedEnemies, trees };
 }
+
+// 第二关：参照 FC《魂斗罗》第五关雪地关卡（水平推进、雪丘起伏、冰桥/雪台、狙击与炮台、终段雪原基地 Boss）
+export function createSnowLevelData() {
+  const platforms = [
+    // 起始雪原台地 (0 ~ 820)
+    { x: 0,    y: 250, w: 620, h: 134, type: 'ground' },
+    { x: 140,  y: 185, w: 160, h: 14,  type: 'grass' },
+    { x: 350,  y: 135, w: 150, h: 14,  type: 'grass' },
+    { x: 620,  y: 290, w: 200, h: 94,  type: 'ground' },
+
+    // 雪谷跃进段 (820 ~ 1680)
+    { x: 920,  y: 240, w: 240, h: 144, type: 'ground' },
+    { x: 980,  y: 170, w: 140, h: 14,  type: 'grass' },
+    { x: 1250, y: 210, w: 150, h: 14,  type: 'grass' },
+    { x: 1440, y: 265, w: 240, h: 119, type: 'ground' },
+
+    // 冰原战壕与多层雪台 (1680 ~ 2850)
+    { x: 1780, y: 230, w: 280, h: 154, type: 'ground' },
+    { x: 1840, y: 155, w: 165, h: 14,  type: 'grass' },
+    { x: 2140, y: 275, w: 300, h: 109, type: 'ground' },
+    { x: 2200, y: 200, w: 150, h: 14,  type: 'grass' },
+    { x: 2390, y: 140, w: 155, h: 14,  type: 'grass' },
+    { x: 2540, y: 240, w: 310, h: 144, type: 'ground' },
+
+    // 雪峰哨卡与终段雪原推进 (2850 ~ 4600)
+    { x: 2950, y: 215, w: 260, h: 169, type: 'ground' },
+    { x: 3020, y: 145, w: 150, h: 14,  type: 'grass' },
+    { x: 3290, y: 260, w: 270, h: 124, type: 'ground' },
+    { x: 3360, y: 190, w: 160, h: 14,  type: 'grass' },
+    { x: 3620, y: 280, w: 980, h: 104, type: 'ground' },
+    { x: 3720, y: 210, w: 155, h: 14,  type: 'grass' },
+    { x: 3960, y: 165, w: 170, h: 14,  type: 'grass' },
+    { x: 4170, y: 215, w: 125, h: 14,  type: 'grass' }
+  ];
+
+  // 雪原爆破冰桥（穿插在雪谷与冰原之间）
+  const bridges = [
+    { id: 1, startX: 1680, y: 265, segments: 3, segW: 34, triggered: false, timer: 0, explodedCount: 0 },
+    { id: 2, startX: 2850, y: 240, segments: 3, segW: 34, triggered: false, timer: 0, explodedCount: 0 }
+  ];
+
+  const capsuleTriggers = [
+    { triggerX: 180,  y: 95,  weapon: 'S', spawned: false },
+    { triggerX: 960,  y: 115, weapon: 'M', spawned: false },
+    { triggerX: 1820, y: 100, weapon: 'R', spawned: false },
+    { triggerX: 2420, y: 90,  weapon: 'L', spawned: false },
+    { triggerX: 3340, y: 120, weapon: 'S', spawned: false }
+  ];
+
+  const wallSensors = [
+    { x: 560,  y: 225, weapon: 'M', hp: 3, maxHp: 3, dead: false, openTimer: 0 },
+    { x: 2010, y: 205, weapon: 'S', hp: 4, maxHp: 4, dead: false, openTimer: 0 },
+    { x: 3170, y: 190, weapon: 'R', hp: 4, maxHp: 4, dead: false, openTimer: 0 }
+  ];
+
+  const fixedEnemies = [
+    { type: 'sniper', x: 420,  y: 135, hp: 2 },
+    { type: 'turret', x: 530,  y: 250, hp: 6 },
+    { type: 'sniper', x: 1050, y: 170, hp: 2 },
+    { type: 'turret', x: 1110, y: 240, hp: 7 },
+    { type: 'sniper', x: 1320, y: 210, hp: 2 },
+    { type: 'turret', x: 1580, y: 265, hp: 7 },
+    { type: 'sniper', x: 1920, y: 155, hp: 2 },
+    { type: 'turret', x: 2000, y: 230, hp: 8 },
+    { type: 'sniper', x: 2465, y: 140, hp: 2 },
+    { type: 'turret', x: 2740, y: 240, hp: 8 },
+    { type: 'sniper', x: 3095, y: 145, hp: 2 },
+    { type: 'turret', x: 3480, y: 260, hp: 8 },
+    { type: 'sniper', x: 3800, y: 210, hp: 2 },
+    { type: 'turret', x: 4090, y: 280, hp: 9 }
+  ];
+
+  // 雪地枯树/雪松装饰
+  const trees = [];
+  for (let tx = 50; tx < LEVEL_LENGTH - 360; tx += 125) {
+    trees.push({
+      x: tx + (tx % 31),
+      h: 110 + (tx % 55),
+      trunkW: 16 + (tx % 8)
+    });
+  }
+
+  return { platforms, bridges, capsuleTriggers, wallSensors, fixedEnemies, trees };
+}
+
+export const STAGES = [
+  {
+    id: 1,
+    name: 'STAGE 1 - JUNGLE',
+    theme: 'jungle',
+    levelLength: 4600,
+    bossX: 4380,
+    bossY: 280,
+    hasWater: true,
+    spawn: { x: 80, y: 120 },
+    createData: createLevelData
+  },
+  {
+    id: 2,
+    name: 'STAGE 2 - SNOW FIELD',
+    theme: 'snow',
+    levelLength: 4600,
+    bossX: 4380,
+    bossY: 280,
+    hasWater: false,
+    spawn: { x: 80, y: 140 },
+    createData: createSnowLevelData
+  }
+];
 
 export function rectCircleHit(rect, circle) {
   const closestX = Math.max(rect.x, Math.min(circle.x, rect.x + rect.w));

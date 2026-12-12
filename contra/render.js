@@ -1,4 +1,4 @@
-// render.js - 纯 Canvas 2D 8-Bit 像素渲染器
+// render.js - 纯 Canvas 2D 8-Bit 像素渲染器（支持丛林 / 雪地水平推进）
 
 import { CANVAS_W, CANVAS_H, WATER_Y } from './config.js';
 
@@ -13,30 +13,34 @@ export class Renderer {
     ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
 
     if (game.state === 'TITLE') {
-      this.drawTitleScreen(ctx, game.highScore);
+      this.drawTitleScreen(ctx, game.highScore, game.stageConfig);
       return;
     }
 
-    // 1. 蓝天与远山视差背景
-    this.drawParallaxBackground(ctx, game.cameraX);
+    const isSnow = game.stageConfig.theme === 'snow';
 
-    // 2. 丛林背景巨树与藤蔓
-    this.drawJungleTrees(ctx, game.level.trees, game.cameraX);
+    // 1. 背景（第一关丛林蓝天 / 第二关冰原雪山）
+    this.drawParallaxBackground(ctx, game.cameraX, isSnow);
 
-    // 3. 地形平台（红褐色岩石剖面 + 翠绿草皮顶部）
-    this.drawPlatforms(ctx, game.level.platforms, game.cameraX);
+    // 2. 背景树林 / 雪松
+    this.drawJungleTrees(ctx, game.level.trees, game.cameraX, isSnow);
 
-    // 4. 经典跨水爆破木桥
-    this.drawBridges(ctx, game.level.bridges, game.cameraX);
+    // 3. 地形平台（丛林岩草 / 雪地冰岩与积雪覆盖）
+    this.drawPlatforms(ctx, game.level.platforms, game.cameraX, isSnow);
+
+    // 4. 爆破木桥 / 冰桥
+    this.drawBridges(ctx, game.level.bridges, game.cameraX, isSnow);
 
     // 5. 壁挂武器传感器
     this.drawWallSensors(ctx, game.level.wallSensors, game.cameraX);
 
-    // 6. 经典动态波浪水域
-    this.drawWater(ctx);
+    // 6. 水域（仅第一关显示）
+    if (game.stageConfig.hasWater) {
+      this.drawWater(ctx);
+    }
 
     // 7. 终点基地防御墙 Boss
-    this.drawBoss(ctx, game.boss, game.cameraX);
+    this.drawBoss(ctx, game.boss, game.cameraX, isSnow);
 
     // 8. 敌人、飞行胶囊、掉落道具
     for (const e of game.enemies) {
@@ -50,7 +54,12 @@ export class Renderer {
     // 10. 子弹与激光
     this.drawBullets(ctx, game.playerBullets, game.enemyBullets, game.cameraX);
 
-    // 11. 爆炸粒子
+    // 11. 雪地飘雪粒子（仅雪地关）
+    if (isSnow) {
+      this.drawSnowflakes(ctx, game.cameraX);
+    }
+
+    // 12. 爆炸粒子
     for (const pt of game.particles) {
       ctx.fillStyle = pt.color;
       ctx.fillRect(
@@ -61,16 +70,22 @@ export class Renderer {
       );
     }
 
-    // 12. 顶部经典 NES HUD
-    this.drawHUD(ctx, game.player, game.highScore);
+    // 13. 顶部经典 NES HUD
+    this.drawHUD(ctx, game.player, game.highScore, game.stageConfig);
 
-    // 13. 暂停 / Game Over / Stage Clear 覆盖层
+    // 14. 暂停 / Game Over / Stage Clear 覆盖层
     if (game.state === 'PAUSED') {
       this.drawPauseOverlay(ctx, game.player.score);
     } else if (game.state === 'GAME_OVER') {
-      this.drawOverlay(ctx, 'GAME OVER', '#ef4444', '按 ENTER 键重新挑战', game.player.score);
+      this.drawOverlay(ctx, 'GAME OVER', '#ef4444', '按 ENTER 键重新挑战（按 ] 跳关）', game.player.score);
     } else if (game.state === 'STAGE_CLEAR') {
-      this.drawOverlay(ctx, 'STAGE 1 CLEAR!', '#facc15', '基地防御墙已摧毁! 按 ENTER 再玩一次', game.player.score);
+      this.drawOverlay(
+        ctx,
+        `${game.stageConfig.name} CLEAR!`,
+        '#facc15',
+        '按 ENTER 进入下一关（按 ] 随时跳关）',
+        game.player.score
+      );
     }
   }
 
@@ -92,11 +107,49 @@ export class Renderer {
     if (Math.floor(Date.now() / 350) % 2 === 0) {
       ctx.font = '11px monospace';
       ctx.fillStyle = '#fde047';
-      ctx.fillText('按 ENTER 键继续游戏', CANVAS_W / 2, CANVAS_H / 2 + 62);
+      ctx.fillText('按 ENTER 键继续游戏（按 ] 跳关）', CANVAS_W / 2, CANVAS_H / 2 + 62);
     }
   }
 
-  drawParallaxBackground(ctx, cameraX) {
+  drawParallaxBackground(ctx, cameraX, isSnow) {
+    if (isSnow) {
+      ctx.fillStyle = '#1e3a5f';
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+      // 飘浮雪云
+      ctx.fillStyle = '#e2e8f0';
+      const cloudParallax = cameraX * 0.14;
+      for (let i = 0; i < 8; i++) {
+        const cx = ((i * 220 - cloudParallax) % (CANVAS_W + 180) + (CANVAS_W + 180)) % (CANVAS_W + 180) - 90;
+        const cy = 38 + (i % 3) * 22;
+        ctx.fillRect(cx, cy, 58, 10);
+        ctx.fillRect(cx + 12, cy - 5, 34, 5);
+      }
+
+      // 远处雪峰
+      const mountainParallax = cameraX * 0.28;
+      for (let i = -1; i < 6; i++) {
+        const mx = i * 170 - (mountainParallax % 170);
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.moveTo(mx, 290);
+        ctx.lineTo(mx + 85, 120);
+        ctx.lineTo(mx + 170, 290);
+        ctx.closePath();
+        ctx.fill();
+
+        // 山顶积雪帽
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.moveTo(mx + 60, 175);
+        ctx.lineTo(mx + 85, 120);
+        ctx.lineTo(mx + 110, 175);
+        ctx.closePath();
+        ctx.fill();
+      }
+      return;
+    }
+
     ctx.fillStyle = '#3b82f6';
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
@@ -122,10 +175,24 @@ export class Renderer {
     }
   }
 
-  drawJungleTrees(ctx, trees, cameraX) {
+  drawJungleTrees(ctx, trees, cameraX, isSnow) {
     for (const t of trees) {
       const sx = Math.round(t.x - cameraX);
       if (sx < -60 || sx > CANVAS_W + 60) continue;
+
+      if (isSnow) {
+        // 雪地枯木/覆雪松树
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(sx, 285 - t.h, t.trunkW, t.h);
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(sx + 2, 285 - t.h, 3, t.h);
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(sx - 20, 285 - t.h - 14, t.trunkW + 40, 16);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(sx - 14, 285 - t.h - 22, t.trunkW + 28, 10);
+        continue;
+      }
 
       ctx.fillStyle = '#451a03';
       ctx.fillRect(sx, 280 - t.h, t.trunkW, t.h);
@@ -139,10 +206,40 @@ export class Renderer {
     }
   }
 
-  drawPlatforms(ctx, platforms, cameraX) {
+  drawPlatforms(ctx, platforms, cameraX, isSnow) {
     for (const p of platforms) {
       const sx = Math.round(p.x - cameraX);
       if (sx + p.w < -10 || sx > CANVAS_W + 10) continue;
+
+      if (isSnow) {
+        if (p.type === 'ground') {
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(sx, p.y, p.w, p.h);
+
+          ctx.fillStyle = '#475569';
+          for (let rx = sx + 6; rx < sx + p.w - 12; rx += 26) {
+            for (let ry = p.y + 16; ry < p.y + p.h - 10; ry += 24) {
+              ctx.fillRect(rx, ry, 15, 11);
+            }
+          }
+
+          // 顶部厚积雪与雪檐
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(sx, p.y, p.w, 9);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(sx, p.y, p.w, 4);
+        } else {
+          ctx.fillStyle = '#64748b';
+          ctx.fillRect(sx, p.y, p.w, p.h);
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(sx, p.y, p.w, 5);
+          ctx.fillStyle = '#cbd5e1';
+          for (let gx = sx + 4; gx < sx + p.w - 6; gx += 12) {
+            ctx.fillRect(gx, p.y + p.h, 6, 3);
+          }
+        }
+        continue;
+      }
 
       if (p.type === 'ground') {
         ctx.fillStyle = '#7c2d12';
@@ -172,17 +269,17 @@ export class Renderer {
     }
   }
 
-  drawBridges(ctx, bridges, cameraX) {
+  drawBridges(ctx, bridges, cameraX, isSnow) {
     for (const b of bridges) {
       for (let i = b.explodedCount; i < b.segments; i++) {
         const segX = Math.round(b.startX + i * b.segW - cameraX);
         if (segX + b.segW < 0 || segX > CANVAS_W) continue;
 
-        ctx.fillStyle = '#b45309';
+        ctx.fillStyle = isSnow ? '#0284c7' : '#b45309';
         ctx.fillRect(segX + 1, b.y, b.segW - 2, 10);
-        ctx.fillStyle = '#fbbf24';
+        ctx.fillStyle = isSnow ? '#e0f2fe' : '#fbbf24';
         ctx.fillRect(segX + 2, b.y + 1, b.segW - 4, 2);
-        ctx.fillStyle = '#451a03';
+        ctx.fillStyle = isSnow ? '#0c4a6e' : '#451a03';
         ctx.fillRect(segX + 4, b.y + 10, 4, 6);
         ctx.fillRect(segX + b.segW - 8, b.y + 10, 4, 6);
       }
@@ -216,7 +313,18 @@ export class Renderer {
     }
   }
 
-  drawBoss(ctx, boss, cameraX) {
+  drawSnowflakes(ctx, cameraX) {
+    const t = Date.now() * 0.04;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+    for (let i = 0; i < 28; i++) {
+      const fx = (((i * 73 - cameraX * 0.4 + Math.sin(t * 0.03 + i) * 14) % CANVAS_W) + CANVAS_W) % CANVAS_W;
+      const fy = ((i * 41 + t + (i % 5) * 12) % CANVAS_H);
+      const sz = (i % 3 === 0) ? 3 : 2;
+      ctx.fillRect(Math.round(fx), Math.round(fy), sz, sz);
+    }
+  }
+
+  drawBoss(ctx, boss, cameraX, isSnow = false) {
     const sx = Math.round(boss.x - cameraX);
     const sy = Math.round(boss.y);
     if (sx > CANVAS_W + 20) return;
@@ -224,15 +332,19 @@ export class Renderer {
     ctx.save();
     ctx.translate(sx, sy);
 
-    ctx.fillStyle = boss.defeated ? '#1f2937' : '#334155';
+    ctx.fillStyle = boss.defeated ? '#1f2937' : (isSnow ? '#1e293b' : '#334155');
     ctx.fillRect(26, -210, 110, 210);
 
-    ctx.fillStyle = '#1e293b';
+    ctx.fillStyle = '#0f172a';
     for (let row = -200; row < -10; row += 35) {
       ctx.fillRect(32, row, 98, 4);
     }
-    ctx.fillStyle = '#64748b';
+    ctx.fillStyle = isSnow ? '#94a3b8' : '#64748b';
     ctx.fillRect(26, -210, 6, 210);
+    if (isSnow) {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(24, -213, 114, 5);
+    }
 
     const blink = Math.floor(Date.now() / 200) % 2 === 0;
     ctx.fillStyle = (!boss.defeated && blink) ? '#ef4444' : '#7f1d1d';
@@ -301,13 +413,11 @@ export class Renderer {
     }
 
     if (enemy.type === 'turret') {
-      // 底座加高/上移，托住抬高后的炮身
       ctx.fillStyle = '#475569';
       ctx.fillRect(-14, -19, 28, 19);
       ctx.fillStyle = '#94a3b8';
       ctx.fillRect(-12, -19, 24, 3);
 
-      // 炮塔球体与高光（轴心统一为 -24）
       ctx.fillStyle = '#b91c1c';
       ctx.beginPath();
       ctx.arc(0, -24, 11, 0, Math.PI * 2);
@@ -315,7 +425,6 @@ export class Renderer {
       ctx.fillStyle = '#fca5a5';
       ctx.fillRect(-4, -28, 4, 4);
 
-      // 炮管旋转轴心与 game.js 中的 muzzlePivotY (this.y - 24) 保持一致
       ctx.save();
       ctx.translate(0, -24);
       ctx.rotate(enemy.turretAngle);
@@ -588,7 +697,7 @@ export class Renderer {
     }
   }
 
-  drawHUD(ctx, player, highScore) {
+  drawHUD(ctx, player, highScore, stageConfig) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
     ctx.fillRect(0, 0, CANVAS_W, 28);
 
@@ -601,21 +710,24 @@ export class Renderer {
       ctx.fillRect(lx + 2, 9, 6, 4);
     }
 
-    ctx.font = 'bold 11px "Press Start 2P", monospace';
+    ctx.font = 'bold 10px "Press Start 2P", monospace';
     ctx.textAlign = 'left';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(`1P ${String(player.score).padStart(7, '0')}`, 95, 18);
+    ctx.fillText(`1P ${String(player.score).padStart(7, '0')}`, 92, 18);
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillText(`STG${stageConfig.id}`, 212, 18);
 
     ctx.fillStyle = '#facc15';
-    ctx.fillText(`HI ${String(highScore).padStart(7, '0')}`, 255, 18);
+    ctx.fillText(`HI ${String(highScore).padStart(7, '0')}`, 272, 18);
 
     const weaponNames = { N: 'NORMAL', S: 'SPREAD [S]', M: 'MACHINE [M]', L: 'LASER [L]' };
     ctx.textAlign = 'right';
     ctx.fillStyle = player.weapon === 'N' ? '#e5e7eb' : '#f87171';
-    ctx.fillText(`${weaponNames[player.weapon]}${player.rapid ? '+R' : ''}`, CANVAS_W - 12, 18);
+    ctx.fillText(`${weaponNames[player.weapon]}${player.rapid ? '+R' : ''}`, CANVAS_W - 10, 18);
   }
 
-  drawTitleScreen(ctx, highScore) {
+  drawTitleScreen(ctx, highScore, stageConfig) {
     ctx.fillStyle = '#09090b';
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
@@ -637,7 +749,7 @@ export class Renderer {
 
     ctx.font = '11px "Press Start 2P", monospace';
     ctx.fillStyle = '#38bdf8';
-    ctx.fillText('STAGE 1 - JUNGLE ZONE', CANVAS_W / 2, 182);
+    ctx.fillText(stageConfig.name, CANVAS_W / 2, 182);
 
     ctx.fillStyle = '#1d4ed8';
     ctx.fillRect(CANVAS_W / 2 - 22, 205, 16, 28);
@@ -661,7 +773,7 @@ export class Renderer {
 
     ctx.font = '10px monospace';
     ctx.fillStyle = '#9ca3af';
-    ctx.fillText('按 ENTER 或 射击键(J) 开始战斗', CANVAS_W / 2, 326);
+    ctx.fillText('按 ENTER 或 射击键(J) 开始战斗 • 按 ] 键跳关', CANVAS_W / 2, 326);
     ctx.fillText('KONAMI 1988 TRIBUTE • HTML5 CANVAS', CANVAS_W / 2, 356);
   }
 
