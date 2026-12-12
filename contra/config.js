@@ -9,6 +9,14 @@ export const MAX_FALL_SPEED = 8.5;
 export const BOSS_X = 4380;
 export const BOSS_Y = 280;
 
+// 主角各类武器同屏子弹数量上限
+export const PLAYER_BULLET_LIMITS = {
+  N: 4,
+  M: 6,
+  S: 10,
+  L: 1
+};
+
 // 关卡地形数据构建 (经典第一关丛林：高地、水域、双爆破木桥、基地墙)
 export function createLevelData() {
   // 平台结构: { x, y, w, h, type: 'ground' | 'grass' }

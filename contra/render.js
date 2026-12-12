@@ -588,7 +588,7 @@ export class Renderer {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
     ctx.fillRect(0, 0, CANVAS_W, 28);
 
-    const displayLives = Math.max(0, player.lives);
+    const displayLives = Math.max(0, player.lives - 1);
     for (let i = 0; i < displayLives; i++) {
       const lx = 14 + i * 16;
       ctx.fillStyle = '#38bdf8';

@@ -1,18 +1,19 @@
 // game.js - 核心状态机、角色与敌人/Boss 实体逻辑及固定步进主循环
 
 import {
-    CANVAS_W,
-    CANVAS_H,
-    LEVEL_LENGTH,
-    WATER_Y,
-    GRAVITY,
-    MAX_FALL_SPEED,
-    BOSS_X,
-    BOSS_Y,
-    createLevelData,
-    rectCircleHit,
-    rectsOverlap
-  } from './config.js';
+  CANVAS_W,
+  CANVAS_H,
+  LEVEL_LENGTH,
+  WATER_Y,
+  GRAVITY,
+  MAX_FALL_SPEED,
+  BOSS_X,
+  BOSS_Y,
+  PLAYER_BULLET_LIMITS,
+  createLevelData,
+  rectCircleHit,
+  rectsOverlap
+} from './config.js';
   import { audio } from './audio.js';
   import { InputManager } from './input.js';
   import { Renderer } from './render.js';
@@ -233,6 +234,11 @@ import {
     }
   
     fireWeapon(game) {
+      const limit = PLAYER_BULLET_LIMITS[this.weapon] ?? 4;
+      const activeCount = game.playerBullets.filter(b => b.type === this.weapon && b.life > 0).length;
+      const remaining = limit - activeCount;
+      if (remaining <= 0) return;
+  
       const speedMult = this.rapid ? 1.35 : 1.0;
       let muzzleX = this.x + this.aimX * 14;
       let muzzleY = this.y - 24 + this.aimY * 10;
@@ -248,9 +254,10 @@ import {
       }
   
       const baseAngle = Math.atan2(this.aimY, this.aimX);
+      let spawned = 0;
   
       if (this.weapon === 'S') {
-        const angles = [-0.34, -0.17, 0, 0.17, 0.34];
+        const angles = [0, -0.17, 0.17, -0.34, 0.34].slice(0, remaining);
         angles.forEach(offset => {
           const a = baseAngle + offset;
           game.playerBullets.push({
@@ -263,8 +270,9 @@ import {
             radius: 4.5,
             life: 70
           });
+          spawned++;
         });
-        this.fireCooldown = this.rapid ? 12 : 16;
+        this.fireCooldown = this.rapid ? 6 : 8;
       } else if (this.weapon === 'M') {
         game.playerBullets.push({
           x: muzzleX,
@@ -276,6 +284,7 @@ import {
           radius: 3.5,
           life: 75
         });
+        spawned = 1;
         this.fireCooldown = this.rapid ? 6 : 8;
       } else if (this.weapon === 'L') {
         game.playerBullets.push({
@@ -290,7 +299,8 @@ import {
           pierce: true,
           life: 60
         });
-        this.fireCooldown = this.rapid ? 11 : 15;
+        spawned = 1;
+        this.fireCooldown = this.rapid ? 6 : 8;
       } else {
         game.playerBullets.push({
           x: muzzleX,
@@ -302,10 +312,13 @@ import {
           radius: 2.8,
           life: 80
         });
-        this.fireCooldown = this.rapid ? 8 : 11;
+        spawned = 1;
+        this.fireCooldown = this.rapid ? 6 : 8;
       }
   
-      audio.shoot(this.weapon);
+      if (spawned > 0) {
+        audio.shoot(this.weapon);
+      }
     }
   
     kill(game) {
@@ -803,7 +816,11 @@ import {
         }
       }
       this.playerBullets = this.playerBullets.filter(
-        b => b.life > 0 && b.x > this.cameraX - 30 && b.x < this.cameraX + CANVAS_W + 30
+        b =>
+          b.life > 0 &&
+          b.x > this.cameraX - 30 &&
+          b.x < this.cameraX + CANVAS_W + 30 &&
+          b.y > -10
       );
   
       for (const eb of this.enemyBullets) {
