@@ -1,10 +1,12 @@
 
 /**
- * GameCenter Gamepad-to-Keyboard 1.0
- * 手柄输入转换为键盘事件
+ * GameCenter Gamepad-to-Keyboard 2.0
  *
  * 摇杆 / 十字键：W A S D
  * A / B / X / Y：J K U I
+ * LB / RB：Q / E
+ * LT / RT：Shift / Ctrl
+ * Start：Enter
  *
  * 普通 JS，无需 Module，无第三方依赖
  */
@@ -14,30 +16,37 @@
 
     const GamePad = {
 
-        // 摇杆灵敏度
+        // 摇杆死区
         deadZone: 0.25,
 
-        // 摇杆启动阈值
+        // 摇杆启动阈值（迟滞）
         engageZone: 0.35,
 
-        // 当前手柄
+        // 手柄状态
         gamepadIndex: null,
+        running: false,
 
-        // 已按下的键及其输入来源
+        // 物理输入来源记录
+        padStates: new Map(),
+        axisStates: new Map(),
+
+        // 每个键当前有哪些输入来源
         keySources: new Map(),
 
-        // 当前每个手柄的输入状态
-        padStates: new Map(),
-
-        // 按键映射
+        // 普通按键映射
         buttonMapping: {
-            0: "j",  // A
-            1: "k",  // B
-            2: "u",  // X
-            3: "i"   // Y
+            0: "j",       // A
+            1: "k",       // B
+            2: "u",       // X
+            3: "i",       // Y
+            4: "q",       // LB
+            5: "e",       // RB
+            6: "shift",   // LT
+            7: "ctrl",    // RT
+            9: "enter"    // Start
         },
 
-        // 方向键映射
+        // 方向映射
         directionMapping: {
             UP: "w",
             DOWN: "s",
@@ -45,11 +54,8 @@
             RIGHT: "d"
         },
 
-        // 摇杆方向状态
-        axisStates: new Map(),
-
-        // 是否运行
-        running: false,
+        // 事件监听器
+        listeners: {},
 
         /**
          * 初始化
@@ -68,6 +74,7 @@
                     );
 
                     this.gamepadIndex = e.gamepad.index;
+
                     this.emit("connected", e.gamepad);
                 }
             );
@@ -95,6 +102,7 @@
                 this.releaseAll();
             });
 
+            // 页面隐藏时释放按键
             document.addEventListener(
                 "visibilitychange",
                 () => {
@@ -121,7 +129,7 @@
         },
 
         /**
-         * 获取手柄
+         * 获取所有连接的手柄
          */
         getPads() {
             if (!navigator.getGamepads) return [];
@@ -131,7 +139,7 @@
         },
 
         /**
-         * 更新手柄状态
+         * 更新所有手柄
          */
         update() {
             const pads = this.getPads();
@@ -145,7 +153,7 @@
                 this.updatePad(pad);
             }
 
-            // 清理已经消失的手柄
+            // 清理已经断开的手柄
             for (const index of this.padStates.keys()) {
                 if (!activeIndexes.has(index)) {
                     this.releasePad(index);
@@ -171,15 +179,13 @@
             const current = new Set();
 
             // =========================
-            // 1. 摇杆输入
+            // 1. 左摇杆
             // =========================
 
             const x = pad.axes[0] || 0;
             const y = pad.axes[1] || 0;
 
-            const axisKey = index;
-
-            const oldAxis = this.axisStates.get(axisKey) || {
+            const oldAxis = this.axisStates.get(index) || {
                 LEFT: false,
                 RIGHT: false,
                 UP: false,
@@ -187,28 +193,13 @@
             };
 
             const nextAxis = {
-                LEFT: this.getAxisState(
-                    -x,
-                    oldAxis.LEFT
-                ),
-
-                RIGHT: this.getAxisState(
-                    x,
-                    oldAxis.RIGHT
-                ),
-
-                UP: this.getAxisState(
-                    -y,
-                    oldAxis.UP
-                ),
-
-                DOWN: this.getAxisState(
-                    y,
-                    oldAxis.DOWN
-                )
+                LEFT: this.getAxisState(-x, oldAxis.LEFT),
+                RIGHT: this.getAxisState(x, oldAxis.RIGHT),
+                UP: this.getAxisState(-y, oldAxis.UP),
+                DOWN: this.getAxisState(y, oldAxis.DOWN)
             };
 
-            this.axisStates.set(axisKey, nextAxis);
+            this.axisStates.set(index, nextAxis);
 
             for (const direction of Object.keys(nextAxis)) {
                 if (nextAxis[direction]) {
@@ -217,7 +208,7 @@
             }
 
             // =========================
-            // 2. 十字键输入
+            // 2. 十字键
             // =========================
 
             const dpadMapping = {
@@ -238,10 +229,10 @@
             }
 
             // =========================
-            // 3. A/B/X/Y 输入
+            // 3. 按键映射
             // =========================
 
-            for (const [buttonIndex, key]
+            for (const [buttonIndex]
                 of Object.entries(this.buttonMapping)) {
 
                 const button = pad.buttons[buttonIndex];
@@ -252,10 +243,9 @@
             }
 
             // =========================
-            // 4. 更新输入状态
+            // 4. 释放已经松开的输入
             // =========================
 
-            // 释放已经松开的输入
             for (const source of previous) {
                 if (!current.has(source)) {
                     this.removeSource(
@@ -265,7 +255,10 @@
                 }
             }
 
-            // 注册新输入
+            // =========================
+            // 5. 注册新输入
+            // =========================
+
             for (const source of current) {
                 if (!previous.has(source)) {
                     this.addSource(
@@ -279,7 +272,7 @@
         },
 
         /**
-         * 摇杆死区与迟滞处理
+         * 摇杆死区和迟滞
          */
         getAxisState(value, wasPressed) {
             if (wasPressed) {
@@ -315,7 +308,7 @@
         },
 
         /**
-         * 添加按键输入来源
+         * 添加按键来源
          */
         addSource(key, source) {
             if (!key) return;
@@ -330,14 +323,14 @@
 
             sources.add(source);
 
-            // 第一次按下才发送 keydown
+            // 第一次按下才触发 keydown
             if (!wasPressed && sources.size > 0) {
                 this.dispatchKey(key, "keydown");
             }
         },
 
         /**
-         * 移除按键输入来源
+         * 移除按键来源
          */
         removeSource(key, source) {
             if (!key || !this.keySources.has(key)) return;
@@ -346,9 +339,10 @@
 
             sources.delete(source);
 
-            // 所有来源都释放后才发送 keyup
+            // 所有输入来源都释放后才触发 keyup
             if (sources.size === 0) {
                 this.dispatchKey(key, "keyup");
+
                 this.keySources.delete(key);
             }
         },
@@ -357,18 +351,44 @@
          * 模拟键盘事件
          */
         dispatchKey(key, type) {
+            const specialKeys = {
+                shift: {
+                    key: "Shift",
+                    code: "ShiftLeft",
+                    keyCode: 16
+                },
+
+                ctrl: {
+                    key: "Control",
+                    code: "ControlLeft",
+                    keyCode: 17
+                },
+
+                enter: {
+                    key: "Enter",
+                    code: "Enter",
+                    keyCode: 13
+                }
+            };
+
             const upper = key.toUpperCase();
 
-            const keyCode = upper.charCodeAt(0);
-
-            const event = new KeyboardEvent(type, {
+            const info = specialKeys[key] || {
                 key: key,
                 code: "Key" + upper,
-                keyCode: keyCode,
-                which: keyCode,
+                keyCode: upper.charCodeAt(0)
+            };
+
+            const event = new KeyboardEvent(type, {
+                key: info.key,
+                code: info.code,
+                keyCode: info.keyCode,
+                which: info.keyCode,
                 bubbles: true,
                 cancelable: true,
-                composed: true
+                composed: true,
+                shiftKey: key === "shift",
+                ctrlKey: key === "ctrl"
             });
 
             document.dispatchEvent(event);
@@ -377,7 +397,7 @@
         },
 
         /**
-         * 释放某个手柄的所有按键
+         * 释放指定手柄的所有按键
          */
         releasePad(index) {
             const sources = this.padStates.get(index);
@@ -396,14 +416,14 @@
         },
 
         /**
-         * 释放所有按键
+         * 释放全部按键
          */
         releaseAll() {
-            for (const index of this.padStates.keys()) {
+            for (const index of Array.from(this.padStates.keys())) {
                 this.releasePad(index);
             }
 
-            // 防止遗留按键
+            // 清理残留按键
             for (const [key] of this.keySources) {
                 this.dispatchKey(key, "keyup");
             }
@@ -412,10 +432,8 @@
         },
 
         /**
-         * 事件监听
+         * 注册事件监听
          */
-        listeners: {},
-
         on(event, callback) {
             if (!this.listeners[event]) {
                 this.listeners[event] = [];
@@ -424,6 +442,9 @@
             this.listeners[event].push(callback);
         },
 
+        /**
+         * 移除事件监听
+         */
         off(event, callback) {
             if (!this.listeners[event]) return;
 
@@ -433,6 +454,9 @@
                 );
         },
 
+        /**
+         * 触发事件
+         */
         emit(event, data) {
             const callbacks = this.listeners[event] || [];
 
@@ -440,17 +464,22 @@
         },
 
         /**
-         * 停止系统
+         * 停止手柄系统
          */
         destroy() {
             this.releaseAll();
+
             this.running = false;
             this.gamepadIndex = null;
+
+            console.log("[GameCenter] GamePad 系统已停止");
         }
     };
 
+    // 暴露全局接口
     global.GamePad = GamePad;
 
+    // 自动启动
     GamePad.init();
 
 })(window);
