@@ -48,6 +48,8 @@ class Player {
     this.animFrame = 0;
     this.spinAngle = 0;
     this.currentPlatformType = null;
+    this.jumpHeld = false;
+    this.variableJumpActive = false;
   }
 
   getHitbox() {
@@ -90,7 +92,10 @@ class Player {
     const right = keys.isDown('ArrowRight') || keys.isDown('KeyD');
     const up = keys.isDown('ArrowUp') || keys.isDown('KeyW');
     const down = keys.isDown('ArrowDown') || keys.isDown('KeyS');
+    const jumpHeld = keys.isDown('KeyK') || keys.isDown('KeyX') || keys.isDown('Space');
     const jumpPressed = keys.wasPressed('KeyK') || keys.wasPressed('KeyX') || keys.wasPressed('Space');
+    const jumpReleased = this.jumpHeld && !jumpHeld;
+    this.jumpHeld = jumpHeld;
     const shootHeld = keys.isDown('KeyJ') || keys.isDown('KeyZ');
     const shootPressed = keys.wasPressed('KeyJ') || keys.wasPressed('KeyZ');
 
@@ -144,18 +149,27 @@ class Player {
         if (down && this.currentPlatformType && this.currentPlatformType !== 'ground') {
           this.dropThroughTimer = 14;
           this.onGround = false;
+          this.variableJumpActive = false;
           this.y += 4;
         } else {
-          this.vy = -8.2;
+          this.vy = -8.4;
           this.onGround = false;
+          this.variableJumpActive = true;
           this.spinAngle = 0;
           audio.jump();
         }
       } else if (this.inWater) {
-        this.vy = -7.6;
+        this.vy = -7.8;
         this.inWater = false;
+        this.variableJumpActive = true;
         audio.jump();
       }
+    }
+
+    // 玩家在上升途中松开跳跃键：削减向上速度，实现点按小跳、长按大跳
+    if (jumpReleased && this.variableJumpActive && this.vy < -2.2) {
+      this.vy *= 0.45;
+      this.variableJumpActive = false;
     }
 
     this.x += this.vx;
@@ -167,9 +181,14 @@ class Player {
 
     const prevY = this.y;
     if (!this.inWater) {
-      this.vy = Math.min(this.vy + GRAVITY, MAX_FALL_SPEED);
+      if (this.vy >= 0) {
+        this.variableJumpActive = false;
+      }
+      const gravityScale = (this.variableJumpActive && this.vy < 0 && jumpHeld) ? 0.78 : 1.0;
+      this.vy = Math.min(this.vy + GRAVITY * gravityScale, MAX_FALL_SPEED);
     } else {
       this.vy = 0;
+      this.variableJumpActive = false;
     }
     this.y += this.vy;
 
