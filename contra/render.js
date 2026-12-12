@@ -301,19 +301,23 @@ export class Renderer {
     }
 
     if (enemy.type === 'turret') {
+      // 底座加高/上移，托住抬高后的炮身
       ctx.fillStyle = '#475569';
-      ctx.fillRect(-14, -10, 28, 10);
+      ctx.fillRect(-14, -19, 28, 19);
       ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(-12, -10, 24, 3);
+      ctx.fillRect(-12, -19, 24, 3);
+
+      // 炮塔球体与高光（轴心统一为 -24）
       ctx.fillStyle = '#b91c1c';
       ctx.beginPath();
-      ctx.arc(0, -15, 11, 0, Math.PI * 2);
+      ctx.arc(0, -24, 11, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#fca5a5';
-      ctx.fillRect(-4, -19, 4, 4);
+      ctx.fillRect(-4, -28, 4, 4);
 
+      // 炮管旋转轴心与 game.js 中的 muzzlePivotY (this.y - 24) 保持一致
       ctx.save();
-      ctx.translate(0, -15);
+      ctx.translate(0, -24);
       ctx.rotate(enemy.turretAngle);
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(4, -3, 14, 6);

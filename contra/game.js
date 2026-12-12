@@ -352,7 +352,7 @@ import {
   
     getHitbox() {
       if (this.type === 'turret') {
-        return { x: this.x - 14, y: this.y - 26, w: 28, h: 26 };
+        return { x: this.x - 14, y: this.y - 34, w: 28, h: 34 };
       }
       return { x: this.x - 9, y: this.y - 34, w: 18, h: 34 };
     }
@@ -415,15 +415,16 @@ import {
         }
       } else if (this.type === 'turret') {
         if (this.x > game.cameraX - 20 && this.x < game.cameraX + CANVAS_W + 20) {
-          const rawAngle = Math.atan2((p.y - 16) - (this.y - 14), p.x - this.x);
+          const muzzlePivotY = this.y - 24;
+          const rawAngle = Math.atan2((p.y - 16) - muzzlePivotY, p.x - this.x);
           const step = Math.PI / 6;
           this.turretAngle = Math.round(rawAngle / step) * step;
-  
+
           this.shootTimer--;
           if (this.shootTimer <= 0 && !p.dead) {
             game.enemyBullets.push({
               x: this.x + Math.cos(this.turretAngle) * 16,
-              y: (this.y - 14) + Math.sin(this.turretAngle) * 16,
+              y: muzzlePivotY + Math.sin(this.turretAngle) * 16,
               vx: Math.cos(this.turretAngle) * 2.7,
               vy: Math.sin(this.turretAngle) * 2.7,
               radius: 3.8
