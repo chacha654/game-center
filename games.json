@@ -80,11 +80,7 @@
     "url": "./tower/"
   },
   {
-    "name": "travian-phone",
-    "url": "./travian-phone/"
-  },
-  {
-    "name": "travian-web",
-    "url": "./travian-web/"
+    "name": "travian",
+    "url": "./travian/"
   }
 ]
