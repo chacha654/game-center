@@ -155,8 +155,8 @@ export const CONFIG = {
       scoreMult: 1.0,
     },
     hard: {
-      label: '挑战高难',
-      shortLabel: '🔥 挑战高难',
+      label: '难度飙升',
+      shortLabel: '🔥 难度飙升',
       enemyCountMult: 10,
       enemySpeedMult: 0.78,
       enemyFireRate: 0.85,

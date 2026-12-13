@@ -1,0 +1,157 @@
+:root {
+    --parchment-bg: #f4ebd8;
+    --parchment-card: #fbf6eb;
+    --parchment-dark: #e6d7b9;
+    --wood-border: #6e4726;
+    --wood-dark: #4a2e16;
+    --gold-accent: #c58f2a;
+    --green-travian: #4f772d;
+  }
+  
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #261d15;
+    background-image: radial-gradient(circle at 50% 0%, #443324 0%, #1a140f 100%);
+    color: #2c1e12;
+    min-height: 100vh;
+    user-select: none;
+  }
+  
+  .font-serif-sc {
+    font-family: 'Noto Serif SC', serif;
+  }
+  
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+  
+  .parchment-panel {
+    background-color: var(--parchment-bg);
+    border: 2px solid var(--wood-border);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4), inset 0 0 24px rgba(139, 101, 56, 0.14);
+  }
+  
+  .parchment-card {
+    background-color: var(--parchment-card);
+    border: 1px solid #c9b38c;
+    box-shadow: 0 2px 4px rgba(74, 46, 22, 0.08);
+  }
+  
+  .wood-header {
+    background: linear-gradient(180deg, #6e4726 0%, #4d3018 100%);
+    border-bottom: 2px solid #36200e;
+    color: #fdf5e6;
+  }
+  
+  .travian-btn {
+    background: linear-gradient(180deg, #68963c 0%, #4a7027 100%);
+    border: 1px solid #35521a;
+    color: #ffffff;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.4);
+    transition: all 0.15s ease;
+  }
+  .travian-btn:hover:not(:disabled) {
+    background: linear-gradient(180deg, #76a846 0%, #55802e 100%);
+    transform: translateY(-1px);
+  }
+  .travian-btn:active:not(:disabled) {
+    transform: translateY(0);
+  }
+  .travian-btn:disabled {
+    background: #aba294;
+    border-color: #8c8375;
+    color: #ebe5dc;
+    cursor: not-allowed;
+    text-shadow: none;
+  }
+  
+  .travian-btn-gold {
+    background: linear-gradient(180deg, #e0a83b 0%, #b8811d 100%);
+    border: 1px solid #855a0e;
+    color: #fffdf7;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+    transition: all 0.15s ease;
+  }
+  .travian-btn-gold:hover:not(:disabled) {
+    background: linear-gradient(180deg, #ebb54b 0%, #c78d24 100%);
+    transform: translateY(-1px);
+  }
+  .travian-btn-gold:disabled {
+    background: #aba294;
+    border-color: #8c8375;
+    color: #ebe5dc;
+    cursor: not-allowed;
+    text-shadow: none;
+  }
+  
+  .res-node {
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+  }
+  .res-node:hover {
+    transform: translate(-50%, -50%) scale(1.12);
+    z-index: 25;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+  }
+  
+  .map-viewport {
+    cursor: grab;
+    touch-action: none;
+  }
+  .map-viewport:active {
+    cursor: grabbing;
+  }
+  
+  /* 移动端/窄屏 (< 960px) 底部悬浮抽屉与响应式控制 */
+  @media (max-width: 959px) {
+    #inspector-panel {
+      position: fixed;
+      left: 0.5rem;
+      right: 0.5rem;
+      bottom: 0.5rem;
+      z-index: 45;
+      max-height: 76vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.55), 0 8px 20px rgba(0, 0, 0, 0.45);
+      transform: translateY(115%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    #inspector-panel.sheet-open {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    #inspector-body {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+  }
+  
+  @media (min-width: 960px) {
+    .desktop-grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 0.75rem;
+      align-items: start;
+    }
+    .desktop-col-7 {
+      grid-column: span 7 / span 7;
+    }
+    .desktop-col-5 {
+      grid-column: span 5 / span 5;
+    }
+  }
+  
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #e6d7b9;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #8c643b;
+    border-radius: 3px;
+  }
