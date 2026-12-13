@@ -1,0 +1,186 @@
+/* 全局重置与明亮街机外框布局 */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    body {
+      background-color: #eef2f6;
+      color: #1e293b;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+      padding: 8px;
+    }
+
+    /* 顶部紧凑标题与说明栏 */
+    .header-bar {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 12px;
+      margin-bottom: 6px;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+      font-size: 13px;
+    }
+
+    .game-title {
+      font-weight: 800;
+      font-size: 15px;
+      color: #d97706;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge {
+      background: #fef3c7;
+      color: #b45309;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .controls-hint {
+      color: #64748b;
+      font-size: 12px;
+    }
+
+    /* 游戏主容器：固定比例 4:3 自适应缩放 */
+    .arcade-cabinet {
+      width: 100%;
+      max-width: 680px;
+      background: #ffffff;
+      padding: 10px;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #1e293b;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid #cbd5e1;
+      cursor: crosshair;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 底部虚拟按键栏（桌面端可点击测试，移动端完美触控） */
+    .touch-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 4px 2px;
+      gap: 10px;
+    }
+
+    .dpad-group {
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(2, 40px);
+      gap: 4px;
+    }
+
+    .action-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ctrl-btn {
+      background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+      border: 1px solid #cbd5e1;
+      border-bottom: 3px solid #94a3b8;
+      border-radius: 10px;
+      color: #334155;
+      font-weight: 800;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.05s, background 0.1s;
+    }
+
+    .ctrl-btn:active, .ctrl-btn.active {
+      transform: translateY(2px);
+      border-bottom-width: 1px;
+      background: #cbd5e1;
+    }
+
+    .btn-up { grid-column: 2; grid-row: 1; }
+    .btn-left { grid-column: 1; grid-row: 2; }
+    .btn-down { grid-column: 2; grid-row: 2; }
+    .btn-right { grid-column: 3; grid-row: 2; }
+
+    .btn-fire {
+      width: 64px;
+      height: 54px;
+      background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+      border-color: #b91c1c;
+      border-bottom-color: #7f1d1d;
+      color: #fff;
+      font-size: 14px;
+    }
+    .btn-fire:active, .btn-fire.active {
+      background: #b91c1c;
+    }
+
+    .btn-roll {
+      width: 52px;
+      height: 48px;
+      background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+      border-color: #1d4ed8;
+      border-bottom-color: #1e3a8a;
+      color: #fff;
+    }
+    .btn-roll:active, .btn-roll.active {
+      background: #1d4ed8;
+    }
+
+    .btn-grenade {
+      width: 52px;
+      height: 48px;
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      border-color: #b45309;
+      border-bottom-color: #78350f;
+      color: #fff;
+    }
+    .btn-grenade:active, .btn-grenade.active {
+      background: #b45309;
+    }
+
+    @media (max-width: 520px) {
+      .controls-hint { display: none; }
+      .dpad-group {
+        grid-template-columns: repeat(3, 40px);
+        grid-template-rows: repeat(2, 38px);
+      }
+      .btn-fire { width: 58px; height: 50px; }
+      .btn-roll, .btn-grenade { width: 46px; height: 44px; font-size: 12px; }
+    }
