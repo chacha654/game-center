@@ -1,4 +1,4 @@
-// render.js - 纯 Canvas 2D 8-Bit 像素渲染器（支持丛林 / 雪地水平推进）
+// render.js - 纯 Canvas 2D 8-Bit 像素渲染器（支持丛林 / 雪地 / 能源区水平推进）
 
 import { CANVAS_W, CANVAS_H, WATER_Y } from './config.js';
 
@@ -17,49 +17,38 @@ export class Renderer {
       return;
     }
 
-    const isSnow = game.stageConfig.theme === 'snow';
+    const theme = game.stageConfig.theme || 'jungle';
+    const isSnow = theme === 'snow';
+    const isEnergy = theme === 'energy';
 
-    // 1. 背景（第一关丛林蓝天 / 第二关冰原雪山）
-    this.drawParallaxBackground(ctx, game.cameraX, isSnow);
-
-    // 2. 背景树林 / 雪松
-    this.drawJungleTrees(ctx, game.level.trees, game.cameraX, isSnow);
-
-    // 3. 地形平台（丛林岩草 / 雪地冰岩与积雪覆盖）
-    this.drawPlatforms(ctx, game.level.platforms, game.cameraX, isSnow);
-
-    // 4. 爆破木桥 / 冰桥
+    this.drawParallaxBackground(ctx, game.cameraX, theme);
+    this.drawJungleTrees(ctx, game.level.trees, game.cameraX, theme);
+    this.drawPlatforms(ctx, game.level.platforms, game.cameraX, theme);
     this.drawBridges(ctx, game.level.bridges, game.cameraX, isSnow);
-
-    // 5. 壁挂武器传感器
+    if (game.level.flameJets) {
+      this.drawFlameJets(ctx, game.level.flameJets, game.cameraX);
+    }
     this.drawWallSensors(ctx, game.level.wallSensors, game.cameraX);
 
-    // 6. 水域（仅第一关显示）
     if (game.stageConfig.hasWater) {
       this.drawWater(ctx);
     }
 
-    // 7. 终点基地防御墙 Boss
     this.drawBoss(ctx, game.boss, game.cameraX, isSnow);
 
-    // 8. 敌人、飞行胶囊、掉落道具
     for (const e of game.enemies) {
       this.drawEnemy(ctx, e, game.cameraX);
     }
     this.drawCapsulesAndDrops(ctx, game.flyingCapsules, game.powerupDrops, game.cameraX);
 
-    // 9. 玩家角色
     this.drawPlayer(ctx, game.player, game.cameraX);
 
-    // 10. 子弹与激光
     this.drawBullets(ctx, game.playerBullets, game.enemyBullets, game.cameraX);
 
-    // 11. 雪地飘雪粒子（仅雪地关）
     if (isSnow) {
       this.drawSnowflakes(ctx, game.cameraX);
     }
 
-    // 12. 爆炸粒子
     for (const pt of game.particles) {
       ctx.fillStyle = pt.color;
       ctx.fillRect(
@@ -70,10 +59,8 @@ export class Renderer {
       );
     }
 
-    // 13. 顶部经典 NES HUD
     this.drawHUD(ctx, game.player, game.highScore, game.stageConfig);
 
-    // 14. 暂停 / Game Over / Stage Clear 覆盖层
     if (game.state === 'PAUSED') {
       this.drawPauseOverlay(ctx, game.player.score);
     } else if (game.state === 'GAME_OVER') {
@@ -111,12 +98,33 @@ export class Renderer {
     }
   }
 
-  drawParallaxBackground(ctx, cameraX, isSnow) {
-    if (isSnow) {
+  drawParallaxBackground(ctx, cameraX, theme) {
+    const resolvedTheme = theme === true ? 'snow' : (theme || 'jungle');
+
+    if (resolvedTheme === 'energy') {
+      ctx.fillStyle = '#18101c';
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+      const bgParallax = cameraX * 0.22;
+      for (let i = -1; i < 6; i++) {
+        const bx = i * 160 - (bgParallax % 160);
+        ctx.fillStyle = '#271a2e';
+        ctx.fillRect(bx + 24, 30, 44, 280);
+        ctx.fillRect(bx, 95, 160, 14);
+        ctx.fillRect(bx, 185, 160, 12);
+
+        ctx.fillStyle = '#7c2d12';
+        ctx.fillRect(bx + 34, 118, 24, 52);
+        ctx.fillStyle = '#ea580c';
+        ctx.fillRect(bx + 38, 124, 16, 40);
+      }
+      return;
+    }
+
+    if (resolvedTheme === 'snow') {
       ctx.fillStyle = '#1e3a5f';
       ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
-      // 飘浮雪云
       ctx.fillStyle = '#e2e8f0';
       const cloudParallax = cameraX * 0.14;
       for (let i = 0; i < 8; i++) {
@@ -126,7 +134,6 @@ export class Renderer {
         ctx.fillRect(cx + 12, cy - 5, 34, 5);
       }
 
-      // 远处雪峰
       const mountainParallax = cameraX * 0.28;
       for (let i = -1; i < 6; i++) {
         const mx = i * 170 - (mountainParallax % 170);
@@ -138,7 +145,6 @@ export class Renderer {
         ctx.closePath();
         ctx.fill();
 
-        // 山顶积雪帽
         ctx.fillStyle = '#f8fafc';
         ctx.beginPath();
         ctx.moveTo(mx + 60, 175);
@@ -175,13 +181,14 @@ export class Renderer {
     }
   }
 
-  drawJungleTrees(ctx, trees, cameraX, isSnow) {
+  drawJungleTrees(ctx, trees, cameraX, theme) {
+    const resolvedTheme = theme === true ? 'snow' : (theme || 'jungle');
+
     for (const t of trees) {
       const sx = Math.round(t.x - cameraX);
       if (sx < -60 || sx > CANVAS_W + 60) continue;
 
-      if (isSnow) {
-        // 雪地枯木/覆雪松树
+      if (resolvedTheme === 'snow') {
         ctx.fillStyle = '#334155';
         ctx.fillRect(sx, 285 - t.h, t.trunkW, t.h);
         ctx.fillStyle = '#64748b';
@@ -191,6 +198,17 @@ export class Renderer {
         ctx.fillRect(sx - 20, 285 - t.h - 14, t.trunkW + 40, 16);
         ctx.fillStyle = '#f8fafc';
         ctx.fillRect(sx - 14, 285 - t.h - 22, t.trunkW + 28, 10);
+        continue;
+      }
+
+      if (resolvedTheme === 'energy') {
+        ctx.fillStyle = '#31223a';
+        ctx.fillRect(sx, 285 - t.h, t.trunkW, t.h);
+        ctx.fillStyle = '#4c3558';
+        ctx.fillRect(sx + 3, 285 - t.h, 4, t.h);
+        ctx.fillStyle = '#9a3412';
+        ctx.fillRect(sx - 3, 120, t.trunkW + 6, 8);
+        ctx.fillRect(sx - 3, 200, t.trunkW + 6, 8);
         continue;
       }
 
@@ -206,12 +224,45 @@ export class Renderer {
     }
   }
 
-  drawPlatforms(ctx, platforms, cameraX, isSnow) {
+  drawPlatforms(ctx, platforms, cameraX, theme) {
+    const resolvedTheme = theme === true ? 'snow' : (theme || 'jungle');
+
     for (const p of platforms) {
       const sx = Math.round(p.x - cameraX);
       if (sx + p.w < -10 || sx > CANVAS_W + 10) continue;
 
-      if (isSnow) {
+      if (resolvedTheme === 'energy') {
+        if (p.type === 'ground') {
+          ctx.fillStyle = '#292524';
+          ctx.fillRect(sx, p.y, p.w, p.h);
+
+          ctx.fillStyle = '#44403c';
+          for (let rx = sx + 8; rx < sx + p.w - 14; rx += 28) {
+            for (let ry = p.y + 16; ry < p.y + p.h - 10; ry += 24) {
+              ctx.fillRect(rx, ry, 16, 12);
+            }
+          }
+
+          ctx.fillStyle = '#78716c';
+          ctx.fillRect(sx, p.y, p.w, 8);
+          ctx.fillStyle = '#f97316';
+          for (let lx = sx + 6; lx < sx + p.w - 10; lx += 24) {
+            ctx.fillRect(lx, p.y + 2, 12, 3);
+          }
+        } else {
+          ctx.fillStyle = '#57534e';
+          ctx.fillRect(sx, p.y, p.w, p.h);
+          ctx.fillStyle = '#fb923c';
+          ctx.fillRect(sx, p.y, p.w, 4);
+          ctx.fillStyle = '#1c1917';
+          for (let gx = sx + 6; gx < sx + p.w - 8; gx += 16) {
+            ctx.fillRect(gx, p.y + 6, 8, 5);
+          }
+        }
+        continue;
+      }
+
+      if (resolvedTheme === 'snow') {
         if (p.type === 'ground') {
           ctx.fillStyle = '#334155';
           ctx.fillRect(sx, p.y, p.w, p.h);
@@ -223,7 +274,6 @@ export class Renderer {
             }
           }
 
-          // 顶部厚积雪与雪檐
           ctx.fillStyle = '#e2e8f0';
           ctx.fillRect(sx, p.y, p.w, 9);
           ctx.fillStyle = '#ffffff';
@@ -321,6 +371,34 @@ export class Renderer {
       const fy = ((i * 41 + t + (i % 5) * 12) % CANVAS_H);
       const sz = (i % 3 === 0) ? 3 : 2;
       ctx.fillRect(Math.round(fx), Math.round(fy), sz, sz);
+    }
+  }
+
+  drawFlameJets(ctx, flameJets, cameraX) {
+    const flicker = Math.floor(Date.now() / 55) % 2 === 0;
+    for (const fj of flameJets) {
+      const sx = Math.round(fj.x - cameraX);
+      const sy = Math.round(fj.y);
+      if (sx < -30 || sx > CANVAS_W + 30) continue;
+
+      ctx.fillStyle = '#52525b';
+      ctx.fillRect(sx - 12, sy - 8, 24, 8);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(sx - 8, sy - 11, 16, 4);
+
+      if (fj.state === 'warn') {
+        ctx.fillStyle = flicker ? '#fef08a' : '#f97316';
+        ctx.fillRect(sx - 5, sy - 17, 10, 6);
+      } else if (fj.state === 'fire') {
+        const wOuter = flicker ? 18 : 14;
+        const wInner = flicker ? 10 : 8;
+        ctx.fillStyle = '#ea580c';
+        ctx.fillRect(sx - wOuter / 2, sy - fj.height, wOuter, fj.height - 8);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(sx - wInner / 2, sy - fj.height + 6, wInner, fj.height - 14);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(sx - 2, sy - fj.height + 14, 4, fj.height - 22);
+      }
     }
   }
 
@@ -484,7 +562,7 @@ export class Renderer {
       ctx.fillRect(sx - 10, sy - 6, 20, 12);
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 10px monospace';
+      ctx.font = 'bold 12px monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(drop.weapon, sx, sy + 1);
@@ -658,7 +736,26 @@ export class Renderer {
       const sx = Math.round(b.x - cameraX);
       const sy = Math.round(b.y);
 
-      if (b.type === 'L') {
+      if (b.type === 'F') {
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(b.angle || 0);
+
+        // 外圈旋转火焰叶片
+        ctx.fillStyle = '#ea580c';
+        ctx.fillRect(-8, -3, 16, 6);
+        ctx.fillRect(-3, -8, 6, 16);
+
+        // 斜向旋转火舌
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-6, -2, 12, 4);
+        ctx.fillRect(-2, -6, 4, 12);
+
+        // 中心亮白核心
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-2.5, -2.5, 5, 5);
+        ctx.restore();
+      } else if (b.type === 'L') {
         ctx.save();
         ctx.translate(sx, sy);
         ctx.rotate(b.angle || 0);
@@ -675,6 +772,37 @@ export class Renderer {
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
         ctx.arc(sx, sy, b.radius * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (b.type === 'H') {
+        // 追踪导弹：白色弹体 + 红色弹头与尾翼
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(b.angle || 0);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(-7, -2.5, 11, 5);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(4, -2, 4, 4);
+        ctx.fillRect(-9, -4, 3, 8);
+        ctx.restore();
+      } else if (b.type === 'C') {
+        // 爆裂榴弹：橄榄绿重型弹壳 + 亮黄弹头
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(b.angle || 0);
+        ctx.fillStyle = '#15803d';
+        ctx.fillRect(-8, -3.5, 12, 7);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(4, -2.5, 4, 5);
+        ctx.restore();
+      } else if (b.type === 'W') {
+        // 双螺旋波纹弹：青紫能量球
+        ctx.fillStyle = '#a855f7';
+        ctx.beginPath();
+        ctx.arc(sx, sy, b.radius + 1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(sx, sy, b.radius * 0.65, 0, Math.PI * 2);
         ctx.fill();
       } else {
         ctx.fillStyle = '#fef08a';
@@ -721,7 +849,16 @@ export class Renderer {
     ctx.fillStyle = '#facc15';
     ctx.fillText(`HI ${String(highScore).padStart(7, '0')}`, 272, 18);
 
-    const weaponNames = { N: 'NORMAL', S: 'SPREAD [S]', M: 'MACHINE [M]', L: 'LASER [L]' };
+    const weaponNames = {
+      N: 'NORMAL',
+      S: 'SPREAD [S]',
+      M: 'MACHINE [M]',
+      L: 'LASER [L]',
+      F: 'FIRE [F]',
+      H: 'HOMING [H]',
+      C: 'CRUSH [C]',
+      W: 'WAVE [W]'
+    };
     ctx.textAlign = 'right';
     ctx.fillStyle = player.weapon === 'N' ? '#e5e7eb' : '#f87171';
     ctx.fillText(`${weaponNames[player.weapon]}${player.rapid ? '+R' : ''}`, CANVAS_W - 10, 18);
@@ -782,7 +919,7 @@ export class Renderer {
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
     ctx.textAlign = 'center';
-    ctx.font = 'bold 28px "Press Start 2P", monospace';
+    ctx.font = 'bold 16px "Press Start 2P", monospace';
     ctx.fillStyle = '#000000';
     ctx.fillText(title, CANVAS_W / 2 + 3, CANVAS_H / 2 - 15);
     ctx.fillStyle = color;
