@@ -1,229 +1,250 @@
 :root {
-    --neon-cyan: #00f3ff;
-    --neon-purple: #b829ff;
-    --neon-blue: #3b82f6;
-    --space-bg: #040711;
+  --neon-cyan: #00f3ff;
+  --neon-purple: #b829ff;
+  --neon-blue: #3b82f6;
+  --space-bg: #040711;
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--space-bg);
+  color: #e2e8f0;
+  font-family: 'Noto Sans SC', sans-serif;
+  overflow-x: hidden;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.font-orbitron {
+  font-family: 'Orbitron', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 顶部状态栏卡片防伸缩固定样式 */
+.hud-stat-box {
+  flex: 0 0 auto;
+  min-width: 64px;
+  white-space: nowrap;
+}
+
+
+.hud-stat-value {
+  display: inline-block;
+  min-width: 4.5ch;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 背景深空星云渐变 */
+.nebula-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(circle at 18% 22%, rgba(88, 28, 135, 0.35) 0%, transparent 45%),
+    radial-gradient(circle at 82% 75%, rgba(6, 182, 212, 0.25) 0%, transparent 50%),
+    radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 0.9) 0%, #03050c 100%);
+}
+
+/* 星空背景画布 */
+#starfieldCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* 太空舱毛玻璃面板 */
+.glass-panel {
+  background: rgba(13, 21, 42, 0.62);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.55),
+    inset 0 0 18px rgba(56, 189, 248, 0.08);
+}
+
+/* 霓虹按钮样式 */
+.cyber-btn {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.2), rgba(168, 85, 247, 0.2));
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #e0f2fe;
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.cyber-btn:hover {
+  border-color: var(--neon-cyan);
+  box-shadow: 0 0 14px rgba(0, 243, 255, 0.45);
+  transform: translateY(-1px);
+  color: #ffffff;
+}
+
+.cyber-btn:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+.cyber-btn.active-level {
+  background: linear-gradient(135deg, rgba(0, 243, 255, 0.35), rgba(184, 41, 255, 0.38));
+  border-color: var(--neon-cyan);
+  box-shadow: 0 0 16px rgba(0, 243, 255, 0.55), inset 0 0 8px rgba(255, 255, 255, 0.25);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* 棋盘网格与方块样式 */
+#boardContainer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: auto;
+  padding: 14px;
+  border-radius: 18px;
+  background: rgba(7, 12, 26, 0.58);
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  box-shadow: 0 0 35px rgba(14, 165, 233, 0.15);
+}
+
+#boardGrid {
+  display: grid;
+  position: relative;
+  z-index: 2;
+  padding: 0px;
+}
+
+/* 单个方块 */
+.tile-cell {
+  position: relative;
+  border-radius: 10px;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.25s ease;
+  max-width: 88px;
+}
+
+.tile-card {
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  background: linear-gradient(145deg, rgba(30, 41, 75, 0.88), rgba(15, 23, 48, 0.95));
+  border: 1px solid rgba(96, 165, 250, 0.38);
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.45),
+    inset 0 1px 1px rgba(255, 255, 255, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 12%;
+  position: relative;
+  overflow: hidden;
+}
+
+.tile-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.14), transparent 60%);
+  pointer-events: none;
+}
+
+.tile-card:hover {
+  border-color: rgba(0, 243, 255, 0.85);
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 0 14px rgba(0, 243, 255, 0.35);
+}
+
+.tile-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.5));
+}
+
+/* 选中高亮状态 */
+.tile-card.selected {
+  border: 2px solid var(--neon-cyan);
+  background: linear-gradient(145deg, rgba(6, 182, 212, 0.35), rgba(124, 58, 237, 0.4));
+  box-shadow:
+    0 0 18px rgba(0, 243, 255, 0.8),
+    inset 0 0 12px rgba(0, 243, 255, 0.5);
+  transform: scale(1.06);
+  z-index: 5;
+}
+
+/* 提示高亮状态 */
+.tile-card.hint-highlight {
+  border: 2px solid #facc15;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.9);
+  animation: pulseHint 0.7s infinite alternate;
+}
+
+@keyframes pulseHint {
+  from {
+    transform: scale(1);
   }
-  
-  * {
-    box-sizing: border-box;
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-tap-highlight-color: transparent;
+
+  to {
+    transform: scale(1.08);
   }
-  
-  body {
-    margin: 0;
-    padding: 0;
-    background-color: var(--space-bg);
-    color: #e2e8f0;
-    font-family: 'Noto Sans SC', sans-serif;
-    overflow-x: hidden;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
+}
+
+/* 消除动画 */
+.tile-card.eliminating {
+  animation: vanishBurst 0.32s forwards cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes vanishBurst {
+  0% {
+    transform: scale(1.08);
+    filter: brightness(2.2);
+    opacity: 1;
   }
-  
-  .font-orbitron {
-    font-family: 'Orbitron', sans-serif;
-    font-variant-numeric: tabular-nums;
+
+  50% {
+    transform: scale(1.22);
+    filter: brightness(3);
+    opacity: 0.85;
   }
-  
-  /* 顶部状态栏卡片防伸缩固定样式 */
-  .hud-stat-box {
-    flex: 0 0 auto;
-    min-width: 64px;
-    white-space: nowrap;
+
+  100% {
+    transform: scale(0.1);
+    filter: brightness(1);
+    opacity: 0;
   }
-  
-  @media (min-width: 640px) {
-    .hud-stat-box {
-      min-width: 82px;
-    }
-  }
-  
-  .hud-stat-value {
-    display: inline-block;
-    min-width: 4.5ch;
-    text-align: center;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-  }
-  
-  /* 背景深空星云渐变 */
-  .nebula-bg {
-    position: fixed;
-    inset: 0;
-    z-index: -2;
-    background:
-      radial-gradient(circle at 18% 22%, rgba(88, 28, 135, 0.35) 0%, transparent 45%),
-      radial-gradient(circle at 82% 75%, rgba(6, 182, 212, 0.25) 0%, transparent 50%),
-      radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 0.9) 0%, #03050c 100%);
-  }
-  
-  /* 星空背景画布 */
-  #starfieldCanvas {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    z-index: -1;
-    pointer-events: none;
-  }
-  
-  /* 太空舱毛玻璃面板 */
-  .glass-panel {
-    background: rgba(13, 21, 42, 0.62);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(56, 189, 248, 0.28);
-    box-shadow:
-      0 8px 32px rgba(0, 0, 0, 0.55),
-      inset 0 0 18px rgba(56, 189, 248, 0.08);
-  }
-  
-  /* 霓虹按钮样式 */
-  .cyber-btn {
-    background: linear-gradient(135deg, rgba(14, 165, 233, 0.2), rgba(168, 85, 247, 0.2));
-    border: 1px solid rgba(56, 189, 248, 0.45);
-    color: #e0f2fe;
-    transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-    position: relative;
-    overflow: hidden;
-  }
-  
-  .cyber-btn:hover {
-    border-color: var(--neon-cyan);
-    box-shadow: 0 0 14px rgba(0, 243, 255, 0.45);
-    transform: translateY(-1px);
-    color: #ffffff;
-  }
-  
-  .cyber-btn:active {
-    transform: translateY(1px) scale(0.98);
-  }
-  
-  .cyber-btn.active-level {
-    background: linear-gradient(135deg, rgba(0, 243, 255, 0.35), rgba(184, 41, 255, 0.38));
-    border-color: var(--neon-cyan);
-    box-shadow: 0 0 16px rgba(0, 243, 255, 0.55), inset 0 0 8px rgba(255, 255, 255, 0.25);
-    color: #fff;
-    font-weight: 700;
-  }
-  
-  /* 棋盘网格与方块样式 */
-  #boardContainer {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: auto;
-    padding: 14px;
-    border-radius: 18px;
-    background: rgba(7, 12, 26, 0.58);
-    border: 1px solid rgba(139, 92, 246, 0.3);
-    box-shadow: 0 0 35px rgba(14, 165, 233, 0.15);
-  }
-  
-  #boardGrid {
-    display: grid;
-    position: relative;
-    z-index: 2;
-  }
-  
-  /* 单个方块 */
-  .tile-cell {
-    position: relative;
-    border-radius: 10px;
-    transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.25s ease;
-  }
-  
-  .tile-card {
-    width: 100%;
-    height: 100%;
-    border-radius: 10px;
-    background: linear-gradient(145deg, rgba(30, 41, 75, 0.88), rgba(15, 23, 48, 0.95));
-    border: 1px solid rgba(96, 165, 250, 0.38);
-    box-shadow:
-      0 4px 10px rgba(0, 0, 0, 0.45),
-      inset 0 1px 1px rgba(255, 255, 255, 0.18);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    padding: 12%;
-    position: relative;
-    overflow: hidden;
-  }
-  
-  .tile-card::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.14), transparent 60%);
-    pointer-events: none;
-  }
-  
-  .tile-card:hover {
-    border-color: rgba(0, 243, 255, 0.85);
-    transform: translateY(-2px) scale(1.03);
-    box-shadow: 0 0 14px rgba(0, 243, 255, 0.35);
-  }
-  
-  .tile-card img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    border-radius: 6px;
-    pointer-events: none;
-    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.5));
-  }
-  
-  /* 选中高亮状态 */
-  .tile-card.selected {
-    border: 2px solid var(--neon-cyan);
-    background: linear-gradient(145deg, rgba(6, 182, 212, 0.35), rgba(124, 58, 237, 0.4));
-    box-shadow:
-      0 0 18px rgba(0, 243, 255, 0.8),
-      inset 0 0 12px rgba(0, 243, 255, 0.5);
-    transform: scale(1.06);
-    z-index: 5;
-  }
-  
-  /* 提示高亮状态 */
-  .tile-card.hint-highlight {
-    border: 2px solid #facc15;
-    box-shadow: 0 0 18px rgba(250, 204, 21, 0.9);
-    animation: pulseHint 0.7s infinite alternate;
-  }
-  
-  @keyframes pulseHint {
-    from { transform: scale(1); }
-    to { transform: scale(1.08); }
-  }
-  
-  /* 消除动画 */
-  .tile-card.eliminating {
-    animation: vanishBurst 0.32s forwards cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-  
-  @keyframes vanishBurst {
-    0% { transform: scale(1.08); filter: brightness(2.2); opacity: 1; }
-    50% { transform: scale(1.22); filter: brightness(3); opacity: 0.85; }
-    100% { transform: scale(0.1); filter: brightness(1); opacity: 0; }
-  }
-  
-  /* 闪电特效覆盖层 Canvas */
-  #fxCanvas {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    z-index: 20;
-  }
-  
-  /* 浮动通知 Toast */
-  #toastBanner {
-    transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-  }
+}
+
+/* 闪电特效覆盖层 Canvas */
+#fxCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 20;
+}
+
+/* 浮动通知 Toast */
+#toastBanner {
+  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+
+@media (max-width: 640px) {
+
+}

@@ -50,16 +50,34 @@ export const TILE_CONFIG = {
 
 /**
  * ============================================================================
- * 【2. 5档棋盘尺寸配置】
+ * 【2. 5档棋盘尺寸配置（网页端保持原样 / 手机端竖屏适配）】
  * ============================================================================
  */
-export const DIFFICULTY_LEVELS = [
-  { id: 0, name: '迷你', cols: 6,  rows: 4,  types: 6  }, // 24格
-  { id: 1, name: '简单', cols: 8,  rows: 6,  types: 10 }, // 48格
-  { id: 2, name: '标准', cols: 11, rows: 8,  types: 12 }, // 88格
-  { id: 3, name: '困难', cols: 14, rows: 9,  types: 14 }, // 126格
+export const DESKTOP_DIFFICULTY_LEVELS = [
+  { id: 0, name: '迷你', cols: 6, rows: 4, types: 6 }, // 24格
+  { id: 1, name: '简单', cols: 8, rows: 6, types: 10 }, // 48格
+  { id: 2, name: '标准', cols: 11, rows: 8, types: 12 }, // 88格
+  { id: 3, name: '困难', cols: 14, rows: 9, types: 14 }, // 126格
   { id: 4, name: '炼狱', cols: 16, rows: 10, types: 16 }  // 160格
 ];
+
+export const MOBILE_DIFFICULTY_LEVELS = [
+  { id: 0, name: '迷你', cols: 6, rows: 4, types: 6 }, // 24格
+  { id: 1, name: '简单', cols: 6, rows: 8, types: 10 }, // 48格
+  { id: 2, name: '标准', cols: 8, rows: 11, types: 12 }, // 88格
+  { id: 3, name: '困难', cols: 9, rows: 14, types: 14 }, // 126格
+  { id: 4, name: '炼狱', cols: 10, rows: 16, types: 16 }  // 160格
+];
+
+export function isMobileViewport() {
+  return window.innerWidth < 640 || (window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 768);
+}
+
+export function getActiveDifficultyLevels() {
+  return isMobileViewport() ? MOBILE_DIFFICULTY_LEVELS : DESKTOP_DIFFICULTY_LEVELS;
+}
+
+export const DIFFICULTY_LEVELS = DESKTOP_DIFFICULTY_LEVELS;
 
 /**
  * ============================================================================
@@ -69,8 +87,10 @@ export const DIFFICULTY_LEVELS = [
 export class StarryLianliankanGame {
   constructor() {
     this.levelIndex = 2; // 默认第3档：标准
-    this.rows = 8;
-    this.cols = 11;
+    this.isMobileLayout = isMobileViewport();
+    const initialLevels = getActiveDifficultyLevels();
+    this.rows = initialLevels[this.levelIndex].rows;
+    this.cols = initialLevels[this.levelIndex].cols;
     this.grid = [];
     this.selected = null;
     this.score = 0;
@@ -122,7 +142,8 @@ export class StarryLianliankanGame {
     document.getElementById('btnNextLevel').addEventListener('click', () => {
       document.getElementById('victoryModal').classList.add('hidden');
       document.getElementById('victoryModal').classList.remove('flex');
-      const nextIdx = (this.levelIndex + 1) % DIFFICULTY_LEVELS.length;
+      const levels = getActiveDifficultyLevels();
+      const nextIdx = (this.levelIndex + 1) % levels.length;
       this.startNewGame(nextIdx);
     });
 
@@ -171,8 +192,16 @@ export class StarryLianliankanGame {
       this.showToast('已恢复默认星空矢量图标库');
     });
 
-    // 窗口尺寸变化时动态自适应棋盘缩放
-    window.addEventListener('resize', () => this.adjustBoardSize());
+    // 窗口尺寸变化时：跨端切换重开当前档位，同端缩放自适应棋盘
+    window.addEventListener('resize', () => {
+      const nextIsMobile = isMobileViewport();
+      if (nextIsMobile !== this.isMobileLayout) {
+        this.isMobileLayout = nextIsMobile;
+        this.startNewGame(this.levelIndex);
+      } else {
+        this.adjustBoardSize();
+      }
+    });
   }
 
   renderAssetPreview() {
@@ -207,8 +236,10 @@ export class StarryLianliankanGame {
   }
 
   startNewGame(levelIdx) {
+    this.isMobileLayout = isMobileViewport();
+    const levels = getActiveDifficultyLevels();
     this.levelIndex = levelIdx;
-    const cfg = DIFFICULTY_LEVELS[levelIdx];
+    const cfg = levels[levelIdx];
     this.rows = cfg.rows;
     this.cols = cfg.cols;
 
@@ -316,33 +347,6 @@ export class StarryLianliankanGame {
         this.boardGrid.appendChild(cell);
       }
     }
-
-    this.adjustBoardSize();
-  }
-
-  adjustBoardSize() {
-    const headerHeight = document.querySelector('header').offsetHeight;
-    const availW = Math.min(window.innerWidth - 28, 1120);
-    const availH = Math.max(260, window.innerHeight - headerHeight - 44);
-
-    const gap = this.cols >= 12 ? 4 : 6;
-    const padding = 28;
-
-    const maxTileW = Math.floor((availW - padding - gap * (this.cols - 1)) / this.cols);
-    const maxTileH = Math.floor((availH - padding - gap * (this.rows - 1)) / this.rows);
-    const tileSize = Math.max(24, Math.min(68, maxTileW, maxTileH));
-
-    this.tileSize = tileSize;
-    this.tileGap = gap;
-
-    this.boardGrid.style.gap = `${gap}px`;
-    this.boardGrid.style.width = `${this.cols * tileSize + (this.cols - 1) * gap}px`;
-    this.boardGrid.style.height = `${this.rows * tileSize + (this.rows - 1) * gap}px`;
-
-    requestAnimationFrame(() => {
-      this.fxCanvas.width = this.boardContainer.clientWidth;
-      this.fxCanvas.height = this.boardContainer.clientHeight;
-    });
   }
 
   getCardElement(r, c) {
@@ -392,16 +396,28 @@ export class StarryLianliankanGame {
 
   gridToCanvasPixel(r, c) {
     const containerRect = this.boardContainer.getBoundingClientRect();
-    const gridRect = this.boardGrid.getBoundingClientRect();
-    const offsetX = gridRect.left - containerRect.left;
-    const offsetY = gridRect.top - containerRect.top;
-
-    const stepX = this.tileSize + this.tileGap;
-    const stepY = this.tileSize + this.tileGap;
-
-    const x = offsetX + (c - 1) * stepX + this.tileSize / 2;
-    const y = offsetY + (r - 1) * stepY + this.tileSize / 2;
-    return { x, y };
+    const clampR = Math.min(Math.max(r, 1), this.rows);
+    const clampC = Math.min(Math.max(c, 1), this.cols);
+    const cellEl = this.boardGrid.querySelector(`.tile-cell[data-r="${clampR}"][data-c="${clampC}"]`);
+  
+    if (!cellEl) {
+      return { x: containerRect.width / 2, y: containerRect.height / 2 };
+    }
+  
+    const rect = cellEl.getBoundingClientRect();
+    const centerX = rect.left - containerRect.left + rect.width / 2;
+    const centerY = rect.top - containerRect.top + rect.height / 2;
+  
+    // 处理棋盘外围一圈空气墙（0 或 rows+1 / cols+1）
+    const stepX = rect.width + 4;
+    const stepY = rect.height + 4;
+    const extraX = (c - clampC) * stepX;
+    const extraY = (r - clampR) * stepY;
+  
+    return {
+      x: centerX + extraX,
+      y: centerY + extraY
+    };
   }
 
   executeMatch(p1, p2, path) {
