@@ -1,5 +1,9 @@
 [
   {
+    "name": "cabal",
+    "url": "./cabal/"
+  },
+  {
     "name": "castlevania",
     "url": "./castlevania/"
   },
