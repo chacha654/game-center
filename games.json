@@ -68,12 +68,8 @@
     "url": "./space-invader/"
   },
   {
-    "name": "starrylink-phone",
-    "url": "./starrylink-phone/"
-  },
-  {
-    "name": "starrylink-web",
-    "url": "./starrylink-web/"
+    "name": "starrylink",
+    "url": "./starrylink/"
   },
   {
     "name": "tower",
