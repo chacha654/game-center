@@ -129,29 +129,42 @@
     }
   }
   
-  @media (min-width: 960px) {
-    .desktop-grid-12 {
-      display: grid;
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      gap: 0.75rem;
-      align-items: start;
+/* 宽屏 (>= 960px)：强制左右两栏分列，建筑详情固定在右侧 */
+@media (min-width: 960px) {
+    main.desktop-grid-12 {
+      display: grid !important;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr) !important;
+      gap: 0.75rem !important;
+      align-items: start !important;
     }
-    .desktop-col-7 {
-      grid-column: span 7 / span 7;
-    }
-    .desktop-col-5 {
-      grid-column: span 5 / span 5;
-    }
-  }
   
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-  ::-webkit-scrollbar-track {
-    background: #e6d7b9;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: #8c643b;
-    border-radius: 3px;
+    .desktop-col-7 {
+      grid-column: 1 / 2 !important;
+      min-width: 0;
+    }
+  
+    .desktop-col-5 {
+      grid-column: 2 / 3 !important;
+      min-width: 0;
+      position: sticky;
+      top: 0.75rem;
+    }
+  
+    #inspector-panel {
+      position: static !important;
+      transform: none !important;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+      max-height: calc(100vh - 1.5rem);
+      display: flex;
+      flex-direction: column;
+    }
+  
+    #inspector-body {
+      overflow-y: auto;
+    }
+  
+    #mobile-sheet-backdrop {
+      display: none !important;
+    }
   }
