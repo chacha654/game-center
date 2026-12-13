@@ -1,18 +1,24 @@
-// entities.js - 玩家、敌人与基地墙 Boss 实体定义
+// game.js - 核心状态机、多关加载（丛林 / 雪地水平推进）、按 ] 跳关及固定步进主循环
 
 import {
-  CANVAS_H,
   CANVAS_W,
+  CANVAS_H,
   LEVEL_LENGTH,
   WATER_Y,
   GRAVITY,
   MAX_FALL_SPEED,
+  BOSS_X,
+  BOSS_Y,
   PLAYER_BULLET_LIMITS,
-  rectCircleHit
+  STAGES,
+  rectCircleHit,
+  rectsOverlap
 } from './config.js';
 import { audio } from './audio.js';
+import { InputManager } from './input.js';
+import { Renderer } from './render.js';
 
-export class Player {
+class Player {
   constructor() {
     this.reset(80, 120);
     this.lives = 5;
@@ -66,17 +72,10 @@ export class Player {
       this.x -= this.facing * 1.2;
       if (this.deathTimer <= 0) {
         if (this.lives > 0) {
-          const preferredX = Math.max(game.cameraX + 60, 80);
-          const safe = game.findSafeSpawn(preferredX);
-          if (safe.x > game.cameraX + CANVAS_W * 0.45) {
-            const maxCam = game.boss
-              ? game.boss.x - CANVAS_W + 145
-              : (game.stageConfig.levelLength || LEVEL_LENGTH) - CANVAS_W;
-            game.cameraX = Math.min(Math.max(0, safe.x - 70), maxCam);
-          }
+          const spawnX = Math.max(game.cameraX + 60, 80);
           this.weapon = 'N';
           this.rapid = false;
-          this.reset(safe.x, safe.y);
+          this.reset(spawnX, 60);
         } else {
           game.state = 'GAME_OVER';
           audio.stopBgm();
@@ -234,9 +233,9 @@ export class Player {
       this.y = WATER_Y;
       this.vy = 0;
       this.inWater = true;
-    } else if (!game.stageConfig.hasWater && !this.onGround && !this.dead && this.y >= CANVAS_H + 18) {
-      // 深渊掉落不受复活无敌保护，掉出底缘立即扣血
-      this.kill(game, true);
+    } else if (!game.stageConfig.hasWater && !this.onGround && !this.dead && this.y > CANVAS_H + 18) {
+      // 雪地关无水面，掉入深渊沟壑直接判定阵亡
+      this.kill(game);
       return;
     } else if (this.onGround) {
       this.inWater = false;
@@ -251,15 +250,7 @@ export class Player {
       this.spinAngle += 0.34 * this.facing;
     }
 
-    const canAutoFire =
-      this.weapon === 'M' ||
-      this.weapon === 'S' ||
-      this.weapon === 'L' ||
-      this.weapon === 'F' ||
-      this.weapon === 'H' ||
-      this.weapon === 'C' ||
-      this.weapon === 'W' ||
-      this.rapid;
+    const canAutoFire = this.weapon === 'M' || this.weapon === 'S' || this.weapon === 'L' || this.rapid;
     const wantsToShoot = canAutoFire ? shootHeld : (shootPressed || (shootHeld && this.fireCooldown === 0));
     if (wantsToShoot && this.fireCooldown <= 0) {
       this.fireWeapon(game);
@@ -290,10 +281,7 @@ export class Player {
     let spawned = 0;
 
     if (this.weapon === 'S') {
-      const spreadCount = 5;
-      if (remaining < spreadCount) return;
-
-      const angles = [0, -0.17, 0.17, -0.34, 0.34];
+      const angles = [0, -0.17, 0.17, -0.34, 0.34].slice(0, remaining);
       angles.forEach(offset => {
         const a = baseAngle + offset;
         game.playerBullets.push({
@@ -302,8 +290,8 @@ export class Player {
           vx: Math.cos(a) * 6.5 * speedMult,
           vy: Math.sin(a) * 6.5 * speedMult,
           type: 'S',
-          damage: 1.0,
-          radius: 3.5,
+          damage: 1.5,
+          radius: 4.5,
           life: 70
         });
         spawned++;
@@ -316,8 +304,8 @@ export class Player {
         vx: Math.cos(baseAngle) * 7.8 * speedMult,
         vy: Math.sin(baseAngle) * 7.8 * speedMult,
         type: 'M',
-        damage: 1.5,
-        radius: 4.5,
+        damage: 1.3,
+        radius: 3.5,
         life: 75
       });
       spawned = 1;
@@ -337,86 +325,6 @@ export class Player {
       });
       spawned = 1;
       this.fireCooldown = this.rapid ? 6 : 8;
-    } else if (this.weapon === 'F') {
-      game.playerBullets.push({
-        x: muzzleX,
-        y: muzzleY,
-        vx: Math.cos(baseAngle) * 6.0 * speedMult,
-        vy: Math.sin(baseAngle) * 6.0 * speedMult - 1.2,
-        angle: 0,
-        spin: 0.45 * (this.facing || 1),
-        gravity: 0.24,
-        bounceVy: -4.2,
-        type: 'F',
-        damage: 2.0,
-        radius: 6.5,
-        life: 85
-      });
-      spawned = 1;
-      this.fireCooldown = this.rapid ? 6 : 8;
-    } else if (this.weapon === 'H') {
-      // 追踪导弹：初始略微上扬后自动搜敌转向
-      const initAngle = baseAngle - 0.18 * (this.facing || 1);
-      const speed = 5.4 * speedMult;
-      game.playerBullets.push({
-        x: muzzleX,
-        y: muzzleY,
-        vx: Math.cos(initAngle) * speed,
-        vy: Math.sin(initAngle) * speed,
-        angle: initAngle,
-        speed,
-        turnRate: 0.11,
-        type: 'H',
-        damage: 2.0,
-        radius: 4.5,
-        life: 110
-      });
-      spawned = 1;
-      this.fireCooldown = this.rapid ? 9 : 13;
-    } else if (this.weapon === 'C') {
-      // 爆裂榴弹：命中目标或平台即引爆 36px 范围 AOE 溅射
-      game.playerBullets.push({
-        x: muzzleX,
-        y: muzzleY,
-        vx: Math.cos(baseAngle) * 7.2 * speedMult,
-        vy: Math.sin(baseAngle) * 7.2 * speedMult,
-        angle: baseAngle,
-        gravity: 0.06,
-        splashRadius: 38,
-        splashDamage: 3.5,
-        type: 'C',
-        damage: 3.5,
-        radius: 5,
-        life: 80
-      });
-      spawned = 1;
-      this.fireCooldown = this.rapid ? 12 : 16;
-    } else if (this.weapon === 'W') {
-      // 双螺旋波纹弹：必须凑齐 2 发配额才齐射一对反相正弦波
-      if (remaining < 2) return;
-      const speed = 6.6 * speedMult;
-      [1, -1].forEach(dir => {
-        game.playerBullets.push({
-          x: muzzleX,
-          y: muzzleY,
-          originX: muzzleX,
-          originY: muzzleY,
-          angle: baseAngle,
-          speed,
-          dist: 0,
-          waveDir: dir,
-          waveAmp: 14,
-          waveFreq: 0.09,
-          vx: Math.cos(baseAngle) * speed,
-          vy: Math.sin(baseAngle) * speed,
-          type: 'W',
-          damage: 1.4,
-          radius: 4,
-          life: 75
-        });
-        spawned++;
-      });
-      this.fireCooldown = this.rapid ? 8 : 11;
     } else {
       game.playerBullets.push({
         x: muzzleX,
@@ -437,8 +345,8 @@ export class Player {
     }
   }
 
-  kill(game, ignoreInvuln = false) {
-    if (this.dead || (!ignoreInvuln && this.invulnTimer > 0)) return;
+  kill(game) {
+    if (this.dead || this.invulnTimer > 0) return;
     this.dead = true;
     this.deathTimer = 70;
     this.vy = -5.5;
@@ -448,7 +356,7 @@ export class Player {
   }
 }
 
-export class Enemy {
+class Enemy {
   constructor(type, x, y, hp = 1, vx = 0) {
     this.type = type;
     this.x = x;
@@ -563,7 +471,7 @@ export class Enemy {
   }
 }
 
-export class BaseWallBoss {
+class BaseWallBoss {
   constructor(x, y) {
     this.x = x;
     this.y = y;
@@ -690,3 +598,359 @@ export class BaseWallBoss {
     return false;
   }
 }
+
+class ContraGame {
+  constructor(canvas) {
+    this.input = new InputManager();
+    this.renderer = new Renderer(canvas);
+    this.state = 'TITLE'; // 'TITLE' | 'PLAYING' | 'PAUSED' | 'GAME_OVER' | 'STAGE_CLEAR'
+    this.highScore = 20000;
+    this.stageIndex = 0;
+    this.stageConfig = STAGES[0];
+    this.player = new Player();
+    this.loadStage(0, false);
+  }
+
+  loadStage(index, preserveStats = false) {
+    this.stageIndex = ((index % STAGES.length) + STAGES.length) % STAGES.length;
+    this.stageConfig = STAGES[this.stageIndex];
+    this.level = this.stageConfig.createData();
+
+    if (!preserveStats) {
+      this.player.lives = 5;
+      this.player.score = 0;
+      this.player.weapon = 'N';
+      this.player.rapid = false;
+    }
+
+    this.cameraX = 0;
+    this.player.reset(this.stageConfig.spawn.x, this.stageConfig.spawn.y);
+    this.boss = new BaseWallBoss(
+      this.stageConfig.bossX ?? BOSS_X,
+      this.stageConfig.bossY ?? BOSS_Y
+    );
+
+    this.enemies = [];
+    this.playerBullets = [];
+    this.enemyBullets = [];
+    this.flyingCapsules = [];
+    this.powerupDrops = [];
+    this.particles = [];
+    this.runnerSpawnTimer = 60;
+
+    this.level.fixedEnemies.forEach(fe => {
+      this.enemies.push(new Enemy(fe.type, fe.x, fe.y, fe.hp));
+    });
+  }
+
+  skipToNextStage() {
+    audio.init();
+    const nextIndex = (this.stageIndex + 1) % STAGES.length;
+    this.loadStage(nextIndex, true);
+    this.state = 'PLAYING';
+    audio.startBgm();
+  }
+
+  resetToTitle() {
+    this.state = 'TITLE';
+    audio.stopBgm();
+    this.loadStage(0, false);
+  }
+
+  startGame() {
+    this.loadStage(this.stageIndex, false);
+    this.state = 'PLAYING';
+    audio.startBgm();
+  }
+
+  spawnExplosion(x, y, big = false) {
+    const count = big ? 22 : 12;
+    const colors = ['#ffffff', '#fef08a', '#f97316', '#ef4444'];
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = (0.5 + Math.random() * (big ? 3.5 : 2.2));
+      this.particles.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        size: (big ? 4 : 3) + Math.random() * 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        life: (big ? 28 : 18) + Math.floor(Math.random() * 10)
+      });
+    }
+  }
+
+  update() {
+    // 按 ] 键直接跳关（不加任何 DOM 按钮）
+    if (this.input.wasPressed('BracketRight')) {
+      this.skipToNextStage();
+      this.input.clearJustPressed();
+      return;
+    }
+
+    if (this.state === 'PAUSED') {
+      if (this.input.wasPressed('Enter')) {
+        this.state = 'PLAYING';
+      }
+      this.input.clearJustPressed();
+      return;
+    }
+
+    if (this.state !== 'PLAYING') {
+      if (
+        this.input.wasPressed('Enter') ||
+        this.input.wasPressed('KeyJ') ||
+        this.input.wasPressed('KeyZ')
+      ) {
+        if (this.state === 'STAGE_CLEAR') {
+          this.skipToNextStage();
+        } else {
+          this.startGame();
+        }
+      }
+      this.input.clearJustPressed();
+      return;
+    }
+
+    if (this.input.wasPressed('Enter')) {
+      this.state = 'PAUSED';
+      this.input.clearJustPressed();
+      return;
+    }
+
+    this.player.update(this);
+
+    const targetCam = this.player.x - CANVAS_W * 0.36;
+    const maxCam = this.boss.x - CANVAS_W + 145;
+    if (targetCam > this.cameraX) {
+      this.cameraX = Math.min(targetCam, maxCam);
+    }
+
+    for (const b of this.level.bridges) {
+      if (b.triggered && b.explodedCount < b.segments) {
+        b.timer++;
+        if (b.timer >= 14) {
+          b.timer = 0;
+          const expX = b.startX + b.explodedCount * b.segW + b.segW / 2;
+          this.spawnExplosion(expX, b.y + 6, true);
+          audio.explosion(false);
+          b.explodedCount++;
+        }
+      }
+    }
+
+    for (const ct of this.level.capsuleTriggers) {
+      if (!ct.spawned && this.player.x >= ct.triggerX) {
+        ct.spawned = true;
+        this.flyingCapsules.push({
+          x: this.cameraX - 15,
+          baseY: ct.y,
+          y: ct.y,
+          vx: 2.3,
+          phase: 0,
+          weapon: ct.weapon,
+          dead: false
+        });
+      }
+    }
+
+    for (const fc of this.flyingCapsules) {
+      if (fc.dead) continue;
+      fc.x += fc.vx;
+      fc.phase += 0.12;
+      fc.y = fc.baseY + Math.sin(fc.phase) * 18;
+      if (fc.x > this.cameraX + CANVAS_W + 40) {
+        fc.dead = true;
+      }
+    }
+
+    for (const drop of this.powerupDrops) {
+      if (drop.dead) continue;
+      if (!drop.onGround) {
+        drop.vx *= 0.98;
+        drop.x += drop.vx;
+        drop.vy = Math.min(drop.vy + GRAVITY * 0.65, 5);
+        const prevY = drop.y;
+        drop.y += drop.vy;
+
+        for (const p of this.level.platforms) {
+          if (drop.x >= p.x && drop.x <= p.x + p.w && prevY <= p.y && drop.y >= p.y) {
+            drop.y = p.y;
+            drop.vy = 0;
+            drop.vx = 0;
+            drop.onGround = true;
+            break;
+          }
+        }
+        if (!drop.onGround && this.stageConfig.hasWater && drop.y >= WATER_Y) {
+          drop.y = WATER_Y;
+          drop.vy = 0;
+          drop.vx = 0;
+          drop.onGround = true;
+        }
+      }
+
+      const pBox = this.player.getHitbox();
+      const dBox = { x: drop.x - 12, y: drop.y - 16, w: 24, h: 16 };
+      if (!this.player.dead && rectsOverlap(pBox, dBox)) {
+        drop.dead = true;
+        this.player.score += 1000;
+        if (drop.weapon === 'R') {
+          this.player.rapid = true;
+        } else {
+          this.player.weapon = drop.weapon;
+        }
+        audio.powerup();
+      }
+    }
+
+    if (this.cameraX < this.boss.x - 520) {
+      this.runnerSpawnTimer--;
+      if (this.runnerSpawnTimer <= 0) {
+        this.runnerSpawnTimer = 85 + Math.floor(Math.random() * 55);
+        const fromRight = Math.random() < 0.78;
+        const spawnX = fromRight ? this.cameraX + CANVAS_W + 16 : this.cameraX - 16;
+        const vx = fromRight ? -1.85 : 2.1;
+        this.enemies.push(new Enemy('runner', spawnX, 140, 1, vx));
+      }
+    }
+
+    const pBox = this.player.getHitbox();
+    for (const e of this.enemies) {
+      e.update(this);
+      if (!e.dead && !this.player.dead && rectsOverlap(pBox, e.getHitbox())) {
+        this.player.kill(this);
+      }
+    }
+
+    this.boss.update(this);
+
+    for (const b of this.playerBullets) {
+      b.x += b.vx;
+      b.y += b.vy;
+      b.life--;
+
+      for (const fc of this.flyingCapsules) {
+        if (!fc.dead && rectCircleHit({ x: fc.x - 14, y: fc.y - 10, w: 28, h: 20 }, b)) {
+          fc.dead = true;
+          if (!b.pierce) b.life = 0;
+          this.spawnExplosion(fc.x, fc.y, false);
+          audio.explosion(false);
+          this.powerupDrops.push({
+            x: fc.x, y: fc.y,
+            vx: 1.4, vy: -3.8,
+            weapon: fc.weapon,
+            onGround: false,
+            dead: false
+          });
+        }
+      }
+
+      for (const ws of this.level.wallSensors) {
+        if (!ws.dead && rectCircleHit({ x: ws.x - 12, y: ws.y - 12, w: 24, h: 24 }, b)) {
+          ws.hp -= b.damage;
+          if (!b.pierce) b.life = 0;
+          if (ws.hp <= 0) {
+            ws.dead = true;
+            this.spawnExplosion(ws.x, ws.y, false);
+            audio.explosion(false);
+            this.powerupDrops.push({
+              x: ws.x, y: ws.y,
+              vx: -1.2, vy: -3.5,
+              weapon: ws.weapon,
+              onGround: false,
+              dead: false
+            });
+          }
+        }
+      }
+
+      for (const e of this.enemies) {
+        if (!e.dead && b.life > 0 && rectCircleHit(e.getHitbox(), b)) {
+          e.damage(b.damage, this);
+          if (!b.pierce) b.life = 0;
+        }
+      }
+
+      if (b.life > 0 && this.boss.checkBulletHit(b, this)) {
+        if (!b.pierce) b.life = 0;
+      }
+    }
+    this.playerBullets = this.playerBullets.filter(
+      b =>
+        b.life > 0 &&
+        b.x > this.cameraX - 30 &&
+        b.x < this.cameraX + CANVAS_W + 30 &&
+        b.y > -10
+    );
+
+    for (const eb of this.enemyBullets) {
+      eb.x += eb.vx;
+      eb.y += eb.vy;
+      if (!this.player.dead && rectCircleHit(pBox, eb)) {
+        eb.dead = true;
+        this.player.kill(this);
+      }
+    }
+    this.enemyBullets = this.enemyBullets.filter(
+      eb => !eb.dead && eb.x > this.cameraX - 30 && eb.x < this.cameraX + CANVAS_W + 30 && eb.y > -20 && eb.y < CANVAS_H + 20
+    );
+
+    for (const pt of this.particles) {
+      pt.x += pt.vx;
+      pt.y += pt.vy;
+      pt.life--;
+    }
+    this.particles = this.particles.filter(pt => pt.life > 0);
+    this.enemies = this.enemies.filter(e => !e.dead);
+
+    if (this.player.score > this.highScore) {
+      this.highScore = this.player.score;
+    }
+
+    this.input.clearJustPressed();
+  }
+
+  draw() {
+    this.renderer.render(this);
+  }
+}
+
+const canvas = document.getElementById('gameCanvas');
+const game = new ContraGame(canvas);
+
+document.getElementById('muteBtn').addEventListener('click', (e) => {
+  audio.init();
+  const muted = audio.toggleMute();
+  e.currentTarget.textContent = muted ? '🔇 音效: 关' : '🔊 音效: 开';
+  e.currentTarget.blur();
+});
+
+document.getElementById('resetBtn').addEventListener('click', (e) => {
+  audio.init();
+  game.resetToTitle();
+  e.currentTarget.blur();
+});
+
+let lastTime = 0;
+const STEP = 1000 / 60;
+let accumulator = 0;
+
+function gameLoop(timestamp) {
+  if (!lastTime) lastTime = timestamp;
+  const delta = Math.min(timestamp - lastTime, 100);
+  lastTime = timestamp;
+  accumulator += delta;
+
+  while (accumulator >= STEP) {
+    game.update();
+    accumulator -= STEP;
+  }
+
+  game.draw();
+  requestAnimationFrame(gameLoop);
+}
+
+window.onload = function () {
+  requestAnimationFrame(gameLoop);
+};
