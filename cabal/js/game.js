@@ -19,7 +19,7 @@ class CabalGame {
       x: CONFIG.CANVAS_WIDTH / 2,
       y: CONFIG.GROUND_Y,
       crosshairX: CONFIG.CANVAS_WIDTH / 2,
-      crosshairY: 240,
+      crosshairY: 300,
       hp: 1,
       lives: CONFIG.PLAYER.INITIAL_LIVES,
       grenades: CONFIG.PLAYER.INITIAL_GRENADES,
@@ -85,7 +85,7 @@ class CabalGame {
     this.player.x = CONFIG.CANVAS_WIDTH / 2;
     this.player.y = CONFIG.GROUND_Y;
     this.player.crosshairX = CONFIG.CANVAS_WIDTH / 2;
-    this.player.crosshairY = 230;
+    this.player.crosshairY = 290;
     this.player.isRolling = false;
     this.player.invulnTimer = 1.2;
     this.player.rollGhosts = [];
@@ -201,7 +201,7 @@ class CabalGame {
         }
       } else {
         // 最后 1.2 秒跑向远方地平线
-        this.player.y -= 135 * dt;
+        this.player.y -= 170 * dt;
       }
 
       if (this.celebrationTimer <= 0) {
@@ -581,7 +581,7 @@ class CabalGame {
 
     const fromLeft = Math.random() < 0.5;
     const spawnX = fromLeft ? -25 : CONFIG.CANVAS_WIDTH + 25;
-    const laneY = type === 'rusher' ? 310 + Math.random() * 45 : 205 + Math.random() * 95;
+    const laneY = type === 'rusher' ? 385 + Math.random() * 55 : 255 + Math.random() * 120;
 
     this.enemies.push({
       type,
@@ -606,11 +606,11 @@ class CabalGame {
 
   spawnBoss(bossType) {
     if (bossType === 'jeep') {
-      this.addFloatingText(CONFIG.CANVAS_WIDTH / 2, 140, '警告：装甲吉普车接近!', '#ef4444');
+      this.addFloatingText(CONFIG.CANVAS_WIDTH / 2, 175, '警告：装甲吉普车接近!', '#ef4444');
       this.enemies.push({
         type: 'jeep',
         x: -70,
-        y: 255,
+        y: 318,
         w: 96,
         h: 52,
         hp: 260,
@@ -625,11 +625,11 @@ class CabalGame {
         anim: 0
       });
     } else {
-      this.addFloatingText(CONFIG.CANVAS_WIDTH / 2, 130, '警告：武装直升机来袭!', '#ef4444');
+      this.addFloatingText(CONFIG.CANVAS_WIDTH / 2, 162, '警告：武装直升机来袭!', '#ef4444');
       this.enemies.push({
         type: 'chopper',
         x: CONFIG.CANVAS_WIDTH + 80,
-        y: 165,
+        y: 206,
         w: 115,
         h: 54,
         hp: 340,
@@ -660,7 +660,7 @@ class CabalGame {
       if (e.type === 'jeep' || e.type === 'chopper') {
         e.x += e.dir * e.speed * dt;
         if (e.type === 'chopper') {
-          e.y = 160 + Math.sin(e.anim * 0.4) * 14;
+          e.y = 200 + Math.sin(e.anim * 0.4) * 14;
         }
         if (e.x > CONFIG.CANVAS_WIDTH - 75) e.dir = -1;
         if (e.x < 75) e.dir = 1;
@@ -1028,13 +1028,13 @@ class CabalGame {
 
     ctx.beginPath();
     ctx.moveTo(0, CONFIG.HORIZON_Y);
-    ctx.lineTo(90, 118);
-    ctx.lineTo(190, 145);
-    ctx.lineTo(310, 108);
-    ctx.lineTo(440, 142);
-    ctx.lineTo(560, 115);
-    ctx.lineTo(640, 140);
-    ctx.lineTo(640, CONFIG.HORIZON_Y);
+    ctx.lineTo(112, 148);
+    ctx.lineTo(238, 181);
+    ctx.lineTo(388, 135);
+    ctx.lineTo(550, 178);
+    ctx.lineTo(700, 144);
+    ctx.lineTo(800, 175);
+    ctx.lineTo(800, CONFIG.HORIZON_Y);
     ctx.closePath();
     ctx.fill();
 
@@ -1645,23 +1645,23 @@ class CabalGame {
     ctx.fillText(`生命: ${'♥'.repeat(Math.max(0, p.lives))}`, 14, hudY + 21);
 
     ctx.fillStyle = '#facc15';
-    ctx.fillText(`手雷: ${p.grenades}`, 115, hudY + 21);
+    ctx.fillText(`手雷: ${p.grenades}`, 120, hudY + 21);
 
     // 当前武器状态
     const wInfo = CONFIG.WEAPONS[p.weapon];
     ctx.fillStyle = wInfo.color;
     const timerStr = p.weapon === 'RIFLE' ? '' : ` (${Math.ceil(p.weaponTimer)}s)`;
-    ctx.fillText(`武器: ${wInfo.name}${timerStr}`, 195, hudY + 21);
+    ctx.fillText(`武器: ${wInfo.name}${timerStr}`, 205, hudY + 21);
 
     // 标志性 ENEMY 进度条（随击杀逐渐清空）
-    const barX = 375;
-    const barW = 245;
+    const barW = 300;
     const barH = 14;
+    const barX = CONFIG.CANVAS_WIDTH - barW - 18;
     const remainRatio = Math.max(0, 1 - this.stageProgress / this.stageTarget);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 12px monospace';
-    ctx.fillText('ENEMY', barX - 46, hudY + 20);
+    ctx.fillText('ENEMY', barX - 48, hudY + 20);
 
     ctx.fillStyle = '#1e293b';
     ctx.strokeStyle = '#94a3b8';
@@ -1684,13 +1684,13 @@ class CabalGame {
       ctx.lineWidth = 4;
       ctx.font = '900 32px sans-serif';
       ctx.textAlign = 'center';
-      ctx.strokeText('STAGE CLEAR!', CONFIG.CANVAS_WIDTH / 2, 160);
-      ctx.fillText('STAGE CLEAR!', CONFIG.CANVAS_WIDTH / 2, 160);
+      ctx.strokeText('STAGE CLEAR!', CONFIG.CANVAS_WIDTH / 2, 200);
+      ctx.fillText('STAGE CLEAR!', CONFIG.CANVAS_WIDTH / 2, 200);
 
       ctx.font = 'bold 16px sans-serif';
       ctx.fillStyle = '#ffffff';
-      ctx.strokeText('阵地肃清！向下一防线前进！', CONFIG.CANVAS_WIDTH / 2, 195);
-      ctx.fillText('阵地肃清！向下一防线前进！', CONFIG.CANVAS_WIDTH / 2, 195);
+      ctx.strokeText('阵地肃清！向下一防线前进！', CONFIG.CANVAS_WIDTH / 2, 236);
+      ctx.fillText('阵地肃清！向下一防线前进！', CONFIG.CANVAS_WIDTH / 2, 236);
       ctx.restore();
       return;
     }
@@ -1704,43 +1704,43 @@ class CabalGame {
     if (this.state === 'TITLE') {
       ctx.fillStyle = '#facc15';
       ctx.font = '900 44px sans-serif';
-      ctx.fillText('CABAL · 勇士们', CONFIG.CANVAS_WIDTH / 2, 165);
+      ctx.fillText('CABAL · 勇士们', CONFIG.CANVAS_WIDTH / 2, 205);
 
       ctx.fillStyle = '#e2e8f0';
       ctx.font = 'bold 16px sans-serif';
-      ctx.fillText('FC 经典打靶掩体射击游戏原型', CONFIG.CANVAS_WIDTH / 2, 205);
+      ctx.fillText('FC 经典打靶掩体射击游戏原型', CONFIG.CANVAS_WIDTH / 2, 250);
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = '14px sans-serif';
-      ctx.fillText('按住射击锁定站桩瞄准 · 翻滚具备无敌帧 · 摧毁掩体爆出强力武器', CONFIG.CANVAS_WIDTH / 2, 245);
+      ctx.fillText('按住射击锁定站桩瞄准 · 翻滚具备无敌帧 · 摧毁掩体爆出强力武器', CONFIG.CANVAS_WIDTH / 2, 295);
 
       ctx.fillStyle = '#38bdf8';
       ctx.font = 'bold 18px sans-serif';
-      ctx.fillText('点击画面 或 按 [射击 / J / 空格] 开始任务', CONFIG.CANVAS_WIDTH / 2, 315);
+      ctx.fillText('点击画面 或 按 [射击 / J / 空格] 开始任务', CONFIG.CANVAS_WIDTH / 2, 370);
     } else if (this.state === 'VICTORY') {
       ctx.fillStyle = '#4ade80';
       ctx.font = '900 40px sans-serif';
-      ctx.fillText('MISSION COMPLETE!', CONFIG.CANVAS_WIDTH / 2, 175);
+      ctx.fillText('MISSION COMPLETE!', CONFIG.CANVAS_WIDTH / 2, 215);
 
       ctx.fillStyle = '#facc15';
       ctx.font = 'bold 22px monospace';
-      ctx.fillText(`FINAL SCORE: ${this.score}`, CONFIG.CANVAS_WIDTH / 2, 225);
+      ctx.fillText(`FINAL SCORE: ${this.score}`, CONFIG.CANVAS_WIDTH / 2, 270);
 
       ctx.fillStyle = '#e2e8f0';
       ctx.font = 'bold 16px sans-serif';
-      ctx.fillText('按 [射击 / J / 空格] 再次挑战', CONFIG.CANVAS_WIDTH / 2, 290);
+      ctx.fillText('按 [射击 / J / 空格] 再次挑战', CONFIG.CANVAS_WIDTH / 2, 345);
     } else if (this.state === 'GAMEOVER') {
       ctx.fillStyle = '#ef4444';
       ctx.font = '900 42px sans-serif';
-      ctx.fillText('GAME OVER', CONFIG.CANVAS_WIDTH / 2, 180);
+      ctx.fillText('GAME OVER', CONFIG.CANVAS_WIDTH / 2, 220);
 
       ctx.fillStyle = '#f8fafc';
       ctx.font = 'bold 20px monospace';
-      ctx.fillText(`SCORE: ${this.score}`, CONFIG.CANVAS_WIDTH / 2, 225);
+      ctx.fillText(`SCORE: ${this.score}`, CONFIG.CANVAS_WIDTH / 2, 270);
 
       ctx.fillStyle = '#38bdf8';
       ctx.font = 'bold 16px sans-serif';
-      ctx.fillText('按 [射击 / J / 空格] 投币续关', CONFIG.CANVAS_WIDTH / 2, 290);
+      ctx.fillText('按 [射击 / J / 空格] 投币续关', CONFIG.CANVAS_WIDTH / 2, 345);
     }
 
     ctx.restore();
