@@ -20,6 +20,7 @@ class CabalGame {
       y: CONFIG.GROUND_Y,
       crosshairX: CONFIG.CANVAS_WIDTH / 2,
       crosshairY: 240,
+      hp: 1,
       lives: CONFIG.PLAYER.INITIAL_LIVES,
       grenades: CONFIG.PLAYER.INITIAL_GRENADES,
       weapon: 'RIFLE',
@@ -394,7 +395,7 @@ class CabalGame {
     // 2. 检测是否击中掩体（如果敌人蹲在未摧毁的掩体后，掩体会挡住子弹）
     let blockedByCover = false;
     for (const c of this.covers) {
-      if (c.destroyed) continue;
+      if (c.destroyed || c.type === 'covers_player') continue;
       if (x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h) {
         blockedByCover = true;
         this.damageCover(c, damage);
@@ -425,15 +426,17 @@ class CabalGame {
     }
   }
 
-  damageCover(cover, damage) {
+  damageCover(cover, damage, source = 'player') {
     if (cover.destroyed) return;
     cover.hp -= damage;
     cover.hitFlash = 0.08;
 
     if (cover.hp <= 0) {
       cover.destroyed = true;
-      this.score += 150;
-      this.advanceProgress(6);
+      if (source === 'player') {
+        this.score += 150;
+        this.advanceProgress(6);
+      }
 
       // 油桶引爆：触发大范围爆炸伤害周围敌人和掩体！
       if (cover.type === 'barrel') {
@@ -450,7 +453,7 @@ class CabalGame {
         const cx = cover.x + cover.w / 2;
         const cy = cover.y + cover.h / 2;
         this.spawnExplosion(cx, cy, 38, '#eab308');
-        this.maybeSpawnPickup(cx, cy);
+        if (source === 'player') this.maybeSpawnPickup(cx, cy);
       }
     }
   }
@@ -729,6 +732,7 @@ class CabalGame {
       vy: (dy / dist) * speed,
       totalDist: dist,
       destructible,
+      damage: CONFIG.ENEMY_BULLET.DAMAGE,
       age: 0
     });
   }
@@ -746,11 +750,25 @@ class CabalGame {
       const progress = Math.min(1.2, traveled / b.totalDist);
       b.scale = 0.45 + progress * 0.95;
 
+      // 己方路障拦截敌方子弹，但不会挡住玩家射击
+      const blockingCover = this.covers.find((c) =>
+        !c.destroyed &&
+        c.type === 'covers_player' &&
+        b.x >= c.x && b.x <= c.x + c.w &&
+        b.y >= c.y && b.y <= c.y + c.h
+      );
+      if (blockingCover) {
+        this.spawnSpark(b.x, b.y, '#facc15');
+        this.damageCover(blockingCover, b.damage, 'enemy');
+        this.enemyBullets.splice(i, 1);
+        continue;
+      }
+
       // 命中主角判定（仅当子弹接近地面高度，且主角处于非无敌状态）
       if (b.y >= p.y - 34 && b.y <= p.y + 8) {
         if (Math.abs(b.x - p.x) <= CONFIG.PLAYER.HITBOX_RADIUS) {
           if (p.invulnTimer <= 0 && !p.isRolling) {
-            this.damagePlayer();
+            this.damagePlayer(b.damage);
             this.enemyBullets.splice(i, 1);
             continue;
           }
@@ -764,9 +782,13 @@ class CabalGame {
     }
   }
 
-  damagePlayer() {
+  damagePlayer(damage) {
     const p = this.player;
-    p.lives--;
+    p.hp -= damage;
+    if (p.hp <= 0) {
+      p.lives--;
+      p.hp = 1;
+    }
     p.weapon = 'RIFLE';
     p.weaponTimer = 0;
     p.invulnTimer = CONFIG.PLAYER.RESPAWN_INVULN;
@@ -1098,6 +1120,25 @@ class CabalGame {
       ctx.font = 'bold 9px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('TNT', c.x + c.w / 2, c.y + c.h * 0.35 + 7);
+    } else if (c.type === 'covers_player') {
+      // 己方防弹路障
+      ctx.fillStyle = '#365314';
+      ctx.strokeStyle = '#1a2e05';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(c.x, c.y, c.w, c.h, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#facc15';
+      for (let x = c.x + 8; x < c.x + c.w - 8; x += 22) {
+        ctx.beginPath();
+        ctx.moveTo(x, c.y + c.h - 3);
+        ctx.lineTo(x + 12, c.y + 4);
+        ctx.lineTo(x + 18, c.y + 4);
+        ctx.lineTo(x + 6, c.y + c.h - 3);
+        ctx.closePath();
+        ctx.fill();
+      }
     } else if (c.type === 'wall') {
       // 石砖掩体墙
       ctx.fillStyle = '#94a3b8';

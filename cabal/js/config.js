@@ -32,6 +32,10 @@ const CONFIG = {
     DAMAGE: 95               // 手雷伤害
   },
 
+  ENEMY_BULLET: {
+    DAMAGE: 12
+  },
+
   BARREL: {
     BLAST_RADIUS: 85,        // 油桶引爆范围半径
     DAMAGE: 110              // 油桶引爆伤害
@@ -48,6 +52,11 @@ const CONFIG = {
       enemyWeights: { rifleman: 0.55, grenadier: 0.25, rusher: 0.20 },
       bossType: 'jeep',      // 进度过半时刷出吉普车小Boss
       covers: [
+        { type: 'covers_player', x: 45,  y: 365, w: 80, h: 32, hp: 220 },
+        { type: 'covers_player', x: 125, y: 365, w: 80, h: 32, hp: 220 },
+        { type: 'covers_player', x: 205, y: 365, w: 80, h: 32, hp: 220 },
+        { type: 'covers_player', x: 435, y: 365, w: 80, h: 32, hp: 220 },
+        { type: 'covers_player', x: 515, y: 365, w: 80, h: 32, hp: 220 },
         { type: 'bunker',  x: 130, y: 230, w: 96, h: 64, hp: 160 },
         { type: 'wall',    x: 414, y: 235, w: 96, h: 58, hp: 140 },
         { type: 'sandbag', x: 95,  y: 330, w: 76, h: 30, hp: 65 },
@@ -67,6 +76,11 @@ const CONFIG = {
       enemyWeights: { rifleman: 0.40, grenadier: 0.35, rusher: 0.25 },
       bossType: 'chopper',   // 进度过半时刷出武装直升机小Boss
       covers: [
+        { type: 'covers_player', x: 45,  y: 365, w: 80, h: 32, hp: 220 },
+        { type: 'covers_player', x: 125, y: 365, w: 80, h: 32, hp: 220 },
+        { type: 'covers_player', x: 205, y: 365, w: 80, h: 32, hp: 220 },
+        { type: 'covers_player', x: 435, y: 365, w: 80, h: 32, hp: 220 },
+        { type: 'covers_player', x: 515, y: 365, w: 80, h: 32, hp: 220 },
         { type: 'bunker',  x: 260, y: 215, w: 120, h: 72, hp: 220 },
         { type: 'wall',    x: 85,  y: 245, w: 88,  h: 56, hp: 150 },
         { type: 'wall',    x: 467, y: 245, w: 88,  h: 56, hp: 150 },
