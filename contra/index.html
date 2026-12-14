@@ -34,6 +34,19 @@
       display: block;
     }
 
+    .touch-key {
+      touch-action: none;
+      transition: transform 0.05s ease, background-color 0.06s ease, border-color 0.06s ease, box-shadow 0.06s ease;
+    }
+
+    .touch-key.is-active {
+      transform: scale(0.94);
+      background-color: rgba(56, 189, 248, 0.72) !important;
+      border-color: #fef08a !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.85), inset 0 0 8px rgba(255, 255, 255, 0.45);
+    }
+
     .retro-btn {
       transition: transform 0.08s ease, background-color 0.1s ease;
     }
@@ -63,26 +76,29 @@
   <!-- 纯 Canvas 主画布 (内部分辨率 512x384，经典 4:3 比例) -->
   <canvas id="gameCanvas" width="512" height="384"></canvas>
 
-  <!-- 移动端触控虚拟按键 (在窄屏下自动显示，方便触屏游玩) -->
-  <div id="touchControls" class="w-full max-w-[800px] mt-3 grid grid-cols-2 gap-3 md:hidden">
-    <!-- 左侧十字方向键 -->
-    <div class="grid grid-cols-3 gap-1.5 w-36 h-36 mx-auto">
-      <div></div>
-      <button data-key="ArrowUp" class="touch-key bg-zinc-800/90 active:bg-zinc-600 border border-zinc-600 rounded flex items-center justify-center text-sm">▲</button>
-      <div></div>
-      <button data-key="ArrowLeft" class="touch-key bg-zinc-800/90 active:bg-zinc-600 border border-zinc-600 rounded flex items-center justify-center text-sm">◀</button>
-      <button data-key="ArrowDown" class="touch-key bg-zinc-800/90 active:bg-zinc-600 border border-zinc-600 rounded flex items-center justify-center text-sm">▼</button>
-      <button data-key="ArrowRight" class="touch-key bg-zinc-800/90 active:bg-zinc-600 border border-zinc-600 rounded flex items-center justify-center text-sm">▶</button>
-      <div></div>
-      <div></div>
-      <div></div>
-    </div>
-    <!-- 右侧动作键 -->
-    <div class="flex items-center justify-center gap-4">
-      <button data-key="KeyJ" class="touch-key w-16 h-16 rounded-full bg-red-700 active:bg-red-500 border-2 border-red-400 text-xs font-bold shadow-lg">射击<br/>(J)</button>
-      <button data-key="KeyK" class="touch-key w-16 h-16 rounded-full bg-amber-600 active:bg-amber-400 border-2 border-amber-300 text-xs font-bold shadow-lg">跳跃<br/>(K)</button>
-    </div>
+<!-- 移动端触控虚拟按键 (在窄屏下自动显示，方便触屏游玩) -->
+<div id="touchControls" class="w-full max-w-[800px] mt-3 flex items-center justify-between px-2 md:hidden">
+  <!-- 左侧 8 方向键（上下左右 + 左上/左下/右上/右下） -->
+  <div class="grid grid-cols-3 gap-1.5 w-48 h-48 shrink-0">
+    <button data-keys="ArrowUp,ArrowLeft" class="touch-key diag-key bg-zinc-800/80 active:bg-zinc-600 border border-zinc-600/80 rounded-lg flex items-center justify-center text-xs font-bold text-zinc-200">↖</button>
+    <button data-key="ArrowUp" class="touch-key bg-zinc-800/95 active:bg-zinc-600 border border-zinc-500 rounded-lg flex items-center justify-center text-base font-bold">▲</button>
+    <button data-keys="ArrowUp,ArrowRight" class="touch-key diag-key bg-zinc-800/80 active:bg-zinc-600 border border-zinc-600/80 rounded-lg flex items-center justify-center text-xs font-bold text-zinc-200">↗</button>
+
+    <button data-key="ArrowLeft" class="touch-key bg-zinc-800/95 active:bg-zinc-600 border border-zinc-500 rounded-lg flex items-center justify-center text-base font-bold">◀</button>
+    <div class="rounded-lg bg-zinc-900/50 border border-zinc-800 flex items-center justify-center text-[10px] text-zinc-500">8向</div>
+    <button data-key="ArrowRight" class="touch-key bg-zinc-800/95 active:bg-zinc-600 border border-zinc-500 rounded-lg flex items-center justify-center text-base font-bold">▶</button>
+
+    <button data-keys="ArrowDown,ArrowLeft" class="touch-key diag-key bg-zinc-800/80 active:bg-zinc-600 border border-zinc-600/80 rounded-lg flex items-center justify-center text-xs font-bold text-zinc-200">↙</button>
+    <button data-key="ArrowDown" class="touch-key bg-zinc-800/95 active:bg-zinc-600 border border-zinc-500 rounded-lg flex items-center justify-center text-base font-bold">▼</button>
+    <button data-keys="ArrowDown,ArrowRight" class="touch-key diag-key bg-zinc-800/80 active:bg-zinc-600 border border-zinc-600/80 rounded-lg flex items-center justify-center text-xs font-bold text-zinc-200">↘</button>
   </div>
+
+  <!-- 右侧斜向动作键：射击在左下，跳跃在右上 -->
+  <div class="relative w-40 h-40 shrink-0 mr-1">
+    <button data-key="KeyJ" class="touch-key absolute left-1 bottom-1 w-20 h-20 rounded-full bg-red-700 active:bg-red-500 border-2 border-red-400 text-xs font-bold shadow-lg flex items-center justify-center text-center leading-tight">射击<br/>(J)</button>
+    <button data-key="KeyK" class="touch-key absolute right-1 top-1 w-20 h-20 rounded-full bg-amber-600 active:bg-amber-400 border-2 border-amber-300 text-xs font-bold shadow-lg flex items-center justify-center text-center leading-tight">跳跃<br/>(K)</button>
+  </div>
+</div>
 
   <!-- 操作指南面板 -->
   <div class="w-full max-w-[800px] mt-4 bg-zinc-900/90 border border-zinc-800 rounded-lg p-3 sm:p-4 text-[11px] sm:text-xs leading-relaxed text-zinc-300 font-sans">
@@ -108,6 +124,6 @@
     </div>
   </div>
 
-  <script type="module" src="./game.js"></script>
+  <script src="./dist/game.min.js"></script>
 </body>
 </html>
