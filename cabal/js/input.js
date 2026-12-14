@@ -37,11 +37,11 @@ class InputManager {
       if (code === 'ArrowUp' || code === 'KeyW') this.keys.up = true;
       if (code === 'ArrowDown' || code === 'KeyS') this.keys.down = true;
 
-      if (code === 'KeyJ' || code === 'KeyZ' || code === 'Space') {
+      if (code === 'KeyJ' || code === 'KeyZ') {
         if (!this.keys.fire) this.justPressed.fire = true;
         this.keys.fire = true;
       }
-      if (code === 'KeyK' || code === 'KeyX' || code === 'ShiftLeft') {
+      if (code === 'KeyK' || code === 'Space' || code === 'ShiftLeft') {
         if (!this.keys.roll) this.justPressed.roll = true;
         this.keys.roll = true;
       }
@@ -60,8 +60,8 @@ class InputManager {
       if (code === 'ArrowRight' || code === 'KeyD') this.keys.right = false;
       if (code === 'ArrowUp' || code === 'KeyW') this.keys.up = false;
       if (code === 'ArrowDown' || code === 'KeyS') this.keys.down = false;
-      if (code === 'KeyJ' || code === 'KeyZ' || code === 'Space') this.keys.fire = false;
-      if (code === 'KeyK' || code === 'KeyX' || code === 'ShiftLeft') this.keys.roll = false;
+      if (code === 'KeyJ' || code === 'KeyZ') this.keys.fire = false;
+      if (code === 'KeyK' || code === 'Space' || code === 'ShiftLeft') this.keys.roll = false;
       if (code === 'KeyI' || code === 'KeyC') this.keys.grenade = false;
     });
 

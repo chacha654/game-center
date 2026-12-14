@@ -10,8 +10,8 @@ const CONFIG = {
   PLAYER: {
     SPEED: 300,              // 主角左右移动速度 (px/s)
     CROSSHAIR_SPEED: 680,    // 键盘控制准星移动速度 (px/s)
-    ROLL_SPEED: 420,         // 翻滚位移速度 (px/s)
-    ROLL_DURATION: 0.42,     // 翻滚持续时间 (s)
+    ROLL_SPEED: 400,         // 翻滚位移速度 (px/s)
+    ROLL_DURATION: 0.40,     // 翻滚持续时间 (s)
     ROLL_INVULN: 0.36,       // 翻滚无敌帧时长 (s)
     ROLL_COOLDOWN: 0.55,     // 翻滚冷却时间 (s)
     RESPAWN_INVULN: 2.0,     // 复活无敌保护时间 (s)
@@ -48,22 +48,22 @@ const CONFIG = {
       theme: 'desert',
       targetProgress: 100,   // 清空该数值即可过关
       spawnInterval: 2,
-      maxEnemies: 3,
+      maxEnemies: 5,
       enemyWeights: { rifleman: 0.55, grenadier: 0.25, rusher: 0.20 },
       bossType: 'jeep',      // 进度过半时刷出吉普车小Boss
       covers: [
-        { type: 'covers_player', x: 45,  y: 365, w: 80, h: 32, hp: 220 },
-        { type: 'covers_player', x: 125, y: 365, w: 80, h: 32, hp: 220 },
-        { type: 'covers_player', x: 205, y: 365, w: 80, h: 32, hp: 220 },
-        { type: 'covers_player', x: 435, y: 365, w: 80, h: 32, hp: 220 },
-        { type: 'covers_player', x: 515, y: 365, w: 80, h: 32, hp: 220 },
-        { type: 'bunker',  x: 130, y: 230, w: 96, h: 64, hp: 160 },
-        { type: 'wall',    x: 414, y: 235, w: 96, h: 58, hp: 140 },
-        { type: 'sandbag', x: 95,  y: 330, w: 76, h: 30, hp: 65 },
-        { type: 'crate',   x: 225, y: 325, w: 44, h: 38, hp: 45 },
-        { type: 'barrel',  x: 298, y: 322, w: 34, h: 42, hp: 30 },
-        { type: 'crate',   x: 365, y: 325, w: 44, h: 38, hp: 45 },
-        { type: 'sandbag', x: 470, y: 330, w: 76, h: 30, hp: 65 }
+        { faction: 0, type: 'roadblock',  x: 45,  y: 365, w: 80, h: 32, hp: 220 },
+        { faction: 0, type: 'roadblock',  x: 125, y: 365, w: 80, h: 32, hp: 220 },
+        { faction: 0, type: 'roadblock', x: 205, y: 365, w: 80, h: 32, hp: 220 },
+        { faction: 0, type: 'roadblock', x: 435, y: 365, w: 80, h: 32, hp: 220 },
+        { faction: 0, type: 'roadblock', x: 515, y: 365, w: 80, h: 32, hp: 220 },
+        { faction: 1, type: 'bunker',  x: 130, y: 200, w: 96, h: 64, hp: 160 },
+        { faction: 1, type: 'wall',    x: 414, y: 205, w: 96, h: 58, hp: 140 },
+        { faction: 1, type: 'sandbag', x: 95,  y: 300, w: 76, h: 30, hp: 65 },
+        { faction: 1, type: 'crate',   x: 225, y: 295, w: 44, h: 38, hp: 45 },
+        { faction: 1, type: 'barrel',  x: 298, y: 292, w: 34, h: 42, hp: 30 },
+        { faction: 1, type: 'crate',   x: 365, y: 295, w: 44, h: 38, hp: 45 },
+        { faction: 1, type: 'sandbag', x: 470, y: 300, w: 76, h: 30, hp: 65 }
       ]
     },
     {
@@ -72,23 +72,23 @@ const CONFIG = {
       theme: 'fortress',
       targetProgress: 140,
       spawnInterval: 1.7,
-      maxEnemies: 4,
+      maxEnemies: 6,
       enemyWeights: { rifleman: 0.40, grenadier: 0.35, rusher: 0.25 },
       bossType: 'chopper',   // 进度过半时刷出武装直升机小Boss
       covers: [
-        { type: 'covers_player', x: 45,  y: 365, w: 80, h: 32, hp: 220 },
-        { type: 'covers_player', x: 125, y: 365, w: 80, h: 32, hp: 220 },
-        { type: 'covers_player', x: 205, y: 365, w: 80, h: 32, hp: 220 },
-        { type: 'covers_player', x: 435, y: 365, w: 80, h: 32, hp: 220 },
-        { type: 'covers_player', x: 515, y: 365, w: 80, h: 32, hp: 220 },
-        { type: 'bunker',  x: 260, y: 215, w: 120, h: 72, hp: 220 },
-        { type: 'wall',    x: 85,  y: 245, w: 88,  h: 56, hp: 150 },
-        { type: 'wall',    x: 467, y: 245, w: 88,  h: 56, hp: 150 },
-        { type: 'barrel',  x: 195, y: 265, w: 34,  h: 42, hp: 30 },
-        { type: 'barrel',  x: 410, y: 265, w: 34,  h: 42, hp: 30 },
-        { type: 'sandbag', x: 120, y: 335, w: 82,  h: 30, hp: 75 },
-        { type: 'crate',   x: 298, y: 330, w: 44,  h: 38, hp: 50 },
-        { type: 'sandbag', x: 438, y: 335, w: 82,  h: 30, hp: 75 }
+        { faction: 0, type: 'roadblock', x: 45,  y: 365, w: 80, h: 32, hp: 220 },
+        { faction: 0, type: 'roadblock', x: 125, y: 365, w: 80, h: 32, hp: 220 },
+        { faction: 0, type: 'roadblock', x: 205, y: 365, w: 80, h: 32, hp: 220 },
+        { faction: 0, type: 'roadblock', x: 435, y: 365, w: 80, h: 32, hp: 220 },
+        { faction: 0, type: 'roadblock', x: 515, y: 365, w: 80, h: 32, hp: 220 },
+        { faction: 1, type: 'bunker',  x: 260, y: 185, w: 120, h: 72, hp: 220 },
+        { faction: 1, type: 'wall',    x: 85,  y: 215, w: 88,  h: 56, hp: 150 },
+        { faction: 1, type: 'wall',     x: 467, y: 215, w: 88,  h: 56, hp: 150 },
+        { faction: 1, type: 'barrel',  x: 195, y: 235, w: 34,  h: 42, hp: 30 },
+        { faction: 1, type: 'barrel',  x: 410, y: 235, w: 34,  h: 42, hp: 30 },
+        { faction: 1, type: 'sandbag', x: 120, y: 305, w: 82,  h: 30, hp: 75 },
+        { faction: 1, type: 'crate',   x: 298, y: 300, w: 44,  h: 38, hp: 50 },
+        { faction: 1, type: 'sandbag', x: 438, y: 305, w: 82,  h: 30, hp: 75 }
       ]
     }
   ]

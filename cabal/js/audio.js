@@ -81,8 +81,8 @@ class RetroSound {
   }
 
   explosion(big = false) {
-    this.playNoise(big ? 0.55 : 0.32, big ? 0.24 : 0.16);
-    this.playTone(big ? 110 : 140, 28, big ? 0.45 : 0.25, 'sawtooth', 0.12);
+    this.playNoise(big ? 0.32 : 0.16, big ? 0.16 : 0.09);
+    this.playTone(big ? 110 : 190, 28, big ? 0.45 : 0.15, 'sawtooth', 0.12);
   }
 
   roll() {

@@ -109,7 +109,7 @@ class CabalGame {
   }
 
   addShake(intensity, duration = 0.2) {
-    this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
+    this.shakeIntensity = Math.max(this.shakeIntensity, intensity * 0.5);
     this.shakeTimer = Math.max(this.shakeTimer, duration);
   }
 
@@ -395,7 +395,7 @@ class CabalGame {
     // 2. 检测是否击中掩体（如果敌人蹲在未摧毁的掩体后，掩体会挡住子弹）
     let blockedByCover = false;
     for (const c of this.covers) {
-      if (c.destroyed || c.type === 'covers_player') continue;
+      if (c.destroyed || c.type === 'roadblock') continue;
       if (x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h) {
         blockedByCover = true;
         this.damageCover(c, damage);
@@ -465,7 +465,7 @@ class CabalGame {
       enemy.dead = true;
       const isBoss = enemy.type === 'jeep' || enemy.type === 'chopper';
       sfx.explosion(isBoss);
-      this.addShake(isBoss ? 9 : 3, isBoss ? 0.4 : 0.12);
+      this.addShake(isBoss ? 5 : 0, isBoss ? 0.4 : 0);
 
       const cy = enemy.y - enemy.h * 0.4;
       this.spawnExplosion(enemy.x, cy, isBoss ? 65 : 28, '#f97316');
@@ -753,7 +753,7 @@ class CabalGame {
       // 己方路障拦截敌方子弹，但不会挡住玩家射击
       const blockingCover = this.covers.find((c) =>
         !c.destroyed &&
-        c.type === 'covers_player' &&
+        c.faction === 0 &&
         b.x >= c.x && b.x <= c.x + c.w &&
         b.y >= c.y && b.y <= c.y + c.h
       );
@@ -1120,7 +1120,7 @@ class CabalGame {
       ctx.font = 'bold 9px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('TNT', c.x + c.w / 2, c.y + c.h * 0.35 + 7);
-    } else if (c.type === 'covers_player') {
+    } else if (c.type === 'roadblock') {
       // 己方防弹路障
       ctx.fillStyle = '#365314';
       ctx.strokeStyle = '#1a2e05';
