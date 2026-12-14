@@ -90,6 +90,78 @@ const CONFIG = {
         { faction: 1, type: 'crate',   x: 298, y: 300, w: 44,  h: 38, hp: 50 },
         { faction: 1, type: 'sandbag', x: 438, y: 305, w: 82,  h: 30, hp: 75 }
       ]
+    },
+    {
+      id: 3,
+      name: 'STAGE 3 - 焦土补给线',
+      theme: 'canyon',
+      targetProgress: 180,
+      spawnInterval: 1.5,
+      maxEnemies: 7,
+      enemyWeights: { rifleman: 0.30, grenadier: 0.35, rusher: 0.35 },
+      bossType: 'jeep',
+      covers: [
+        { faction: 0, type: 'roadblock', x: 55,  y: 365, w: 85, h: 32, hp: 240 },
+        { faction: 0, type: 'roadblock', x: 145, y: 365, w: 85, h: 32, hp: 240 },
+        { faction: 0, type: 'roadblock', x: 410, y: 365, w: 85, h: 32, hp: 240 },
+        { faction: 0, type: 'roadblock', x: 500, y: 365, w: 85, h: 32, hp: 240 },
+        { faction: 1, type: 'wall',    x: 110, y: 198, w: 96, h: 58, hp: 170 },
+        { faction: 1, type: 'bunker',  x: 272, y: 190, w: 96, h: 66, hp: 240 },
+        { faction: 1, type: 'wall',    x: 434, y: 198, w: 96, h: 58, hp: 170 },
+        { faction: 1, type: 'barrel',  x: 160, y: 295, w: 34, h: 42, hp: 30 },
+        { faction: 1, type: 'crate',   x: 225, y: 298, w: 44, h: 38, hp: 55 },
+        { faction: 1, type: 'barrel',  x: 303, y: 295, w: 34, h: 42, hp: 30 },
+        { faction: 1, type: 'crate',   x: 371, y: 298, w: 44, h: 38, hp: 55 },
+        { faction: 1, type: 'barrel',  x: 446, y: 295, w: 34, h: 42, hp: 30 }
+      ]
+    },
+    {
+      id: 4,
+      name: 'STAGE 4 - 钢铁要塞外围',
+      theme: 'fortress',
+      targetProgress: 220,
+      spawnInterval: 1.35,
+      maxEnemies: 7,
+      enemyWeights: { rifleman: 0.25, grenadier: 0.35, rusher: 0.40 },
+      bossType: 'chopper',
+      covers: [
+        { faction: 0, type: 'roadblock', x: 45,  y: 365, w: 80, h: 32, hp: 240 },
+        { faction: 0, type: 'roadblock', x: 280, y: 365, w: 80, h: 32, hp: 240 },
+        { faction: 0, type: 'roadblock', x: 515, y: 365, w: 80, h: 32, hp: 240 },
+        { faction: 1, type: 'bunker',  x: 115, y: 185, w: 110, h: 70, hp: 250 },
+        { faction: 1, type: 'bunker',  x: 415, y: 185, w: 110, h: 70, hp: 250 },
+        { faction: 1, type: 'barrel',  x: 255, y: 215, w: 34,  h: 42, hp: 30 },
+        { faction: 1, type: 'barrel',  x: 351, y: 215, w: 34,  h: 42, hp: 30 },
+        { faction: 1, type: 'sandbag', x: 85,  y: 302, w: 80,  h: 30, hp: 85 },
+        { faction: 1, type: 'crate',   x: 205, y: 298, w: 44,  h: 38, hp: 60 },
+        { faction: 1, type: 'sandbag', x: 280, y: 302, w: 80,  h: 30, hp: 85 },
+        { faction: 1, type: 'crate',   x: 391, y: 298, w: 44,  h: 38, hp: 60 },
+        { faction: 1, type: 'sandbag', x: 475, y: 302, w: 80,  h: 30, hp: 85 }
+      ]
+    },
+    {
+      id: 5,
+      name: 'STAGE 5 - 最终决战阵地',
+      theme: 'night',
+      targetProgress: 260,
+      spawnInterval: 1.2,
+      maxEnemies: 8,
+      enemyWeights: { rifleman: 0.20, grenadier: 0.40, rusher: 0.40 },
+      bossType: 'chopper',
+      covers: [
+        { faction: 0, type: 'roadblock', x: 65,  y: 365, w: 85, h: 32, hp: 260 },
+        { faction: 0, type: 'roadblock', x: 490, y: 365, w: 85, h: 32, hp: 260 },
+        { faction: 1, type: 'bunker',  x: 80,  y: 192, w: 104, h: 68, hp: 260 },
+        { faction: 1, type: 'bunker',  x: 268, y: 182, w: 104, h: 72, hp: 280 },
+        { faction: 1, type: 'bunker',  x: 456, y: 192, w: 104, h: 68, hp: 260 },
+        { faction: 1, type: 'barrel',  x: 205, y: 235, w: 34,  h: 42, hp: 30 },
+        { faction: 1, type: 'barrel',  x: 401, y: 235, w: 34,  h: 42, hp: 30 },
+        { faction: 1, type: 'crate',   x: 135, y: 300, w: 44,  h: 38, hp: 65 },
+        { faction: 1, type: 'barrel',  x: 235, y: 298, w: 34,  h: 42, hp: 30 },
+        { faction: 1, type: 'crate',   x: 298, y: 300, w: 44,  h: 38, hp: 65 },
+        { faction: 1, type: 'barrel',  x: 371, y: 298, w: 34,  h: 42, hp: 30 },
+        { faction: 1, type: 'crate',   x: 461, y: 300, w: 44,  h: 38, hp: 65 }
+      ]
     }
   ]
 };

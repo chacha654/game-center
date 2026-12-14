@@ -1000,13 +1000,19 @@ class CabalGame {
 
   drawBackground(ctx) {
     const lvl = CONFIG.LEVELS[this.levelIndex] || CONFIG.LEVELS[0];
-    const isFortress = lvl.theme === 'fortress';
+    const theme = lvl.theme;
 
     // 天空渐变
     const skyGrad = ctx.createLinearGradient(0, 0, 0, CONFIG.HORIZON_Y);
-    if (isFortress) {
+    if (theme === 'fortress') {
       skyGrad.addColorStop(0, '#1e3a8a');
       skyGrad.addColorStop(1, '#60a5fa');
+    } else if (theme === 'canyon') {
+      skyGrad.addColorStop(0, '#c2410c');
+      skyGrad.addColorStop(1, '#fdba74');
+    } else if (theme === 'night') {
+      skyGrad.addColorStop(0, '#090d16');
+      skyGrad.addColorStop(1, '#1e293b');
     } else {
       skyGrad.addColorStop(0, '#0284c7');
       skyGrad.addColorStop(1, '#bae6fd');
@@ -1015,7 +1021,11 @@ class CabalGame {
     ctx.fillRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.HORIZON_Y);
 
     // 远景山脉或基地剪影
-    ctx.fillStyle = isFortress ? '#334155' : '#d97706';
+    if (theme === 'fortress') ctx.fillStyle = '#334155';
+    else if (theme === 'canyon') ctx.fillStyle = '#9a3412';
+    else if (theme === 'night') ctx.fillStyle = '#0f172a';
+    else ctx.fillStyle = '#d97706';
+
     ctx.beginPath();
     ctx.moveTo(0, CONFIG.HORIZON_Y);
     ctx.lineTo(90, 118);
@@ -1030,10 +1040,18 @@ class CabalGame {
 
     // 纵深战场地面
     const groundGrad = ctx.createLinearGradient(0, CONFIG.HORIZON_Y, 0, CONFIG.CANVAS_HEIGHT);
-    if (isFortress) {
+    if (theme === 'fortress') {
       groundGrad.addColorStop(0, '#64748b');
       groundGrad.addColorStop(0.5, '#475569');
       groundGrad.addColorStop(1, '#334155');
+    } else if (theme === 'canyon') {
+      groundGrad.addColorStop(0, '#fb923c');
+      groundGrad.addColorStop(0.5, '#ea580c');
+      groundGrad.addColorStop(1, '#7c2d12');
+    } else if (theme === 'night') {
+      groundGrad.addColorStop(0, '#334155');
+      groundGrad.addColorStop(0.5, '#1e293b');
+      groundGrad.addColorStop(1, '#0f172a');
     } else {
       groundGrad.addColorStop(0, '#fcd34d');
       groundGrad.addColorStop(0.45, '#f59e0b');
@@ -1043,7 +1061,9 @@ class CabalGame {
     ctx.fillRect(0, CONFIG.HORIZON_Y, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT - CONFIG.HORIZON_Y);
 
     // 透视地面纹理线（增强纵深感）
-    ctx.strokeStyle = isFortress ? 'rgba(255,255,255,0.12)' : 'rgba(120,53,15,0.16)';
+    ctx.strokeStyle = (theme === 'fortress' || theme === 'night')
+      ? 'rgba(255,255,255,0.12)'
+      : 'rgba(120,53,15,0.16)';
     ctx.lineWidth = 1.5;
     for (let i = 1; i <= 5; i++) {
       const y = CONFIG.HORIZON_Y + Math.pow(i / 5, 1.4) * (CONFIG.CANVAS_HEIGHT - CONFIG.HORIZON_Y);
@@ -1054,7 +1074,7 @@ class CabalGame {
     }
 
     // 主角底部战壕防线
-    ctx.fillStyle = isFortress ? '#1e293b' : '#78350f';
+    ctx.fillStyle = (theme === 'fortress' || theme === 'night') ? '#1e293b' : '#78350f';
     ctx.fillRect(0, CONFIG.GROUND_Y + 8, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT - CONFIG.GROUND_Y);
   }
 
