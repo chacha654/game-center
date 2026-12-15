@@ -1,4 +1,5 @@
 export const SAVE_KEY = 'travian_economy_dual_track_v2';
+export const TIME_SCALES = [1, 3, 10, 100];
 export const MAP_SIZE = 50;
 export const MAP_MIN = 1;
 export const MAP_MAX = 50;

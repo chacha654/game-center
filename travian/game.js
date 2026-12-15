@@ -7,7 +7,8 @@ import {
     MAP_SIZE,
     RESOURCE_META,
     SAVE_KEY,
-    STORAGE_CAPACITY_TABLE
+    STORAGE_CAPACITY_TABLE,
+    TIME_SCALES
   } from './config.js';
   import {
     formatDuration,
@@ -588,6 +589,10 @@ import {
   // 挂载到 window 供 HTML 内联事件调用
   Object.assign(window, {
     setTimeScale(scale) {
+      if (!TIME_SCALES.includes(scale)) {
+        console.error(`不支持的游戏时间流速: ${scale}`);
+        return;
+      }
       gameState.timeScale = scale;
       saveGame();
       renderAll();
@@ -595,13 +600,11 @@ import {
     },
   
     fastForwardOneHour() {
-      const savedScale = gameState.timeScale;
-      gameState.timeScale = 1;
-      simulateElapsedTime(3600);
-      gameState.timeScale = savedScale;
+      const gameHours = gameState.timeScale;
+      simulateElapsedTime(3600 * gameHours);
       saveGame();
       renderAll();
-      showToast('⏩ 已快进 1 小时！双轨施工队列与资源产出已结算。');
+      showToast(`⏩ 已快进 ${gameHours} 小时！双轨施工队列与资源产出已结算。`);
     },
   
     switchTab(tabName) {
@@ -1078,6 +1081,9 @@ import {
         const parsed = JSON.parse(raw);
         if (parsed && parsed.villages && parsed.villages.length > 0 && parsed.worldMap) {
           gameState = parsed;
+          if (!TIME_SCALES.includes(gameState.timeScale)) {
+            gameState.timeScale = 1;
+          }
           const now = Date.now();
           const elapsedSec = Math.min(3600 * 8, Math.max(0, (now - gameState.lastTick) / 1000));
           gameState.lastTick = now;
