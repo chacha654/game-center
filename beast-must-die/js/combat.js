@@ -58,7 +58,7 @@ export function findArrowWallDirection(c, r) {
         { dc: -1, dr: 0 }
     ];
     let bestDir = null;
-    let bestScore = -1;
+    let bestTarget = -1;
 
     for (const d of dirs) {
         const nc = c + d.dc;
@@ -71,8 +71,8 @@ export function findArrowWallDirection(c, r) {
                 if (sc < 0 || sc >= COLS || sr < 0 || sr >= ROWS || gameState.grid[sr][sc] === TILE.WALL) break;
                 span++;
             }
-            if (span > bestScore) {
-                bestScore = span;
+            if (span > bestTarget) {
+                bestTarget = span;
                 bestDir = d;
             }
         }
@@ -161,13 +161,13 @@ export function trySellTrap(c, r) {
 export function findTargetNearCrosshair(wx, wy) {
     const assistRad = sniper.baseAssistRadius * (1 + (getUpgradeMult('sniperRate') - 1) * 0.5);
     let bestBeast = null;
-    let bestScore = Infinity;
+    let bestTarget = Infinity;
 
     for (const b of gameState.beasts) {
         if (b.hp <= 0) continue;
         const dist = Math.hypot(b.x - wx, b.y - wy);
-        if (dist <= assistRad + b.radius && dist < bestScore) {
-            bestScore = dist;
+        if (dist <= assistRad + b.radius && dist < bestTarget) {
+            bestTarget = dist;
             bestBeast = b;
         }
     }
@@ -322,7 +322,6 @@ function spawnBeast(typeId, spawner) {
         speed: cfg.speed,
         radius: cfg.radius,
         gold: cfg.gold,
-        score: cfg.score,
         riftDamage: cfg.riftDamage,
         weight: cfg.weight,
         bodyColor: cfg.bodyColor,
@@ -343,18 +342,9 @@ function spawnBeast(typeId, spawner) {
     });
 }
 
-function registerComboSource(beast, sourceKey) {
-    const now = performance.now();
-    beast.comboSources.set(sourceKey, now + 4500);
-    for (const [k, exp] of beast.comboSources.entries()) {
-        if (exp < now) beast.comboSources.delete(k);
-    }
-}
-
 function damageBeast(beast, amount, sourceKey, isCrit = false) {
     if (beast.hp <= 0) return;
 
-    registerComboSource(beast, sourceKey);
     beast.hp -= amount;
     beast.hitFlash = 0.12;
 
@@ -372,42 +362,16 @@ function damageBeast(beast, amount, sourceKey, isCrit = false) {
 }
 
 function onBeastKilled(beast) {
-    const now = performance.now();
-    let activeSources = 0;
-    for (const exp of beast.comboSources.values()) {
-        if (exp >= now) activeSources++;
-    }
-
-    const comboMult = Math.max(1, Math.min(5, activeSources));
-    if (comboMult > gameState.maxCombo) {
-        gameState.maxCombo = comboMult;
-    }
-
-    const greedMult = comboMult > 1 ? getUpgradeMult('comboGreed') : 1;
-    const bonusGold = comboMult > 1 ? Math.round(beast.gold * (comboMult - 1) * 0.45 * greedMult) : 0;
-    const totalGold = beast.gold + bonusGold;
-    const totalScore = beast.score * comboMult;
+    gameState.killStreak += 1;
+    gameState.comboTimer = gameState.comboDuration;
+    
+    const totalGold = beast.gold;
 
     gameState.gold += totalGold;
-    gameState.score += totalScore;
     gameState.kills += 1;
 
     spawnParticles(beast.x, beast.y, beast.accent, 14);
-
-    if (comboMult >= 2) {
-        sfx.playCombo(comboMult);
-        addFloatingText(
-            beast.x,
-            beast.y - 0.65,
-            `🔥 ${comboMult}x 连击! +${totalGold}🪙`,
-            '#d8b4fe',
-            16 + comboMult
-        );
-    } else {
-        addFloatingText(beast.x, beast.y - 0.45, `+${totalGold}🪙`, '#fbbf24', 13);
-    }
-
-    uiHooks.updateHUD();
+    addFloatingText(beast.x, beast.y - 0.45, `+${totalGold}🪙`, '#fbbf24', 13);
 }
 
 function moveBeastWithWallCollision(ent, dx, dy) {
@@ -474,7 +438,6 @@ function updateTraps(dt) {
                 if (Math.floor(b.x) === trap.c && Math.floor(b.y) === trap.r) {
                     b.slowTimer = 0.4;
                     b.slowFactor = cfg.slowFactor;
-                    registerComboSource(b, 'tar');
                 }
             }
             continue;
@@ -499,7 +462,6 @@ function updateTraps(dt) {
                         damageBeast(v, 14 * trapMult, 'brimstone');
                         v.burnTimer = cfg.burnDuration;
                         v.burnDps = cfg.burnDps * trapMult;
-                        registerComboSource(v, 'brimstone');
                     }
                     spawnParticles(trap.c + 0.5, trap.r + 0.5, '#f97316', 12);
                 } else if (trap.type === 'flip') {
@@ -729,7 +691,6 @@ function onWaveCleared() {
     const waveData = WAVES_CONFIG[Math.min(gameState.wave - 1, WAVES_CONFIG.length - 1)];
     const bonus = waveData ? waveData.bonus : 350;
     gameState.gold += bonus;
-    gameState.score += bonus * 2;
 
     if (!gameState.endless && gameState.wave >= gameState.maxWaves) {
         triggerGameOver(true);
@@ -764,6 +725,13 @@ export function update(dt) {
             spawnBeast(item.type, item.spawner);
         }
     }
+    // 在 update(dt) 内更新连击计时器
+if (gameState.comboTimer > 0) {
+    gameState.comboTimer = Math.max(0, gameState.comboTimer - dt);
+    if (gameState.comboTimer === 0) {
+        gameState.killStreak = 0;
+    }
+}
 
     updateTraps(dt);
     updateBeasts(dt);
@@ -781,7 +749,6 @@ export function resetGame() {
     gameState.endless = false;
     gameState.riftHp = 20;
     gameState.gold = 650;
-    gameState.score = 0;
     gameState.kills = 0;
     gameState.maxCombo = 1;
     gameState.traps = [];
@@ -792,6 +759,11 @@ export function resetGame() {
     gameState.floatingTexts = [];
     gameState.spawnQueue = [];
     gameState.upgrades = structuredClone(UPGRADES_CONFIG);
+    // 在 resetGame() 内重置连击状态
+    gameState.kills = 0;
+    gameState.killStreak = 0;
+    gameState.comboTimer = 0;
+    gameState.maxCombo = 1;
 
     // 1. 重置狙击手冷却、锁敌与瞄准方向
     sniper.shootCooldown = 0;

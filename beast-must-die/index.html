@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -107,12 +108,6 @@
             border-color: rgba(100, 116, 139, 0.5);
         }
 
-        .pill-score {
-            background: rgba(88, 28, 135, 0.45);
-            border-color: rgba(168, 85, 247, 0.4);
-            color: #e9d5ff;
-        }
-
         .phase-badge {
             font-size: 11px;
             padding: 2px 7px;
@@ -203,8 +198,15 @@
         }
 
         @keyframes pulse-glow {
-            0%, 100% { box-shadow: 0 0 10px rgba(239, 68, 68, 0.5); }
-            50% { box-shadow: 0 0 22px rgba(239, 68, 68, 0.95); }
+
+            0%,
+            100% {
+                box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+            }
+
+            50% {
+                box-shadow: 0 0 22px rgba(239, 68, 68, 0.95);
+            }
         }
 
         /* 主画布容器 */
@@ -288,8 +290,15 @@
         }
 
         @media (max-width: 768px) {
-            .mobile-volley-btn { display: inline-flex; align-items: center; gap: 4px; }
-            .hide-mobile { display: none !important; }
+            .mobile-volley-btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+            }
+
+            .hide-mobile {
+                display: none !important;
+            }
         }
 
         /* 底部快捷栏 */
@@ -452,7 +461,7 @@
 
         .stat-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(2, 1fr);
             gap: 8px;
             background: #1e293b;
             border: 1px solid #334155;
@@ -463,6 +472,7 @@
         }
     </style>
 </head>
+
 <body>
 
     <!-- 顶部状态栏 HUD -->
@@ -502,11 +512,6 @@
         </div>
 
         <div class="hud-group">
-            <div class="stat-pill pill-score hide-mobile">
-                <span>得分:</span>
-                <span id="hud-score">0</span>
-            </div>
-
             <button id="btn-upgrade-modal" class="btn btn-amber">
                 <span>⚡ 军械强化</span>
             </button>
@@ -596,7 +601,9 @@
             </div>
             <div class="guide-card">
                 <strong style="color:#fff;">🎯 核心玩法：幕后远程狙击 + 陷阱杀戮走廊</strong><br>
-                你作为裂隙首席狙击手驻守在战场高台之外，无需担心自身走位与受击！只需用鼠标瞄准战场，配合地面与墙面陷阱阻截从<span style="color:#f87171;font-weight:700;">红色兽穴</span>涌向<span style="color:#60a5fa;font-weight:700;">蓝色裂隙核心</span>的狂暴兽群。
+                你作为裂隙首席狙击手驻守在战场高台之外，无需担心自身走位与受击！只需用鼠标瞄准战场，配合地面与墙面陷阱阻截从<span
+                    style="color:#f87171;font-weight:700;">红色兽穴</span>涌向<span
+                    style="color:#60a5fa;font-weight:700;">蓝色裂隙核心</span>的狂暴兽群。
             </div>
             <div class="guide-card">
                 <strong style="color:#fbbf24;">🏹 狙击与支援操作</strong><br>
@@ -605,8 +612,8 @@
                 • <kbd>1 - 6</kbd>：快速切换建造陷阱，<kbd>Q</kbd> / <kbd>Esc</kbd> 切回狙击模式，<kbd>X</kbd> 拆除陷阱。
             </div>
             <div class="guide-card">
-                <strong style="color:#c084fc;">🔥 多源连击赏金 (Combo!)</strong><br>
-                同一只野兽在短时间内受到<strong>多种不同来源</strong>（如焦油减速 + 硫磺灼烧 + 墙面箭墙 + 狙击弩箭/箭雨）的打击后被击杀，将触发 <strong>2x ~ 5x 连击倍率</strong>，获得巨额额外金币奖励！
+                <strong style="color:#c084fc;">🔥 连续击杀连击 (Combo!)</strong><br>
+                在连击倒计时内<strong>连续击杀怪物</strong>将提升连杀数与 <strong>2x ~ 5x 连击倍率</strong>（超时未击杀则会中断连击），触发连击击杀可获得额外金币赏金！
             </div>
             <div style="text-align:right;margin-top:12px;">
                 <button class="btn btn-wave close-modal" style="animation:none;">立即布防！</button>
@@ -623,10 +630,6 @@
 
             <div class="stat-grid">
                 <div>
-                    <div style="font-size:11px;color:#94a3b8;">最终得分</div>
-                    <div id="stat-score" style="font-size:16px;font-weight:900;color:#d8b4fe;margin-top:4px;">0</div>
-                </div>
-                <div>
                     <div style="font-size:11px;color:#94a3b8;">击杀野兽</div>
                     <div id="stat-kills" style="font-size:16px;font-weight:900;color:#6ee7b7;margin-top:4px;">0</div>
                 </div>
@@ -637,7 +640,8 @@
             </div>
 
             <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-                <button id="btn-endless" class="btn hidden" style="background:#7e22ce;padding:9px 16px;">♾️ 挑战无尽兽潮</button>
+                <button id="btn-endless" class="btn hidden" style="background:#7e22ce;padding:9px 16px;">♾️
+                    挑战无尽兽潮</button>
                 <button id="btn-restart" class="btn" style="background:#d97706;padding:9px 18px;">🔄 重新开始</button>
             </div>
         </div>
@@ -645,4 +649,5 @@
 
     <script type="module" src="./js/main.js"></script>
 </body>
+
 </html>

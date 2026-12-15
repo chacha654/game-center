@@ -12,8 +12,10 @@ export const gameState = {
     riftHp: 20,
     maxRiftHp: 20,
     gold: 650,
-    score: 0,
     kills: 0,
+    killStreak: 0,
+    comboTimer: 0,
+    comboDuration: 1.2,
     maxCombo: 1,
     selectedTool: 'combat', // 'combat' | 'sell' | trapId
     hoverTile: null,

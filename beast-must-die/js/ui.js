@@ -61,7 +61,6 @@ export function renderHotbar(onSelectTool) {
 export function updateHUD() {
     document.getElementById('hud-rift').textContent = `${gameState.riftHp} / ${gameState.maxRiftHp}`;
     document.getElementById('hud-gold').textContent = gameState.gold;
-    document.getElementById('hud-score').textContent = gameState.score;
     document.getElementById('hud-wave').textContent = gameState.endless
         ? `${gameState.wave} (无尽)`
         : `${gameState.wave} / ${gameState.maxWaves}`;
@@ -144,7 +143,6 @@ export function openGameOver(victory) {
         ? '你凭借精准的幕后狙击与精妙的陷阱杀戮走廊，彻底粉碎了狂暴兽潮！'
         : '太多的野兽冲破了你的防线，裂隙能量已耗尽。优化陷阱布局再来一次！';
 
-    document.getElementById('stat-score').textContent = gameState.score;
     document.getElementById('stat-kills').textContent = gameState.kills;
     document.getElementById('stat-combo').textContent = `${gameState.maxCombo}x`;
 
