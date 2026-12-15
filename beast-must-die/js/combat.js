@@ -194,7 +194,7 @@ export function fireSniperBolt() {
     const dy = aimY - sniper.y;
     const dist = Math.max(0.1, Math.hypot(dx, dy));
     sniper.aimAngle = Math.atan2(dy, dx);
-    const speed = 28;
+    const speed = 56;
 
     sfx.playSnipe();
 
@@ -635,7 +635,7 @@ function updateProjectiles(dt) {
                 if (p.hitIds) p.hitIds.add(b.id);
                 const isHeadshot = p.kind === 'sniperBolt' && p.targetBeastId === b.id;
                 damageBeast(b, p.damage, p.source, isHeadshot);
-                spawnParticles(p.x, p.y, p.color, p.kind === 'sniperBolt' ? 8 : 5);
+                spawnParticles(p.x, p.y, p.color, p.kind === 'sniperBolt' ? 3 : 5);
                 p.pierce -= 1;
                 if (p.pierce <= 0) {
                     gameState.projectiles.splice(i, 1);
@@ -647,7 +647,7 @@ function updateProjectiles(dt) {
 
         if (!hit && p.kind === 'sniperBolt') {
             if (Math.hypot(p.x - p.targetX, p.y - p.targetY) <= 0.35) {
-                spawnParticles(p.targetX, p.targetY, '#94a3b8', 4);
+                spawnParticles(p.targetX, p.targetY, '#94a3b8', 3);
                 gameState.projectiles.splice(i, 1);
             }
         }

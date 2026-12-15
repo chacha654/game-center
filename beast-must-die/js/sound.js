@@ -44,8 +44,9 @@ class SoundManager {
     }
 
     playSnipe() {
-        this.playTone(880, 'triangle', 0.11, 0.11, 240);
-        this.playTone(320, 'sine', 0.08, 0.08, 120);
+        this.playTone(1200, 'triangle', 0.045, 0.1, 420);
+        setTimeout(() => this.playTone(780, 'sine', 0.055, 0.07, 540), 18);
+        this.playTone(280, 'sine', 0.04, 0.06, 110);
     }
 
     playVolley() {
