@@ -108,6 +108,17 @@
             border-color: rgba(100, 116, 139, 0.5);
         }
 
+        .difficulty-select {
+            padding: 5px 8px;
+            border: 1px solid rgba(245, 158, 11, 0.45);
+            border-radius: 8px;
+            background: #1e293b;
+            color: #fcd34d;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
         .phase-badge {
             font-size: 11px;
             padding: 2px 7px;
@@ -504,6 +515,21 @@
                 <span style="color:#94a3b8;">下波兽潮:</span>
                 <span id="wave-preview-list" style="display:flex;gap:6px;font-weight:700;"></span>
             </div>
+
+            <label for="difficulty-level" style="display:flex;align-items:center;gap:5px;">
+                <span style="color:#94a3b8;font-size:12px;">难度</span>
+                <select id="difficulty-level" class="difficulty-select" title="选择游戏难度">
+                    <option value="1" selected>1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                    <option value="7">7</option>
+                    <option value="8">8</option>
+                    <option value="9">9</option>
+                </select>
+            </label>
 
             <button id="btn-start-wave" class="btn btn-wave">
                 <span>⚔️ 开始兽潮</span>

@@ -1,4 +1,4 @@
-import { COLS, ROWS, TILE, TRAP_TYPES, BEAST_TYPES, WAVES_CONFIG, UPGRADES_CONFIG } from './config.js';
+import { COLS, ROWS, TILE, TRAP_TYPES, BEAST_TYPES, WAVES_CONFIG, UPGRADES_CONFIG, getDifficulty } from './config.js';
 import { gameState, sniper, input, view, getUpgradeMult } from './state.js';
 import { buildDungeonMap, computeFlowField } from './map.js';
 import { sfx } from './sound.js';
@@ -271,6 +271,7 @@ export function fireVolleySupport() {
 export function startNextWave() {
     if (gameState.phase !== 'BUILD') return;
 
+    const difficulty = getDifficulty();
     gameState.phase = 'COMBAT';
     sfx.playWaveHorn();
     uiHooks.showToast(`⚔️ 第 ${gameState.wave} 波兽潮来袭！用鼠标狙击掩护陷阱！`, 'warning');
@@ -295,10 +296,12 @@ export function startNextWave() {
 
     let delay = 0.5;
     waveData.groups.forEach((grp, gIdx) => {
-        for (let i = 0; i < grp.count; i++) {
+        const count = Math.max(1, Math.round(grp.count * difficulty.countMultiplier));
+        const interval = Math.max(0.1, grp.interval * difficulty.spawnIntervalMultiplier);
+        for (let i = 0; i < count; i++) {
             const spawner = gameState.spawners[(i + gIdx) % gameState.spawners.length];
-            gameState.spawnQueue.push({ delay, type: grp.type, spawner });
-            delay += grp.interval;
+            gameState.spawnQueue.push({ delay, type: grp.type, spawner, difficulty });
+            delay += interval;
         }
         delay += 1.2;
     });
@@ -307,10 +310,10 @@ export function startNextWave() {
     uiHooks.updateHUD();
 }
 
-function spawnBeast(typeId, spawner) {
+function spawnBeast(typeId, spawner, difficulty) {
     const cfg = BEAST_TYPES[typeId];
     const hpMult = 1 + (gameState.wave - 1) * 0.12;
-    const maxHp = Math.round(cfg.hp * hpMult);
+    const maxHp = Math.round(cfg.hp * hpMult * difficulty.hpMultiplier);
 
     gameState.beasts.push({
         id: Math.random().toString(36).slice(2),
@@ -319,7 +322,7 @@ function spawnBeast(typeId, spawner) {
         y: spawner.r + 0.5,
         hp: maxHp,
         maxHp,
-        speed: cfg.speed,
+        speed: cfg.speed * difficulty.speedMultiplier,
         radius: cfg.radius,
         gold: cfg.gold,
         riftDamage: cfg.riftDamage,
@@ -722,7 +725,7 @@ export function update(dt) {
         gameState.spawnTimer += dt;
         while (gameState.spawnQueue.length > 0 && gameState.spawnTimer >= gameState.spawnQueue[0].delay) {
             const item = gameState.spawnQueue.shift();
-            spawnBeast(item.type, item.spawner);
+            spawnBeast(item.type, item.spawner, item.difficulty);
         }
     }
     // 在 update(dt) 内更新连击计时器

@@ -1,4 +1,4 @@
-import { COLS, ROWS, TRAP_TYPES } from './config.js';
+import { COLS, ROWS, TRAP_TYPES, setDifficultyLevel } from './config.js';
 import { gameState, input, view } from './state.js';
 import { sfx } from './sound.js';
 import {
@@ -156,6 +156,10 @@ function bindEvents() {
         input.mouseDown = false;
     });
 
+    const difficultySelect = document.getElementById('difficulty-level');
+    difficultySelect.addEventListener('change', () => {
+        setDifficultyLevel(difficultySelect.value);
+    });
     document.getElementById('btn-start-wave').addEventListener('click', startNextWave);
     document.getElementById('tool-combat').addEventListener('click', () => selectTool('combat'));
     document.getElementById('tool-sell').addEventListener('click', () => selectTool('sell'));
@@ -216,6 +220,7 @@ window.addEventListener('DOMContentLoaded', () => {
     });
     renderHotbar(selectTool);
     bindEvents();
+    setDifficultyLevel(document.getElementById('difficulty-level').value);
     resizeCanvas();
     resetGame();
     lastTime = performance.now();

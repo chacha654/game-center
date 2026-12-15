@@ -1,6 +1,25 @@
 export const COLS = 22;
 export const ROWS = 14;
 
+export let DIFFICULTY_LEVELS = 1;
+
+export function setDifficultyLevel(level) {
+    const parsedLevel = Number(level);
+    DIFFICULTY_LEVELS = Number.isInteger(parsedLevel) && parsedLevel >= 1 && parsedLevel <= 9
+        ? parsedLevel
+        : 1;
+}
+
+export function getDifficulty() {
+    const levelOffset = DIFFICULTY_LEVELS - 1;
+    return Object.freeze({
+        hpMultiplier: Math.pow(1.25, levelOffset),
+        speedMultiplier: Math.pow(1.1, levelOffset),
+        countMultiplier: Math.pow(1.25, levelOffset),
+        spawnIntervalMultiplier: Math.pow(0.85, levelOffset)
+    });
+}
+
 export const TILE = {
     FLOOR: 0,
     WALL: 1,
@@ -84,8 +103,8 @@ export const TRAP_TYPES = {
     }
 };
 
-// Carbot 风格野兽配置
-export const BEAST_TYPES = {
+// Carbot 风格野兽基础配置
+const BEAST_BASE_TYPES = {
     wolf: {
         id: 'wolf',
         name: '迅捷座狼',
@@ -145,8 +164,10 @@ export const BEAST_TYPES = {
     }
 };
 
+export const BEAST_TYPES = BEAST_BASE_TYPES;
+
 // 8 波兽潮配置
-export const WAVES_CONFIG = [
+const WAVES_BASE_CONFIG = [
     { bonus: 120, groups: [{ type: 'wolf', count: 8, interval: 1.1 }] },
     { bonus: 150, groups: [{ type: 'wolf', count: 8, interval: 0.9 }, { type: 'boar', count: 4, interval: 1.4 }] },
     { bonus: 180, groups: [{ type: 'boar', count: 7, interval: 1.1 }, { type: 'wolf', count: 8, interval: 0.7 }] },
@@ -156,6 +177,8 @@ export const WAVES_CONFIG = [
     { bonus: 320, groups: [{ type: 'wolf', count: 18, interval: 0.45 }, { type: 'bear', count: 4, interval: 2.0 }, { type: 'shaman', count: 5, interval: 1.2 }] },
     { bonus: 400, groups: [{ type: 'bear', count: 5, interval: 1.8 }, { type: 'boar', count: 14, interval: 0.65 }, { type: 'shaman', count: 6, interval: 1.0 }, { type: 'wolf', count: 20, interval: 0.4 }] }
 ];
+
+export const WAVES_CONFIG = WAVES_BASE_CONFIG;
 
 // 军械强化升级项
 export const UPGRADES_CONFIG = [
