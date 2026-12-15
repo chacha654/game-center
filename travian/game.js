@@ -600,11 +600,13 @@ import {
     },
   
     fastForwardOneHour() {
-      const gameHours = gameState.timeScale;
-      simulateElapsedTime(3600 * gameHours);
+      const savedScale = gameState.timeScale;
+      gameState.timeScale = 1;
+      simulateElapsedTime(3600 * savedScale);
+      gameState.timeScale = savedScale;
       saveGame();
       renderAll();
-      showToast(`⏩ 已快进 ${gameHours} 小时！双轨施工队列与资源产出已结算。`);
+      showToast('⏩ 已快进 1 小时！双轨施工队列与资源产出已结算。');
     },
   
     switchTab(tabName) {
