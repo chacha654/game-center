@@ -1,5 +1,9 @@
 export const SAVE_KEY = 'travian_economy_dual_track_v2';
+export const SAVE_BACKUP_KEY = `${SAVE_KEY}_backup`;
 export const TIME_SCALES = [1, 3, 10, 100];
+export const STARTING_GOLD = 100;
+export const INSTANT_FINISH_GOLD_COST = 1;
+export const FAST_FORWARD_GOLD_COST = 2;
 export const MAP_SIZE = 50;
 export const MAP_MIN = 1;
 export const MAP_MAX = 50;
@@ -11,12 +15,12 @@ export const FIELD_PRODUCTION_TABLE = [
 
 // 仓库/粮仓容量表 (0级 ~ 15级)
 export const STORAGE_CAPACITY_TABLE = [
-  800, 1200, 1700, 2300, 3100, 4000, 5000, 6300, 7800, 9600, 11800, 14400, 17600, 21400, 25900, 31300
+  800, 1200, 1700, 2300, 3100, 4000, 5000, 6300, 7800, 9600, 11800, 14400, 17600, 21400, 25900, 31300, 37900, 45700, 55100, 66400,80000
 ];
 
 // 中心大楼建造时间倍率 (0级 ~ 15级)
 export const MAIN_BUILDING_SPEED_TABLE = [
-  1.00, 0.96, 0.92, 0.88, 0.84, 0.80, 0.76, 0.73, 0.70, 0.67, 0.64, 0.61, 0.58, 0.55, 0.52, 0.50
+  1.00, 0.96, 0.92, 0.88, 0.84, 0.80, 0.76, 0.73, 0.70, 0.67, 0.64, 0.61, 0.58, 0.55, 0.52, 0.50, 0.48, 0.46, 0.44, 0.42, 0.4
 ];
 
 export const RESOURCE_META = {
@@ -30,7 +34,7 @@ export const BUILDINGS_META = {
   main_building: {
     name: '中心大楼',
     icon: '🏛️',
-    maxLevel: 15,
+    maxLevel: 20,
     baseCost: { wood: 70, clay: 40, iron: 60, crop: 20 },
     costMult: 1.28,
     baseTime: 30,
@@ -42,7 +46,7 @@ export const BUILDINGS_META = {
   warehouse: {
     name: '仓库',
     icon: '🏚️',
-    maxLevel: 15,
+    maxLevel: 20,
     baseCost: { wood: 130, clay: 160, iron: 90, crop: 40 },
     costMult: 1.28,
     baseTime: 35,
@@ -54,7 +58,7 @@ export const BUILDINGS_META = {
   granary: {
     name: '粮仓',
     icon: '🌾',
-    maxLevel: 15,
+    maxLevel: 20,
     baseCost: { wood: 80, clay: 100, iron: 70, crop: 20 },
     costMult: 1.28,
     baseTime: 30,
@@ -66,7 +70,7 @@ export const BUILDINGS_META = {
   marketplace: {
     name: '市场',
     icon: '⚖️',
-    maxLevel: 10,
+    maxLevel: 20,
     baseCost: { wood: 80, clay: 70, iron: 120, crop: 70 },
     costMult: 1.28,
     baseTime: 40,
@@ -74,6 +78,18 @@ export const BUILDINGS_META = {
     cp: 5,
     desc: '解锁 NPC 1:1 资源均分置换、与世界地图商站 1:1.2 贸易及跨分村资源输送。',
     effectText: (lvl) => `可用商人: ${lvl} 名 (单次跨村运载 ${lvl * 1000})`
+  },
+  research_institute: {
+    name: '研发所',
+    icon: '🔬',
+    maxLevel: 20,
+    baseCost: { wood: 220, clay: 160, iron: 90, crop: 40 },
+    costMult: 1.28,
+    baseTime: 50,
+    pop: 2,
+    cp: 3,
+    desc: '无需前置条件即可建造；研发仓储扩容技术，每级提高仓库与粮仓容量上限10%，研发等级最高20级且不能超过研发所等级。',
+    effectText: (lvl) => `当前可研发至 Lv.${Math.min(20, lvl)}`
   },
   residence: {
     name: '行宫',

@@ -1,7 +1,9 @@
 import {
     BUILDINGS_META,
+    FAST_FORWARD_GOLD_COST,
     FIELD_PRODUCTION_TABLE,
     FIELD_RING_POSITIONS,
+    INSTANT_FINISH_GOLD_COST,
     MAP_MAX,
     MAP_MIN,
     MAP_SIZE,
@@ -91,6 +93,8 @@ import {
   
     document.getElementById('cp-display').textContent = `${Math.floor(gameState.culturePoints).toLocaleString()} / ${reqCp.toLocaleString()}`;
     document.getElementById('cp-rate-display').textContent = `(+${stats.cpPerDay}/天)`;
+    document.getElementById('gold-display').textContent = `${gameState.gold}G`;
+    document.getElementById('fast-forward-button').disabled = gameState.gold < FAST_FORWARD_GOLD_COST;
   
     const selector = document.getElementById('village-selector');
     if (selector.options.length !== gameState.villages.length) {
@@ -110,7 +114,7 @@ import {
     });
   }
   
-  function renderSingleTrack(track, trackKey, badgeId, bodyId) {
+  function renderSingleTrack(track, trackKey, badgeId, bodyId, gold) {
     const count = (track.active ? 1 : 0) + track.queued.length;
     document.getElementById(badgeId).textContent = `${count} / 3 槽位`;
     const bodyEl = document.getElementById(bodyId);
@@ -144,8 +148,8 @@ import {
             <button onclick="cancelTrackTask('${trackKey}', 'active')" class="px-1.5 py-0.5 rounded bg-stone-200 hover:bg-stone-300 text-stone-700 text-[10px] font-semibold">
               取消(返80%)
             </button>
-            <button onclick="instantFinishTrack('${trackKey}')" class="travian-btn-gold px-2 py-0.5 rounded text-[10px] font-semibold">
-              ⚡ 全部秒完
+            <button onclick="instantFinishTrack('${trackKey}')" ${gold < INSTANT_FINISH_GOLD_COST ? 'disabled' : ''} class="travian-btn-gold px-2 py-0.5 rounded text-[10px] font-semibold">
+              ⚡ 全部秒完 (${INSTANT_FINISH_GOLD_COST}G)
             </button>
           </div>
         </div>
@@ -169,7 +173,7 @@ import {
     bodyEl.innerHTML = activeHtml + queuedHtml;
   }
   
-  export function renderDualTracks(village) {
+  export function renderDualTracks(village, gold) {
     const resTrack = village.resourceTrack;
     const bldTrack = village.buildingTrack;
   
@@ -195,14 +199,14 @@ import {
   
     if (hasResTask) {
       resCard.classList.remove('hidden');
-      renderSingleTrack(resTrack, 'resourceTrack', 'res-track-badge', 'res-track-body');
+      renderSingleTrack(resTrack, 'resourceTrack', 'res-track-badge', 'res-track-body', gold);
     } else {
       resCard.classList.add('hidden');
     }
   
     if (hasBldTask) {
       bldCard.classList.remove('hidden');
-      renderSingleTrack(bldTrack, 'buildingTrack', 'bld-track-badge', 'bld-track-body');
+      renderSingleTrack(bldTrack, 'buildingTrack', 'bld-track-badge', 'bld-track-body', gold);
     } else {
       bldCard.classList.add('hidden');
     }
@@ -225,7 +229,7 @@ import {
     const container = document.getElementById('resource-fields-container');
     container.innerHTML = '';
   
-    village.fields.forEach((field, idx) => {
+    village.fields.slice(0, FIELD_RING_POSITIONS.length).forEach((field, idx) => {
       const pos = FIELD_RING_POSITIONS[idx];
       const meta = RESOURCE_META[field.type];
       const isActive = village.resourceTrack.active && village.resourceTrack.active.targetId === field.id;
@@ -615,6 +619,31 @@ import {
           <button onclick="openMarketModal()" class="travian-btn-gold w-full py-2 rounded-lg font-bold text-xs">
             ⚖️ 打开市场 1:1 置换与跨村运输面板
           </button>
+        `;
+      } else if (eff.type === 'research_institute') {
+        const research = helpers.getStorageResearchDetails(village, stats.speedFactor);
+        const affordable = helpers.canAfford(village, research.cost);
+        const buttonLabel = research.researchLevel >= 20
+          ? '已达到20级研究上限'
+          : (research.canResearch
+            ? (affordable ? `立即研发至 Lv.${research.targetLevel}` : '资源不足')
+            : `需将研发所升至 Lv.${research.targetLevel}`);
+
+        extraSection = `
+          <div class="parchment-card p-2.5 rounded-lg space-y-2 tabular-nums">
+            <div class="font-bold text-amber-950">📦 仓库与粮仓扩容研究</div>
+            <div class="text-[11px] text-stone-700">
+              当前研究等级：<strong>${research.researchLevel} / 20</strong>
+              <span class="ml-1">容量加成：<strong>+${research.capacityBonus}%</strong></span>
+            </div>
+            <div class="text-[11px] text-stone-600">研发所等级 ${research.instituteLevel}，当前最多可研究至 Lv.${research.maxLevel}；每级容量 +10%。</div>
+            ${research.canResearch ? `
+              <div class="text-[11px] text-stone-700">本次费用（研发所同级升级费用 × 2）：🪵${research.cost.wood} 🧱${research.cost.clay} ⛏️${research.cost.iron} 🌾${research.cost.crop}</div>
+            ` : ''}
+            <button onclick="researchStorageCapacity()" ${(!research.canResearch || !affordable) ? 'disabled' : ''} class="travian-btn w-full py-2 rounded-lg font-bold text-xs">
+              ${buttonLabel}
+            </button>
+          </div>
         `;
       }
   

@@ -1,13 +1,18 @@
 import {
     BUILDINGS_META,
+    FAST_FORWARD_GOLD_COST,
     FIELD_PRODUCTION_TABLE,
+    FIELD_RING_POSITIONS,
+    INSTANT_FINISH_GOLD_COST,
     MAIN_BUILDING_SPEED_TABLE,
     MAP_MAX,
     MAP_MIN,
     MAP_SIZE,
     RESOURCE_META,
+    SAVE_BACKUP_KEY,
     SAVE_KEY,
     STORAGE_CAPACITY_TABLE,
+    STARTING_GOLD,
     TIME_SCALES
   } from './config.js';
   import {
@@ -30,6 +35,9 @@ import {
   let isDraggingMap = false;
   let dragStartMouse = { x: 0, y: 0 };
   let dragStartCenter = { x: 25, y: 25 };
+  const STORAGE_RESEARCH_MAX_LEVEL = 20;
+  const STORAGE_RESEARCH_CAPACITY_PER_LEVEL = 10;
+  const STORAGE_RESEARCH_COST_MULTIPLIER = 2;
   
   function seededRandom(x, y) {
     const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
@@ -147,6 +155,7 @@ import {
       isCapital,
       distribution,
       resources: { wood: 780, clay: 780, iron: 780, crop: 780 },
+      researchLevels: { storageCapacity: 0 },
       fields,
       slots,
       resourceTrack: { active: null, queued: [] },
@@ -180,6 +189,7 @@ import {
     return {
       lastTick: Date.now(),
       timeScale: 1,
+      gold: STARTING_GOLD,
       culturePoints: 150,
       villages: [starterVillage],
       currentVillageId: 'v_1',
@@ -190,6 +200,10 @@ import {
   function saveGame() {
     try {
       gameState.lastTick = Date.now();
+      const previousSave = localStorage.getItem(SAVE_KEY);
+      if (previousSave) {
+        localStorage.setItem(SAVE_BACKUP_KEY, previousSave);
+      }
       localStorage.setItem(SAVE_KEY, JSON.stringify(gameState));
     } catch (e) {
       console.error('保存失败:', e);
@@ -218,6 +232,12 @@ import {
     });
     if (!hasWarehouse) warehouseCap = 800;
     if (!hasGranary) granaryCap = 800;
+    const storageResearchLevel = village.researchLevels
+      ? village.researchLevels.storageCapacity || 0
+      : 0;
+    const storageCapacityMultiplier = 1 + (storageResearchLevel * STORAGE_RESEARCH_CAPACITY_PER_LEVEL) / 100;
+    warehouseCap = Math.round(warehouseCap * storageCapacityMultiplier);
+    granaryCap = Math.round(granaryCap * storageCapacityMultiplier);
   
     const bonus = { wood: 0, clay: 0, iron: 0, crop: 0 };
     village.slots.forEach(s => {
@@ -353,6 +373,32 @@ import {
     const rawTime = Math.round(meta.baseTime * Math.pow(1.40, fromLevel));
     const timeSec = Math.max(6, Math.round(rawTime * speedFactor));
     return { cost, timeSec };
+  }
+
+  function getStorageResearchDetails(village, speedFactor) {
+    const institute = village.slots.find(slot => slot.type === 'research_institute');
+    const researchLevel = village.researchLevels
+      ? village.researchLevels.storageCapacity || 0
+      : 0;
+    const instituteLevel = institute ? institute.level : 0;
+    const maxLevel = Math.min(STORAGE_RESEARCH_MAX_LEVEL, instituteLevel);
+    const baseCost = getBuildingUpgradeCost('research_institute', researchLevel, speedFactor).cost;
+    const cost = {
+      wood: Math.round(baseCost.wood * STORAGE_RESEARCH_COST_MULTIPLIER),
+      clay: Math.round(baseCost.clay * STORAGE_RESEARCH_COST_MULTIPLIER),
+      iron: Math.round(baseCost.iron * STORAGE_RESEARCH_COST_MULTIPLIER),
+      crop: Math.round(baseCost.crop * STORAGE_RESEARCH_COST_MULTIPLIER)
+    };
+
+    return {
+      researchLevel,
+      targetLevel: researchLevel + 1,
+      instituteLevel,
+      maxLevel,
+      capacityBonus: researchLevel * STORAGE_RESEARCH_CAPACITY_PER_LEVEL,
+      cost,
+      canResearch: researchLevel < maxLevel
+    };
   }
   
   function getNextVillageCpRequirement() {
@@ -538,7 +584,7 @@ import {
     const reqCp = getNextVillageCpRequirement();
   
     renderTopBar({ gameState, village, stats, reqCp });
-    renderDualTracks(village);
+    renderDualTracks(village, gameState.gold);
   
     if (activeTab === 'resources') {
       renderResourcesView({
@@ -588,6 +634,7 @@ import {
         getEffectiveSlotState,
         getFieldUpgradeCost,
         getBuildingUpgradeCost,
+        getStorageResearchDetails,
         canAfford,
         checkBuildingRequirements,
         getNextVillageCpRequirement
@@ -609,13 +656,18 @@ import {
     },
   
     fastForwardOneHour() {
+      if (gameState.gold < FAST_FORWARD_GOLD_COST) {
+        showToast(`金币不足！快进需要 ${FAST_FORWARD_GOLD_COST}G。`);
+        return;
+      }
+      gameState.gold -= FAST_FORWARD_GOLD_COST;
       const savedScale = gameState.timeScale;
       gameState.timeScale = 1;
       simulateElapsedTime(3600 * savedScale);
       gameState.timeScale = savedScale;
       saveGame();
       renderAll();
-      showToast(`⏩ 已快进 ${savedScale} 小时！双轨施工队列与资源产出已结算。`);
+      showToast(`⏩ 已消耗 ${FAST_FORWARD_GOLD_COST}G，快进 ${savedScale} 小时！双轨施工队列与资源产出已结算。`);
     },
   
     switchTab(tabName) {
@@ -728,6 +780,28 @@ import {
       saveGame();
       renderAll();
     },
+
+    researchStorageCapacity() {
+      const village = getCurrentVillage();
+      const stats = getVillageStats(village);
+      const research = getStorageResearchDetails(village, stats.speedFactor);
+      if (!research.canResearch) {
+        showToast(research.researchLevel >= STORAGE_RESEARCH_MAX_LEVEL
+          ? '⚠️ 仓储扩容研发已达到20级上限！'
+          : `⚠️ 需先将研发所升至 Lv.${research.targetLevel} 才能继续研发！`);
+        return;
+      }
+      if (!canAfford(village, research.cost)) {
+        showToast('❌ 资源不足，无法进行仓储扩容研发！');
+        return;
+      }
+
+      spendResources(village, research.cost);
+      village.researchLevels.storageCapacity = research.targetLevel;
+      saveGame();
+      renderAll();
+      showToast(`🔬 仓储扩容研发升至 Lv.${research.targetLevel}，仓库与粮仓容量提高至 +${research.capacityBonus + STORAGE_RESEARCH_CAPACITY_PER_LEVEL}%！`);
+    },
   
     cancelTrackTask(trackKey, slotRole, queueIndex = 0) {
       const village = getCurrentVillage();
@@ -778,12 +852,18 @@ import {
       const village = getCurrentVillage();
       const track = village[trackKey];
       if (!track.active && track.queued.length === 0) return;
+      if (gameState.gold < INSTANT_FINISH_GOLD_COST) {
+        showToast(`金币不足！秒完需要 ${INSTANT_FINISH_GOLD_COST}G。`);
+        return;
+      }
+      gameState.gold -= INSTANT_FINISH_GOLD_COST;
       while (track.active || track.queued.length > 0) {
         if (!track.active) track.active = track.queued.shift();
         completeTrackActiveTask(village, trackKey);
       }
       saveGame();
       renderAll();
+      showToast(`⚡ 已消耗 ${INSTANT_FINISH_GOLD_COST}G，完成整条施工队列！`);
     },
   
     trainSettler() {
@@ -1021,6 +1101,7 @@ import {
   
     executeResetGame() {
       localStorage.removeItem(SAVE_KEY);
+      localStorage.removeItem(SAVE_BACKUP_KEY);
       gameState = createInitialState();
       selectedTarget = { kind: 'field', id: 0 };
       mapCenter = { x: 25, y: 25 };
@@ -1096,13 +1177,129 @@ import {
     });
   }
   
+  function getResourceDistributionTotal(distribution) {
+    return Object.keys(RESOURCE_META).reduce((total, type) => total + distribution[type], 0);
+  }
+
+  function getResourceDistributionFromFields(fields) {
+    const distribution = { wood: 0, clay: 0, iron: 0, crop: 0 };
+    fields.forEach(field => {
+      if (Object.prototype.hasOwnProperty.call(distribution, field.type)) {
+        distribution[field.type]++;
+      }
+    });
+    return distribution;
+  }
+
+  function formatResourceDistributionLabel(distribution, label, wasExpanded) {
+    const suffixIndex = typeof label === 'string' ? label.indexOf(' ') : -1;
+    let suffix = suffixIndex < 0 ? '' : label.slice(suffixIndex);
+    if (wasExpanded) {
+      suffix = suffix.replace('(十二田)', '(九田)').replace('(十八田)', '(十五田)');
+    }
+    return `${distribution.wood}-${distribution.clay}-${distribution.iron}-${distribution.crop}${suffix}`;
+  }
+
+  function restoreOriginalResourceFields(state) {
+    const fieldLimit = FIELD_RING_POSITIONS.length;
+    const expandedFieldCount = fieldLimit + 12;
+    let changed = false;
+
+    state.villages.forEach(village => {
+      const originalFields = village.fields;
+      const fields = originalFields.slice(0, fieldLimit);
+      const fieldsRemoved = fields.length !== originalFields.length;
+      const distributionWasExpanded = village.distribution &&
+        getResourceDistributionTotal(village.distribution) === expandedFieldCount;
+      if (fieldsRemoved) {
+        village.fields = fields;
+        changed = true;
+      }
+      if (fieldsRemoved || distributionWasExpanded) {
+        village.distribution = getResourceDistributionFromFields(fields);
+        changed = true;
+      }
+
+      const track = village.resourceTrack;
+      if (!track) return;
+      const fieldIds = new Set(fields.map(field => field.id));
+      const cancelledTasks = [];
+      if (track.active && !fieldIds.has(track.active.targetId)) {
+        cancelledTasks.push(track.active);
+        track.active = null;
+      }
+      track.queued = track.queued.filter(task => {
+        if (fieldIds.has(task.targetId)) return true;
+        cancelledTasks.push(task);
+        return false;
+      });
+
+      if (cancelledTasks.length > 0) {
+        const stats = getVillageStats(village);
+        cancelledTasks.forEach(task => {
+          const { cost } = getFieldUpgradeCost(task.buildingType, task.targetLevel - 1, stats.speedFactor);
+          refundResources(village, stats, cost, 0.8);
+        });
+        changed = true;
+      }
+      if (!track.active && track.queued.length > 0) {
+        track.active = track.queued.shift();
+      }
+    });
+
+    Object.values(state.worldMap).forEach(tile => {
+      if (tile.kind === 'player_village') {
+        const village = state.villages.find(item => item.id === tile.villageId);
+        if (!village) return;
+        const expectedLabel = formatResourceDistributionLabel(village.distribution, tile.label, false);
+        if (!tile.distribution ||
+            getResourceDistributionTotal(tile.distribution) !== 18 ||
+            Object.keys(RESOURCE_META).some(type => tile.distribution[type] !== village.distribution[type]) ||
+            tile.label !== expectedLabel) {
+          tile.distribution = { ...village.distribution };
+          tile.label = expectedLabel;
+          changed = true;
+        }
+        return;
+      }
+
+      if (tile.distribution && getResourceDistributionTotal(tile.distribution) === expandedFieldCount) {
+        const distribution = {};
+        Object.keys(RESOURCE_META).forEach(type => {
+          distribution[type] = tile.distribution[type] - 3;
+        });
+        tile.distribution = distribution;
+        tile.label = formatResourceDistributionLabel(distribution, tile.label, true);
+        changed = true;
+      }
+    });
+
+    return changed;
+  }
+
   function loadGame() {
+    let raw;
     try {
-      const raw = localStorage.getItem(SAVE_KEY);
-      if (raw) {
+      raw = localStorage.getItem(SAVE_KEY);
+      if (raw === null) {
+        raw = localStorage.getItem(SAVE_BACKUP_KEY);
+        if (raw !== null) {
+          localStorage.setItem(SAVE_KEY, raw);
+        }
+      }
+      if (raw !== null) {
         const parsed = JSON.parse(raw);
         if (parsed && parsed.villages && parsed.villages.length > 0 && parsed.worldMap) {
           gameState = parsed;
+          let stateChanged = false;
+          const savedGold = Number(gameState.gold);
+          const gold = gameState.gold !== undefined && gameState.gold !== null && Number.isFinite(savedGold)
+            ? Math.max(0, Math.floor(savedGold))
+            : STARTING_GOLD;
+          if (gameState.gold !== gold) {
+            stateChanged = true;
+          }
+          gameState.gold = gold;
           gameState.villages.forEach(village => {
             ['resourceTrack', 'buildingTrack'].forEach(trackKey => {
               const track = village[trackKey];
@@ -1111,6 +1308,22 @@ import {
               }
             });
           });
+          stateChanged = restoreOriginalResourceFields(gameState) || stateChanged;
+          gameState.villages.forEach(village => {
+            const institute = village.slots.find(slot => slot.type === 'research_institute');
+            const maxResearchLevel = Math.min(STORAGE_RESEARCH_MAX_LEVEL, institute ? institute.level : 0);
+            const savedResearchLevel = village.researchLevels
+              ? village.researchLevels.storageCapacity
+              : undefined;
+            const researchLevel = Math.min(maxResearchLevel, Math.max(0, Math.floor(Number(savedResearchLevel) || 0)));
+            if (!village.researchLevels || savedResearchLevel !== researchLevel) {
+              stateChanged = true;
+            }
+            village.researchLevels = {
+              ...(village.researchLevels || {}),
+              storageCapacity: researchLevel
+            };
+          });
           const now = Date.now();
           const elapsedSec = Math.min(3600 * 8, Math.max(0, (now - gameState.lastTick) / 1000));
           gameState.lastTick = now;
@@ -1118,18 +1331,34 @@ import {
             simulateElapsedTime(elapsedSec);
             showToast(`欢迎回来！已结算离线 ${formatDuration(Math.floor(elapsedSec))} 的双线建造与资源产出。`);
           }
-          return;
+          if (stateChanged) saveGame();
+          return true;
         }
+        throw new Error('存档格式无效');
       }
     } catch (e) {
-      console.error('读取存档失败:', e);
+      console.error('读取存档失败，未覆盖原存档:', e);
+      try {
+        const backup = localStorage.getItem(SAVE_BACKUP_KEY);
+        if (backup && backup !== raw) {
+          localStorage.setItem(SAVE_KEY, backup);
+          return loadGame();
+        }
+      } catch (backupError) {
+        console.error('读取存档备份失败:', backupError);
+      }
+      return false;
     }
     gameState = createInitialState();
     saveGame();
+    return true;
   }
   
   function init() {
-    loadGame();
+    if (!loadGame()) {
+      showToast('❌ 存档读取失败，已保留原存档。请检查开发者控制台。');
+      return;
+    }
     setupMapInteractions();
   
     document.getElementById('village-selector').addEventListener('change', e => {
@@ -1156,7 +1385,7 @@ import {
         stats: getVillageStats(village),
         reqCp: getNextVillageCpRequirement()
       });
-      renderDualTracks(village);
+      renderDualTracks(village, gameState.gold);
       if (constructionCompleted || (activeTab === 'map' && village.activeExpedition)) {
         renderAll();
       }
