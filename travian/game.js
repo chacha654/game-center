@@ -7,7 +7,8 @@ import {
     MAP_SIZE,
     RESOURCE_META,
     SAVE_KEY,
-    STORAGE_CAPACITY_TABLE
+    STORAGE_CAPACITY_TABLE,
+    TIME_SCALES
   } from './config.js';
   import {
     formatDuration,
@@ -428,6 +429,7 @@ import {
   function advanceTrackTime(village, trackKey, availableSec) {
     const track = village[trackKey];
     let timeLeft = availableSec;
+    let completedTask = false;
   
     while (timeLeft > 0 && track.active) {
       if (track.active.remainingSec > timeLeft) {
@@ -436,8 +438,10 @@ import {
       } else {
         timeLeft -= track.active.remainingSec;
         completeTrackActiveTask(village, trackKey);
+        completedTask = true;
       }
     }
+    return completedTask;
   }
   
   function finishOasisExpedition(village) {
@@ -456,6 +460,7 @@ import {
   
   function simulateElapsedTime(realSeconds) {
     const gameSeconds = realSeconds * gameState.timeScale;
+    let currentVillageConstructionCompleted = false;
   
     gameState.villages.forEach(village => {
       const stats = getVillageStats(village);
@@ -468,8 +473,11 @@ import {
   
       gameState.culturePoints += (stats.cpPerDay / 86400) * gameSeconds;
   
-      advanceTrackTime(village, 'resourceTrack', gameSeconds);
-      advanceTrackTime(village, 'buildingTrack', gameSeconds);
+      const resourceTaskCompleted = advanceTrackTime(village, 'resourceTrack', gameSeconds);
+      const buildingTaskCompleted = advanceTrackTime(village, 'buildingTrack', gameSeconds);
+      if (village.id === gameState.currentVillageId && (resourceTaskCompleted || buildingTaskCompleted)) {
+        currentVillageConstructionCompleted = true;
+      }
   
       if (village.activeExpedition) {
         village.activeExpedition.remainingSec -= gameSeconds;
@@ -478,6 +486,7 @@ import {
         }
       }
     });
+    return currentVillageConstructionCompleted;
   }
   
   function checkBuildingRequirements(village, buildingType) {
@@ -589,6 +598,10 @@ import {
   // 挂载到 window 供 HTML 内联事件调用
   Object.assign(window, {
     setTimeScale(scale) {
+      if (!TIME_SCALES.includes(scale)) {
+        console.error(`不支持的游戏时间流速: ${scale}`);
+        return;
+      }
       gameState.timeScale = scale;
       saveGame();
       renderAll();
@@ -598,11 +611,11 @@ import {
     fastForwardOneHour() {
       const savedScale = gameState.timeScale;
       gameState.timeScale = 1;
-      simulateElapsedTime(3600);
+      simulateElapsedTime(3600 * savedScale);
       gameState.timeScale = savedScale;
       saveGame();
       renderAll();
-      showToast('⏩ 已快进 1 小时！双轨施工队列与资源产出已结算。');
+      showToast(`⏩ 已快进 ${savedScale} 小时！双轨施工队列与资源产出已结算。`);
     },
   
     switchTab(tabName) {
@@ -1131,7 +1144,7 @@ import {
       const dt = (now - lastFrameTime) / 1000;
       lastFrameTime = now;
   
-      simulateElapsedTime(dt);
+      const constructionCompleted = simulateElapsedTime(dt);
       const village = getCurrentVillage();
       renderTopBar({
         gameState,
@@ -1140,7 +1153,7 @@ import {
         reqCp: getNextVillageCpRequirement()
       });
       renderDualTracks(village);
-      if (activeTab === 'map' && village.activeExpedition) {
+      if (constructionCompleted || (activeTab === 'map' && village.activeExpedition)) {
         renderAll();
       }
   
