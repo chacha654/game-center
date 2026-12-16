@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>GALAXIAN - 经典街机版 (1200x800)</title>
+    <title>GALAXIAN - 经典街机版 (1000x800)</title>
     <!-- 引入复古街机像素字体 -->
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
     <style>
@@ -128,13 +128,13 @@
             box-shadow: 0 0 10px rgba(0, 210, 255, 0.35), 0 3px 0 #090c14;
         }
 
-        /* 屏幕包装层：支持小屏幕等比缩放同时保持内部逻辑 1200x800 */
+        /* 屏幕包装层：支持小屏幕等比缩放同时保持内部逻辑 1000x800 */
         .screen-bezel {
             position: relative;
-            width: 1200px;
+            width: 1000px;
             max-width: calc(100vw - 36px);
             max-height: calc(100dvh - 110px);
-            aspect-ratio: 1200 / 800;
+            aspect-ratio: 1000 / 800;
             height: auto;
             background: #000000;
             border-radius: 10px;
@@ -271,7 +271,7 @@
         <div class="arcade-top-bar">
             <div class="brand-badge">
                 <div class="brand-dot"></div>
-                <span class="brand-text-full">NAMCO 1979 TRIBUTE // 1200×800 ARCADE</span>
+                <span class="brand-text-full">NAMCO 1979 TRIBUTE // 1000×800 ARCADE</span>
                 <span class="brand-text-short">GALAXIAN 1979</span>
             </div>
             <div class="controls-group">
@@ -282,9 +282,9 @@
             </div>
         </div>
 
-        <!-- 主屏幕容器 (逻辑分辨率 1200x800) -->
+        <!-- 主屏幕容器 (逻辑分辨率 1000x800) -->
         <div class="screen-bezel">
-            <canvas id="gameCanvas" width="1200" height="800"></canvas>
+            <canvas id="gameCanvas" width="1000" height="800"></canvas>
             <div id="crtOverlay" class="crt-overlay"></div>
         </div>
 
@@ -304,7 +304,7 @@
     <script>
     /**
      * ============================================================================
-     * GALAXIAN 经典街机版 (1200x800)
+     * GALAXIAN 经典街机版 (1000x800)
      * 纯原生 HTML5 Canvas + Web Audio API 8-Bit 合成音效 + 像素矩阵精灵渲染
      * ============================================================================
      */
@@ -711,7 +711,7 @@
     // ============================================================================
     // 3. 游戏核心配置与状态管理
     // ============================================================================
-    const CANVAS_W = 1200;
+    const CANVAS_W = 1000;
     const CANVAS_H = 800;
 
     // 编队配置：严格遵循 6 行经典阵型
@@ -732,7 +732,7 @@
             this.sound = new RetroSoundEngine();
 
             // 持久化最高分
-            this.highScore = parseInt(localStorage.getItem('galaxian_1200_highscore') || '5000', 10);
+            this.highScore = parseInt(localStorage.getItem('galaxian_1000_highscore') || '5000', 10);
             this.score = 0;
             this.extraLifeAwarded = false;
 
@@ -788,7 +788,7 @@
                 centerX: CANVAS_W / 2,
                 topY: 118,
                 dir: 1,
-                speed: 85,
+                speed: 40,
                 colSpacing: 74,
                 animTimer: 0,
                 animFrame: 0
@@ -999,7 +999,7 @@
             this.formation.topY = 118;
             this.formation.dir = 1;
             // 编队左右移动速度随关卡递增
-            this.formation.speed = Math.min(210, 82 + (stageNum - 1) * 14);
+            this.formation.speed = Math.min(210, 40 + (stageNum - 1) * 14);
 
             // 俯冲频率随关卡加快
             this.diveScheduler.interval = Math.max(0.85, 2.35 - (stageNum - 1) * 0.18);
@@ -1041,7 +1041,7 @@
             this.score += pts;
             if (this.score > this.highScore) {
                 this.highScore = this.score;
-                localStorage.setItem('galaxian_1200_highscore', String(this.highScore));
+                localStorage.setItem('galaxian_1000_highscore', String(this.highScore));
             }
             if (!this.extraLifeAwarded && this.score >= 10000) {
                 this.extraLifeAwarded = true;
@@ -1536,7 +1536,7 @@
         }
 
         // ========================================================================
-        // 5. 高清像素矩阵渲染管线 (1200x800)
+        // 5. 高清像素矩阵渲染管线 (1000x800)
         // ========================================================================
         render() {
             const ctx = this.ctx;
