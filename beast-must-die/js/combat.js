@@ -194,7 +194,7 @@ export function fireSniperBolt() {
     const dy = aimY - sniper.y;
     const dist = Math.max(0.1, Math.hypot(dx, dy));
     sniper.aimAngle = Math.atan2(dy, dx);
-    const speed = 56;
+    const speed = 28;
 
     sfx.playSnipe();
 

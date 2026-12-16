@@ -106,8 +106,8 @@ import {
   }
   
   function renderSingleTrack(track, trackKey, badgeId, bodyId) {
-    const count = (track.active ? 1 : 0) + (track.queued ? 1 : 0);
-    document.getElementById(badgeId).textContent = `${count} / 2 槽位`;
+    const count = (track.active ? 1 : 0) + track.queued.length;
+    document.getElementById(badgeId).textContent = `${count} / 3 槽位`;
     const bodyEl = document.getElementById(bodyId);
   
     const getTaskTitle = (task) => {
@@ -147,22 +147,19 @@ import {
       `;
     }
   
-    let queuedHtml = '';
-    if (track.queued) {
-      queuedHtml = `
+    const queuedHtml = track.queued.map((task, index) => `
         <div class="bg-amber-50/95 border border-amber-300/80 rounded-md px-2 py-1 flex items-center justify-between gap-1">
           <div class="truncate flex items-center gap-1">
-            <span class="text-[10px] font-bold text-amber-800 shrink-0">⏳ 排队:</span>
+            <span class="text-[10px] font-bold text-amber-800 shrink-0">⏳ 排队 ${index + 1}:</span>
             <span class="text-[11px] font-semibold text-stone-800 truncate">
-              ${getTaskTitle(track.queued)} <span class="text-amber-700">→ Lv.${track.queued.targetLevel}</span>
+              ${getTaskTitle(task)} <span class="text-amber-700">→ Lv.${task.targetLevel}</span>
             </span>
           </div>
-          <button onclick="cancelTrackTask('${trackKey}', 'queued')" class="px-1.5 py-0.5 rounded bg-stone-200 hover:bg-stone-300 text-stone-700 text-[10px] font-semibold shrink-0">
+          <button onclick="cancelTrackTask('${trackKey}', 'queued', ${index})" class="px-1.5 py-0.5 rounded bg-stone-200 hover:bg-stone-300 text-stone-700 text-[10px] font-semibold shrink-0">
             取消
           </button>
         </div>
-      `;
-    }
+      `).join('');
   
     bodyEl.innerHTML = activeHtml + queuedHtml;
   }
@@ -171,8 +168,8 @@ import {
     const resTrack = village.resourceTrack;
     const bldTrack = village.buildingTrack;
   
-    const hasResTask = Boolean(resTrack.active || resTrack.queued);
-    const hasBldTask = Boolean(bldTrack.active || bldTrack.queued);
+    const hasResTask = Boolean(resTrack.active || resTrack.queued.length);
+    const hasBldTask = Boolean(bldTrack.active || bldTrack.queued.length);
   
     const wrapperPanel = document.getElementById('construction-queues-panel');
     const resCard = document.getElementById('res-track-card');
@@ -227,7 +224,7 @@ import {
       const pos = FIELD_RING_POSITIONS[idx];
       const meta = RESOURCE_META[field.type];
       const isActive = village.resourceTrack.active && village.resourceTrack.active.targetId === field.id;
-      const isQueued = village.resourceTrack.queued && village.resourceTrack.queued.targetId === field.id;
+      const isQueued = village.resourceTrack.queued.some(task => task.targetId === field.id);
       const isSelected = selectedTarget && selectedTarget.kind === 'field' && selectedTarget.id === field.id;
   
       const btn = document.createElement('button');
@@ -262,11 +259,12 @@ import {
   
     village.slots.forEach(slot => {
       const isActive = village.buildingTrack.active && village.buildingTrack.active.targetId === slot.id;
-      const isQueued = village.buildingTrack.queued && village.buildingTrack.queued.targetId === slot.id;
+      const queuedTask = village.buildingTrack.queued.find(task => task.targetId === slot.id);
+      const isQueued = Boolean(queuedTask);
       const isSelected = selectedTarget && selectedTarget.kind === 'slot' && selectedTarget.id === slot.id;
   
       const displayType = slot.type
-        || (isActive ? village.buildingTrack.active.buildingType : (isQueued ? village.buildingTrack.queued.buildingType : null));
+        || (isActive ? village.buildingTrack.active.buildingType : (isQueued ? queuedTask.buildingType : null));
   
       const card = document.createElement('button');
       card.onclick = () => onSelectSlot(slot.id);
@@ -463,7 +461,7 @@ import {
       const maxLvl = village.isCapital ? 12 : 10;
       const effLvl = helpers.getEffectiveFieldLevel(village, field.id);
       const track = village.resourceTrack;
-      const trackFull = Boolean(track.active && track.queued);
+      const trackFull = track.queued.length >= 2;
   
       const curProd = FIELD_PRODUCTION_TABLE[field.level];
       const targetNextLvl = effLvl + 1;
@@ -525,7 +523,7 @@ import {
   
           <button onclick="enqueueFieldUpgrade(${field.id})" ${(!affordable || trackFull) ? 'disabled' : ''}
             class="travian-btn w-full py-2.5 rounded-xl font-bold text-sm shadow">
-            ${trackFull ? '资源田施工队已满 (2/2)' : (affordable ? btnActionLabel : '资源不足')}
+            ${trackFull ? '资源田施工队已满 (3/3)' : (affordable ? btnActionLabel : '资源不足')}
           </button>
         </div>
       `;
@@ -538,11 +536,11 @@ import {
   
       const eff = helpers.getEffectiveSlotState(village, slot.id);
       const track = village.buildingTrack;
-      const trackFull = Boolean(track.active && track.queued);
+      const trackFull = track.queued.length >= 2;
   
       if (!eff.type) {
         titleEl.textContent = `🏗️ 建筑空地 #${slot.id + 1}`;
-        subEl.textContent = !track.active ? '施工槽空闲' : (!track.queued ? '可加入排队槽' : '施工队已满');
+        subEl.textContent = !track.active ? '施工槽空闲' : (track.queued.length < 2 ? '可加入排队槽' : '施工队已满');
   
         const listHtml = Object.entries(BUILDINGS_META).map(([key, meta]) => {
           const reqErr = helpers.checkBuildingRequirements(village, key);
@@ -567,7 +565,7 @@ import {
                 ? `<div class="text-[11px] text-amber-800 bg-amber-100/80 px-2 py-1 rounded">🔒 ${reqErr}</div>`
                 : `<button onclick="enqueueBuildingUpgrade(${slot.id}, '${key}')" ${(!affordable || trackFull) ? 'disabled' : ''}
                     class="travian-btn w-full py-1.5 rounded-lg font-semibold text-xs">
-                    ${trackFull ? '村内施工队已满 (2/2)' : (affordable ? btnLabel : '资源不足')}
+                    ${trackFull ? '村内施工队已满 (3/3)' : (affordable ? btnLabel : '资源不足')}
                   </button>`
               }
             </div>
@@ -641,7 +639,7 @@ import {
   
             <button onclick="enqueueBuildingUpgrade(${slot.id}, '${eff.type}')" ${(!affordable || trackFull) ? 'disabled' : ''}
               class="travian-btn w-full py-2.5 rounded-xl font-bold text-sm shadow">
-              ${trackFull ? '村内施工队已满 (2/2)' : (affordable ? btnActionLabel : '资源不足')}
+              ${trackFull ? '村内施工队已满 (3/3)' : (affordable ? btnActionLabel : '资源不足')}
             </button>
           ` : `
             <div class="p-2.5 rounded-lg bg-amber-100 text-amber-900 font-bold text-center">🏆 该建筑已达到（或已排队至）最高等级</div>

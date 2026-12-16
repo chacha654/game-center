@@ -148,8 +148,8 @@ import {
       resources: { wood: 780, clay: 780, iron: 780, crop: 780 },
       fields,
       slots,
-      resourceTrack: { active: null, queued: null },
-      buildingTrack: { active: null, queued: null },
+      resourceTrack: { active: null, queued: [] },
+      buildingTrack: { active: null, queued: [] },
       settlers: 0,
       oases: [],
       activeExpedition: null
@@ -295,9 +295,9 @@ import {
     if (track.active && track.active.targetId === fieldId) {
       lvl = Math.max(lvl, track.active.targetLevel);
     }
-    if (track.queued && track.queued.targetId === fieldId) {
-      lvl = Math.max(lvl, track.queued.targetLevel);
-    }
+    track.queued.forEach(task => {
+      if (task.targetId === fieldId) lvl = Math.max(lvl, task.targetLevel);
+    });
     return lvl;
   }
   
@@ -311,10 +311,12 @@ import {
       type = track.active.buildingType;
       level = Math.max(level, track.active.targetLevel);
     }
-    if (track.queued && track.queued.targetId === slotId) {
-      type = track.queued.buildingType;
-      level = Math.max(level, track.queued.targetLevel);
-    }
+    track.queued.forEach(task => {
+      if (task.targetId === slotId) {
+        type = task.buildingType;
+        level = Math.max(level, task.targetLevel);
+      }
+    });
     return { type, level };
   }
   
@@ -406,8 +408,8 @@ import {
       }
     }
   
-    if (track.queued) {
-      const nextTask = track.queued;
+    if (track.queued.length > 0) {
+      const nextTask = track.queued.shift();
       const stats = getVillageStats(village);
       const recalculated = trackKey === 'resourceTrack'
         ? getFieldUpgradeCost(nextTask.buildingType, nextTask.targetLevel - 1, stats.speedFactor).timeSec
@@ -418,7 +420,6 @@ import {
         remainingSec: recalculated,
         totalSec: recalculated
       };
-      track.queued = null;
     } else {
       track.active = null;
     }
@@ -488,9 +489,9 @@ import {
     if (village.buildingTrack.active) {
       allPlannedBuildings.push({ type: village.buildingTrack.active.buildingType, level: village.buildingTrack.active.targetLevel });
     }
-    if (village.buildingTrack.queued) {
-      allPlannedBuildings.push({ type: village.buildingTrack.queued.buildingType, level: village.buildingTrack.queued.targetLevel });
-    }
+    village.buildingTrack.queued.forEach(task => {
+      allPlannedBuildings.push({ type: task.buildingType, level: task.targetLevel });
+    });
   
     if (buildingType === 'warehouse' || buildingType === 'granary') {
       const existing = allPlannedBuildings.filter(b => b.type === buildingType);
@@ -631,8 +632,8 @@ import {
     enqueueFieldUpgrade(fieldId) {
       const village = getCurrentVillage();
       const track = village.resourceTrack;
-      if (track.active && track.queued) {
-        showToast('⚠️ 资源田施工队已满（1施工 + 1排队），请等待当前施工完成！');
+      if (track.queued.length >= 2) {
+        showToast('⚠️ 资源田施工队已满（1施工 + 2排队），请等待队列推进！');
         return;
       }
       const field = village.fields.find(f => f.id === fieldId);
@@ -661,8 +662,8 @@ import {
         track.active = newTask;
         showToast(`🔨 [资源田施工] ${RESOURCE_META[field.type].name} → Lv.${newTask.targetLevel} 开始施工！`);
       } else {
-        track.queued = newTask;
-        showToast(`⏳ [资源田排队] ${RESOURCE_META[field.type].name} → Lv.${newTask.targetLevel} 已加入等待槽！`);
+        track.queued.push(newTask);
+        showToast(`⏳ [资源田排队] ${RESOURCE_META[field.type].name} → Lv.${newTask.targetLevel} 已加入等待队列！`);
       }
       saveGame();
       renderAll();
@@ -671,8 +672,8 @@ import {
     enqueueBuildingUpgrade(slotId, buildingType) {
       const village = getCurrentVillage();
       const track = village.buildingTrack;
-      if (track.active && track.queued) {
-        showToast('⚠️ 村内建筑施工队已满（1施工 + 1排队），请等待当前施工完成！');
+      if (track.queued.length >= 2) {
+        showToast('⚠️ 村内建筑施工队已满（1施工 + 2排队），请等待队列推进！');
         return;
       }
       const eff = getEffectiveSlotState(village, slotId);
@@ -708,45 +709,52 @@ import {
         track.active = newTask;
         showToast(`🔨 [村内施工] ${meta.name} → Lv.${newTask.targetLevel} 开始施工！`);
       } else {
-        track.queued = newTask;
-        showToast(`⏳ [村内排队] ${meta.name} → Lv.${newTask.targetLevel} 已加入等待槽！`);
+        track.queued.push(newTask);
+        showToast(`⏳ [村内排队] ${meta.name} → Lv.${newTask.targetLevel} 已加入等待队列！`);
       }
       saveGame();
       renderAll();
     },
   
-    cancelTrackTask(trackKey, slotRole) {
+    cancelTrackTask(trackKey, slotRole, queueIndex = 0) {
       const village = getCurrentVillage();
       const track = village[trackKey];
       const stats = getVillageStats(village);
   
       if (slotRole === 'queued') {
-        const qTask = track.queued;
+        const qTask = track.queued[queueIndex];
         if (!qTask) return;
-        const refund = trackKey === 'resourceTrack'
-          ? getFieldUpgradeCost(qTask.buildingType, qTask.targetLevel - 1, stats.speedFactor).cost
-          : getBuildingUpgradeCost(qTask.buildingType, qTask.targetLevel - 1, stats.speedFactor).cost;
-        refundResources(village, stats, refund, 0.8);
-        track.queued = null;
-        showToast('↩️ 已取消排队任务，返还 80% 资源。');
+        const tail = track.queued.splice(queueIndex);
+        const cancelledTasks = tail.filter((task, index) =>
+          index === 0 || task.targetId === qTask.targetId
+        );
+        track.queued.push(...tail.filter((task, index) =>
+          index > 0 && task.targetId !== qTask.targetId
+        ));
+        cancelledTasks.forEach(task => {
+          const refund = trackKey === 'resourceTrack'
+            ? getFieldUpgradeCost(task.buildingType, task.targetLevel - 1, stats.speedFactor).cost
+            : getBuildingUpgradeCost(task.buildingType, task.targetLevel - 1, stats.speedFactor).cost;
+          refundResources(village, stats, refund, 0.8);
+        });
+        showToast(`↩️ 已取消 ${cancelledTasks.length} 个排队任务，返还 80% 资源。`);
       } else if (slotRole === 'active') {
         const aTask = track.active;
         if (!aTask) return;
-        if (track.queued && track.queued.targetId === aTask.targetId) {
-          const qTask = track.queued;
+        const dependentTasks = track.queued.filter(task => task.targetId === aTask.targetId);
+        track.queued = track.queued.filter(task => task.targetId !== aTask.targetId);
+        dependentTasks.forEach(task => {
           const refundQ = trackKey === 'resourceTrack'
-            ? getFieldUpgradeCost(qTask.buildingType, qTask.targetLevel - 1, stats.speedFactor).cost
-            : getBuildingUpgradeCost(qTask.buildingType, qTask.targetLevel - 1, stats.speedFactor).cost;
+            ? getFieldUpgradeCost(task.buildingType, task.targetLevel - 1, stats.speedFactor).cost
+            : getBuildingUpgradeCost(task.buildingType, task.targetLevel - 1, stats.speedFactor).cost;
           refundResources(village, stats, refundQ, 0.8);
-          track.queued = null;
-        }
+        });
         const refundA = trackKey === 'resourceTrack'
           ? getFieldUpgradeCost(aTask.buildingType, aTask.targetLevel - 1, stats.speedFactor).cost
           : getBuildingUpgradeCost(aTask.buildingType, aTask.targetLevel - 1, stats.speedFactor).cost;
         refundResources(village, stats, refundA, 0.8);
   
-        track.active = track.queued ? track.queued : null;
-        if (track.queued) track.queued = null;
+        track.active = track.queued.length > 0 ? track.queued.shift() : null;
         showToast('↩️ 已取消当前施工任务，返还 80% 资源。');
       }
       saveGame();
@@ -1078,6 +1086,14 @@ import {
         const parsed = JSON.parse(raw);
         if (parsed && parsed.villages && parsed.villages.length > 0 && parsed.worldMap) {
           gameState = parsed;
+          gameState.villages.forEach(village => {
+            ['resourceTrack', 'buildingTrack'].forEach(trackKey => {
+              const track = village[trackKey];
+              if (!Array.isArray(track.queued)) {
+                track.queued = track.queued ? [track.queued] : [];
+              }
+            });
+          });
           const now = Date.now();
           const elapsedSec = Math.min(3600 * 8, Math.max(0, (now - gameState.lastTick) / 1000));
           gameState.lastTick = now;
