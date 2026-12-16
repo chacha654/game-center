@@ -776,8 +776,12 @@ import {
   
     instantFinishTrack(trackKey) {
       const village = getCurrentVillage();
-      if (!village[trackKey].active) return;
-      completeTrackActiveTask(village, trackKey);
+      const track = village[trackKey];
+      if (!track.active && track.queued.length === 0) return;
+      while (track.active || track.queued.length > 0) {
+        if (!track.active) track.active = track.queued.shift();
+        completeTrackActiveTask(village, trackKey);
+      }
       saveGame();
       renderAll();
     },

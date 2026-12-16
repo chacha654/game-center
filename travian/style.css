@@ -36,6 +36,36 @@
     border: 1px solid #c9b38c;
     box-shadow: 0 2px 4px rgba(74, 46, 22, 0.08);
   }
+
+  .resource-meter {
+    position: absolute;
+    inset: auto 0 0;
+    height: 5px;
+    overflow: hidden;
+    background-color: rgba(120, 113, 108, 0.2);
+  }
+
+  .resource-meter-fill {
+    width: var(--resource-fill, 0%);
+    height: 100%;
+    transition: width 250ms linear;
+  }
+
+  .resource-meter-wood {
+    background: linear-gradient(90deg, #34d399, #047857);
+  }
+
+  .resource-meter-clay {
+    background: linear-gradient(90deg, #fb923c, #c2410c);
+  }
+
+  .resource-meter-iron {
+    background: linear-gradient(90deg, #94a3b8, #475569);
+  }
+
+  .resource-meter-crop {
+    background: linear-gradient(90deg, #facc15, #ca8a04);
+  }
   
   .wood-header {
     background: linear-gradient(180deg, #6e4726 0%, #4d3018 100%);

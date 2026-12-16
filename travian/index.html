@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Travian 经济建设模拟器 - 双线双排队纯种田版</title>
+  <title>Travian 经济建设模拟器 - 双线三槽纯种田版</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./style.css" />
@@ -61,7 +61,7 @@
 
       <!-- 顶部四大资源常驻条 -->
       <div class="p-1.5 md:p-2.5 md:px-5 bg-[#efe2c6] grid grid-cols-2 lg:grid-cols-5 gap-1.5 md:gap-2.5 items-center tabular-nums">
-        <div class="parchment-card rounded-lg px-2 py-1 md:px-3 md:py-1.5 flex items-center justify-between">
+        <div class="parchment-card relative overflow-hidden rounded-lg px-2 py-1 md:px-3 md:py-1.5 flex items-center justify-between">
           <div class="flex items-center gap-1.5">
             <span class="text-base md:text-xl">🪵</span>
             <div>
@@ -72,9 +72,12 @@
             </div>
           </div>
           <span id="prod-wood" class="text-[10px] md:text-xs font-bold text-emerald-700 bg-emerald-100/80 px-1.5 py-0.5 rounded">+0/h</span>
+          <div id="res-wood-meter" class="resource-meter" role="progressbar" aria-label="木材库存比例" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="resource-meter-fill resource-meter-wood"></div>
+          </div>
         </div>
 
-        <div class="parchment-card rounded-lg px-2 py-1 md:px-3 md:py-1.5 flex items-center justify-between">
+        <div class="parchment-card relative overflow-hidden rounded-lg px-2 py-1 md:px-3 md:py-1.5 flex items-center justify-between">
           <div class="flex items-center gap-1.5">
             <span class="text-base md:text-xl">🧱</span>
             <div>
@@ -85,9 +88,12 @@
             </div>
           </div>
           <span id="prod-clay" class="text-[10px] md:text-xs font-bold text-emerald-700 bg-emerald-100/80 px-1.5 py-0.5 rounded">+0/h</span>
+          <div id="res-clay-meter" class="resource-meter" role="progressbar" aria-label="泥土库存比例" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="resource-meter-fill resource-meter-clay"></div>
+          </div>
         </div>
 
-        <div class="parchment-card rounded-lg px-2 py-1 md:px-3 md:py-1.5 flex items-center justify-between">
+        <div class="parchment-card relative overflow-hidden rounded-lg px-2 py-1 md:px-3 md:py-1.5 flex items-center justify-between">
           <div class="flex items-center gap-1.5">
             <span class="text-base md:text-xl">⛏️</span>
             <div>
@@ -98,9 +104,12 @@
             </div>
           </div>
           <span id="prod-iron" class="text-[10px] md:text-xs font-bold text-emerald-700 bg-emerald-100/80 px-1.5 py-0.5 rounded">+0/h</span>
+          <div id="res-iron-meter" class="resource-meter" role="progressbar" aria-label="铁矿库存比例" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="resource-meter-fill resource-meter-iron"></div>
+          </div>
         </div>
 
-        <div class="parchment-card rounded-lg px-2 py-1 md:px-3 md:py-1.5 flex items-center justify-between">
+        <div class="parchment-card relative overflow-hidden rounded-lg px-2 py-1 md:px-3 md:py-1.5 flex items-center justify-between">
           <div class="flex items-center gap-1.5">
             <span class="text-base md:text-xl">🌾</span>
             <div>
@@ -111,6 +120,9 @@
             </div>
           </div>
           <span id="prod-crop" class="text-[10px] md:text-xs font-bold text-emerald-700 bg-emerald-100/80 px-1.5 py-0.5 rounded">+0/h</span>
+          <div id="res-crop-meter" class="resource-meter" role="progressbar" aria-label="粮食库存比例" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="resource-meter-fill resource-meter-crop"></div>
+          </div>
         </div>
 
         <!-- 人口 / 坐标概览 -->
@@ -156,7 +168,7 @@
           <div class="flex flex-wrap items-center justify-between gap-1.5 pb-2 mb-1.5 border-b border-[#d4c2a1]">
             <div>
               <h2 class="font-serif-sc font-bold text-sm md:text-lg text-[#4a2e16]">郊外资源田分布</h2>
-              <p class="text-[11px] md:text-xs text-stone-600">点击任意资源田即可呼出升级操作，支持 1施工 + 1排队</p>
+              <p class="text-[11px] md:text-xs text-stone-600">点击任意资源田即可呼出升级操作，支持 1施工 + 2排队</p>
             </div>
             <div id="field-distribution-summary" class="flex gap-1 text-[11px] md:text-xs font-semibold"></div>
           </div>

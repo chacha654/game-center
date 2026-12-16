@@ -46,10 +46,15 @@ import {
   }
   
   export function renderTopBar({ gameState, village, stats, reqCp }) {
-    const updateResDisplay = (id, wrapId, val, cap) => {
+    const updateResDisplay = (id, wrapId, meterId, val, cap) => {
       document.getElementById(id).textContent = Math.floor(val).toLocaleString();
       const wrap = document.getElementById(wrapId);
-      const ratio = val / cap;
+      const ratio = cap > 0 ? val / cap : 0;
+      const percentage = Math.min(100, Math.max(0, ratio * 100));
+      const meter = document.getElementById(meterId);
+      meter.style.setProperty('--resource-fill', `${percentage}%`);
+      meter.setAttribute('aria-valuenow', String(Math.round(percentage)));
+      meter.title = `${Math.floor(val).toLocaleString()} / ${cap.toLocaleString()} (${Math.round(percentage)}%)`;
       if (ratio >= 0.999) {
         wrap.className = 'text-sm font-bold text-red-700';
       } else if (ratio >= 0.85) {
@@ -59,10 +64,10 @@ import {
       }
     };
   
-    updateResDisplay('res-wood', 'res-wood-wrap', village.resources.wood, stats.warehouseCap);
-    updateResDisplay('res-clay', 'res-clay-wrap', village.resources.clay, stats.warehouseCap);
-    updateResDisplay('res-iron', 'res-iron-wrap', village.resources.iron, stats.warehouseCap);
-    updateResDisplay('res-crop', 'res-crop-wrap', village.resources.crop, stats.granaryCap);
+    updateResDisplay('res-wood', 'res-wood-wrap', 'res-wood-meter', village.resources.wood, stats.warehouseCap);
+    updateResDisplay('res-clay', 'res-clay-wrap', 'res-clay-meter', village.resources.clay, stats.warehouseCap);
+    updateResDisplay('res-iron', 'res-iron-wrap', 'res-iron-meter', village.resources.iron, stats.warehouseCap);
+    updateResDisplay('res-crop', 'res-crop-wrap', 'res-crop-meter', village.resources.crop, stats.granaryCap);
   
     document.getElementById('cap-warehouse').textContent = stats.warehouseCap.toLocaleString();
     document.getElementById('cap-warehouse-2').textContent = stats.warehouseCap.toLocaleString();
@@ -140,7 +145,7 @@ import {
               取消(返80%)
             </button>
             <button onclick="instantFinishTrack('${trackKey}')" class="travian-btn-gold px-2 py-0.5 rounded text-[10px] font-semibold">
-              ⚡ 秒完
+              ⚡ 全部秒完
             </button>
           </div>
         </div>
