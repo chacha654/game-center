@@ -3,8 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <script defer src="https://cloud.umami.is/script.js" data-website-id="3605c372-c5de-4447-b327-792a391d7c52"></script>
-    <title>萌系大蜜蜂</title>
+    <title>GALAGA - 萌系大蜜蜂</title>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./style.css">
 </head>
@@ -13,7 +12,7 @@
 <div id="arcade-cabinet">
     <!-- 顶部街机功能按钮 -->
     <div id="top-controls">
-        <span style="color: var(--neon-blue); font-size: 12px; padding-left: 8px;">萌系大蜜蜂</span>
+        <span style="color: var(--neon-blue); letter-spacing: 1px;">GALAGA</span>
         <div style="display: flex; gap: 6px;">
             <button id="btn-touch-mode" class="ctrl-btn active" title="切换直触滑动/虚拟按键模式">TOUCH:ON</button>
             <button id="btn-sound" class="ctrl-btn active" title="开启/静音音效">SFX:ON</button>
@@ -23,7 +22,7 @@
 
     <!-- 主游戏画布区域 -->
     <div id="screen-bezel">
-        <canvas id="gameCanvas" width="480" height="720"></canvas>
+        <canvas id="gameCanvas" width="480" height="640"></canvas>
     </div>
 
     <!-- 触屏/点击虚拟按键（兼顾手机与鼠标操作） -->
@@ -93,7 +92,7 @@
         </div>
 
         <div class="galaga-panel-actions">
-            <button id="btn-galaga-save" class="g-btn g-btn-share">分享战报</button>
+            <button id="btn-galaga-save" class="g-btn g-btn-share">保存战报</button>
             <button id="btn-galaga-restart" class="g-btn g-btn-again">再来一局</button>
         </div>
     </div>
@@ -262,6 +261,6 @@
 }
 </style>
 
-<script src="./dist/game.min.js"></script>
+<script type="module" src="./js/game.js"></script>
 </body>
 </html>
