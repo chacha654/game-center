@@ -32,7 +32,7 @@ export const LEVEL_MAPS = [
         name: "死亡长廊",
         desc: "单门长直通道，极度适合铺满箭墙、地刺与焦油",
         startGold: 700,
-        disabledTrapIds: [],
+        disabledTrapIds: ['flip', 'barricade'],
         layout: [
             "1111111111111111111",
             "1111111111111111111",
@@ -55,7 +55,7 @@ export const LEVEL_MAPS = [
         name: "折返弯道",
         desc: "S 型连续直角拐弯，每个转角都是完美的箭墙杀戮区",
         startGold: 850,
-        disabledTrapIds: [],
+        disabledTrapIds: ['tar', 'barricade'],
         layout: [
             "11111111111111111111",
             "12001100000011000001",

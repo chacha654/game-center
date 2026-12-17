@@ -18,10 +18,10 @@ export function setDifficultyLevel(level) {
 export function getDifficulty() {
     const levelOffset = DIFFICULTY_LEVELS - 1;
     return Object.freeze({
-        hpMultiplier: Math.pow(1.25, levelOffset),
-        speedMultiplier: Math.pow(1.1, levelOffset),
-        countMultiplier: Math.pow(1.25, levelOffset),
-        spawnIntervalMultiplier: Math.pow(0.85, levelOffset)
+        hpMultiplier: Math.pow(1.05, levelOffset),
+        speedMultiplier: Math.pow(1.05, levelOffset),
+        countMultiplier: Math.pow(1.05, levelOffset),
+        spawnIntervalMultiplier: Math.pow(0.95, levelOffset)
     });
 }
 
@@ -195,8 +195,7 @@ const WAVES_BASE_CONFIG = [
     { bonus: 240, groups: [{ type: 'boar', count: 9, interval: 0.9 }, { type: 'bear', count: 2, interval: 2.8 }, { type: 'wolf', count: 10, interval: 0.6 }] },
     { bonus: 280, groups: [{ type: 'shaman', count: 5, interval: 1.3 }, { type: 'boar', count: 10, interval: 0.8 }, { type: 'bear', count: 3, interval: 2.2 }] },
     { bonus: 320, groups: [{ type: 'wolf', count: 18, interval: 0.45 }, { type: 'bear', count: 4, interval: 2.0 }, { type: 'shaman', count: 5, interval: 1.2 }] },
-    { bonus: 400, groups: [{ type: 'bear', count: 5, interval: 1.8 }, { type: 'boar', count: 14, interval: 0.65 }, { type: 'shaman', count: 6, interval: 1.0 }] },   
-    { bonus: 400, groups: [{ type: 'hugebear', count: 1, interval: 1.8 }, { type: 'bear', count: 5, interval: 1.8 }, { type: 'boar', count: 14, interval: 0.65 }, { type: 'shaman', count: 6, interval: 1.0 }] }
+    { bonus: 400, groups: [{ type: 'hugebear', count: 1, interval: 1.8 }, { type: 'bear', count: 5, interval: 1.8 }, { type: 'boar', count: 14, interval: 0.65 }, { type: 'shaman', count: 6, interval: 1.0 }] },   
 ];
 
 export const WAVES_CONFIG = WAVES_BASE_CONFIG;
