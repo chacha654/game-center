@@ -491,7 +491,7 @@
             tower: {
                 title: "魔塔",
                 icon: "🏯",
-                color: "red"
+                color: "orange"
             },
             "travian": {
                 title: "Travian-部落战争",
@@ -548,7 +548,6 @@
                     const views = document.createElement("p");
                     views.className = "game-views";
                     views.dataset.gameName = game.name;
-                    views.textContent = "visit:--";
 
                     const link = document.createElement("a");
                     link.className = `play-btn ${info.color}`;
@@ -571,40 +570,8 @@
                 grid.textContent = "游戏列表加载失败";
             }
         }
-
-        // 从 CloudBase PostgreSQL 读取所有游戏的累计访问量
-        const STATS_API = "https://classical-orca-d3gj4jpp75c22d593-1542796321.ap-shanghai.app.tcloudbase.com/gamecenter-stats";
-
-        async function loadGameStats() {
-            try {
-                const response = await fetch(`${STATS_API}?action=stats`, {
-                    method: "GET",
-                    cache: "no-store"
-                });
-
-                if (!response.ok) throw new Error(`统计接口 HTTP ${response.status}`);
-
-                const result = await response.json();
-                if (!result.success || !Array.isArray(result.data)) {
-                    throw new Error("统计接口返回的数据格式不正确");
-                }
-
-                const counts = Object.fromEntries(
-                    result.data.map(item => [item.game_id, Number(item.views) || 0])
-                );
-
-                document.querySelectorAll(".game-views").forEach(element => {
-                    const gameId = element.dataset.gameName;
-                    const value = counts[gameId] ?? 0;
-                    element.textContent = `visit:${value.toLocaleString("zh-CN")} `;
-                });
-            } catch (error) {
-                console.warn("游戏访问量加载失败：", error);
-                // 接口暂时不可用时保留占位文字，不影响游戏列表和游戏启动
-            }
-        }
-
-        loadGames().then(loadGameStats);
+        
+        loadGames();
     </script>
 </body>
 

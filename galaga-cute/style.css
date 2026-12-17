@@ -1,13 +1,13 @@
 :root {
-    --arcade-bg: #000000;
-    --cabinet-bg-top: #6cadd6;
-    --cabinet-bg-bottom: #6cadd6;
-    --cabinet-border: #4695c6;
-    --panel-bg: #6cadd6;
-    --neon-red: #E84A5F;
-    --neon-blue: #1E88E5;
-    --neon-yellow: #D9822B;
-    --text-dark: #4A3B28;
+    --arcade-bg: #0b0a14;
+    --cabinet-bg-top: #f3c65f;
+    --cabinet-bg-bottom: #e09a0d;
+    --cabinet-border: #2b2320;
+    --panel-bg: #fae3a8;
+    --neon-red: #ff5c77;
+    --neon-blue: #ff7b54;
+    --neon-yellow: #048a0f;
+    --text-dark: #2b2320;
 }
 
 * {
@@ -63,42 +63,41 @@ body {
 }
 
 .ctrl-btn {
-    background: linear-gradient(180deg, #DDF2FF 0%, #B6E1FC 100%);
+    background: linear-gradient(180deg, #fff4d2 0%, #f5d382 100%);
     color: var(--text-dark);
-    border: 2px solid #4695c6;
+    border: 2px solid var(--cabinet-border);
     border-radius: 8px;
     padding: 6px 10px;
     font-family: 'Press Start 2P', monospace;
     font-size: 9px;
     cursor: pointer;
-    box-shadow: 0 3px 0 #4695c6;
+    box-shadow: 0 3px 0 var(--cabinet-border);
     transition: transform 0.08s, box-shadow 0.08s, border-color 0.2s;
 }
 
 .ctrl-btn:active {
     transform: translateY(2px);
-    box-shadow: 0 1px 0 #4695c6;
+    box-shadow: 0 1px 0 var(--cabinet-border);
 }
 
 .ctrl-btn.active {
-    border-color: #2B8CBE;
-    background: linear-gradient(180deg, #DDF2FF 0%, #B6E1FC 100%);
-    color: #165B8A;
+    border-color: #c93b5b;
+    background: linear-gradient(180deg, #ffe5ec 0%, #ffc2d1 100%);
+    color: #8f1d38;
 }
 
-/* 游戏屏幕外框（米黄色边框） */
 #screen-bezel {
     position: relative;
     width: 100%;
     flex: 1;
     max-height: 680px;
     aspect-ratio: 3 / 4;
-    background: #9AD8FC;
-    border: 6px solid #1d79b2;
+    background: #121374;
+    border: 6px solid #2b2320;
     border-radius: 16px;
     box-shadow:
-        0 0 0 3px #155177,
-        inset 0 0 14px rgba(42, 74, 107, 0.28);
+        0 0 0 3px #c88a28,
+        inset 0 0 16px rgba(0, 0, 0, 0.45);
     overflow: hidden;
     display: flex;
     align-items: center;
@@ -150,15 +149,15 @@ canvas {
 }
 
 .btn-dir {
-    background: linear-gradient(180deg, #7db8dd 0%, #4695c6 100%);
-    border: 2px solid #2278ad;
-    box-shadow: 0 5px 0 #246a96;
+    background: linear-gradient(180deg, #ffe299 0%, #e5a93c 100%);
+    border: 2px solid #2b2320;
+    box-shadow: 0 5px 0 #7c5314;
 }
 
 .btn-dir:active, .btn-dir.pressed {
     transform: translateY(4px);
-    box-shadow: 0 1px 0 #1D4ED8;
-    background: #60A5FA;
+    box-shadow: 0 1px 0 #7c5314;
+    background: #ffd166;
 }
 
 .btn-fire {
