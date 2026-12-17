@@ -28,10 +28,13 @@ const ctx = canvas.getContext('2d');
 const wrapper = document.getElementById('game-wrapper');
 
 function resizeCanvas() {
-    const rect = wrapper.getBoundingClientRect();
-    const maxW = rect.width - 16;
-    const maxH = rect.height - 16;
-    view.tileSize = Math.max(22, Math.floor(Math.min(maxW / COLS, maxH / ROWS)));
+    let rect = wrapper.getBoundingClientRect();
+    const isMobile = window.innerWidth <= 768;
+    const pad = isMobile ? 6 : 16;
+    let maxW = rect.width - pad;
+    let maxH = rect.height - pad;
+    const minTile = isMobile ? 12 : 22;
+    view.tileSize = Math.max(minTile, Math.floor(Math.min(maxW / COLS, maxH / ROWS)));
     canvas.width = COLS * view.tileSize;
     canvas.height = ROWS * view.tileSize;
 }
@@ -50,6 +53,7 @@ function bindEvents() {
     levelSelect.addEventListener('change', () => {
         gameState.levelIndex = Number(levelSelect.value);
         resetGame();
+        resizeCanvas();
         showToast(`🗺️ 已切换到「${LEVEL_MAPS[gameState.levelIndex].name}」`, 'success');
     });
 
@@ -86,7 +90,7 @@ function bindEvents() {
     });
 
     canvas.addEventListener('mousemove', e => {
-        const rect = canvas.getBoundingClientRect();
+        let rect = canvas.getBoundingClientRect();
         input.mouseInCanvas = true;
         input.mouseX = e.clientX - rect.left;
         input.mouseY = e.clientY - rect.top;
@@ -236,8 +240,8 @@ window.addEventListener('DOMContentLoaded', () => {
     renderHotbar(selectTool);
     bindEvents();
     setDifficultyLevel(document.getElementById('difficulty-level').value);
-    resizeCanvas();
     resetGame();
+    resizeCanvas();
     lastTime = performance.now();
     requestAnimationFrame(gameLoop);
 });

@@ -1,5 +1,10 @@
-export const COLS = 22;
-export const ROWS = 14;
+export let COLS = 17;
+export let ROWS = 14;
+
+export function setGridDimensions(cols, rows) {
+    if (cols > 0) COLS = cols;
+    if (rows > 0) ROWS = rows;
+}
 
 export let DIFFICULTY_LEVELS = 1;
 
@@ -38,7 +43,7 @@ export const TRAP_TYPES = {
         placement: 'floor',
         color: '#94a3b8',
         cooldown: 2.2,
-        damage: 44,
+        damage: 45,
         desc: '周期性弹出尖刺穿刺上方野兽'
     },
     tar: {
@@ -46,7 +51,7 @@ export const TRAP_TYPES = {
         key: '2',
         name: '沥青焦油',
         icon: '🛢️',
-        cost: 80,
+        cost: 130,
         placement: 'floor',
         color: '#1e293b',
         slowFactor: 0.45,
@@ -57,10 +62,10 @@ export const TRAP_TYPES = {
         key: '3',
         name: '硫磺火坑',
         icon: '🔥',
-        cost: 150,
+        cost: 200,
         placement: 'floor',
         color: '#ea580c',
-        cooldown: 1.5,
+        cooldown: 1.0,
         burnDps: 25,
         burnDuration: 3.2,
         desc: '点燃经过的野兽，造成持续高额火焰灼烧'
@@ -70,11 +75,11 @@ export const TRAP_TYPES = {
         key: '4',
         name: '墙面箭墙',
         icon: '🏹',
-        cost: 140,
+        cost: 200,
         placement: 'wall',
         color: '#b45309',
-        cooldown: 2.5,
-        damage: 36,
+        cooldown: 3,
+        damage: 30,
         range: 5,
         desc: '安装在走廊旁的墙壁上，齐射穿透箭矢'
     },
@@ -83,7 +88,7 @@ export const TRAP_TYPES = {
         key: '5',
         name: '弹射弹簧',
         icon: '🌀',
-        cost: 130,
+        cost: 150,
         placement: 'floor',
         color: '#0284c7',
         cooldown: 3.3,
@@ -96,7 +101,7 @@ export const TRAP_TYPES = {
         key: '6',
         name: '重型路障',
         icon: '🧱',
-        cost: 90,
+        cost: 200,
         placement: 'floor',
         color: '#78350f',
         desc: '阻挡野兽通行，迫使兽群绕道进入你的杀戮走廊'
