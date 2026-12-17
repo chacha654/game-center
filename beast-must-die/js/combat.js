@@ -295,12 +295,13 @@ export function startNextWave() {
     }
 
     let delay = 0.5;
-    waveData.groups.forEach((grp, gIdx) => {
+    waveData.groups.forEach((grp) => {
         const count = Math.max(1, Math.round(grp.count * difficulty.countMultiplier));
         const interval = Math.max(0.1, grp.interval * difficulty.spawnIntervalMultiplier);
         for (let i = 0; i < count; i++) {
-            const spawner = gameState.spawners[(i + gIdx) % gameState.spawners.length];
-            gameState.spawnQueue.push({ delay, type: grp.type, spawner, difficulty });
+            gameState.spawners.forEach(spawner => {
+                gameState.spawnQueue.push({ delay, type: grp.type, spawner, difficulty });
+            });
             delay += interval;
         }
         delay += 1.2;

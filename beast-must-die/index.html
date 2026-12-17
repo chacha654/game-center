@@ -120,6 +120,23 @@
             cursor: pointer;
         }
 
+        .level-select {
+            max-width: 150px;
+            padding: 5px 8px;
+            border: 1px solid rgba(59, 130, 246, 0.45);
+            border-radius: 8px;
+            background: #1e293b;
+            color: #93c5fd;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .level-select:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
         .phase-badge {
             font-size: 11px;
             padding: 2px 7px;
@@ -506,6 +523,11 @@
         </div>
 
         <div class="hud-group">
+            <label for="level-select" style="display:flex;align-items:center;gap:5px;">
+                <span style="color:#94a3b8;font-size:12px;">关卡</span>
+                <select id="level-select" class="level-select" title="选择关卡"></select>
+            </label>
+
             <div class="stat-pill pill-wave">
                 <span style="color:#94a3b8;font-size:12px;">波次</span>
                 <span id="hud-wave">1 / 8</span>

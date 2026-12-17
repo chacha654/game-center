@@ -21,6 +21,7 @@ import {
     renderUpgradeModal,
     openGameOver
 } from './ui.js';
+import { LEVEL_MAPS } from './map.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -37,6 +38,20 @@ function resizeCanvas() {
 
 function bindEvents() {
     window.addEventListener('resize', resizeCanvas);
+
+    const levelSelect = document.getElementById('level-select');
+    LEVEL_MAPS.forEach((level, index) => {
+        const option = document.createElement('option');
+        option.value = String(index);
+        option.textContent = `${index + 1}. ${level.name}`;
+        levelSelect.appendChild(option);
+    });
+    levelSelect.value = String(gameState.levelIndex);
+    levelSelect.addEventListener('change', () => {
+        gameState.levelIndex = Number(levelSelect.value);
+        resetGame();
+        showToast(`🗺️ 已切换到「${LEVEL_MAPS[gameState.levelIndex].name}」`, 'success');
+    });
 
     window.addEventListener('keydown', e => {
         input.keys[e.code] = true;

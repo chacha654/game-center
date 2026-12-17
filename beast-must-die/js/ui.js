@@ -73,11 +73,13 @@ export function updateHUD() {
         badge.textContent = '准备阶段';
         badge.className = 'phase-badge phase-build';
         startBtn.disabled = false;
+        document.getElementById('level-select').disabled = false;
         sellRate.textContent = '100%';
     } else {
         badge.textContent = '兽潮激战中';
         badge.className = 'phase-badge phase-combat';
         startBtn.disabled = true;
+        document.getElementById('level-select').disabled = true;
         sellRate.textContent = '50%';
     }
 

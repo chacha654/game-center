@@ -5,6 +5,7 @@ export const view = {
 };
 
 export const gameState = {
+    levelIndex: 0, // 新增：当前关卡索引（0 ~ LEVEL_MAPS.length - 1）
     phase: 'BUILD', // 'BUILD' | 'COMBAT' | 'GAMEOVER'
     wave: 1,
     maxWaves: WAVES_CONFIG.length,
