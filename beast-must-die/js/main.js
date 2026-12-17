@@ -21,7 +21,7 @@ import {
     renderUpgradeModal,
     openGameOver
 } from './ui.js';
-import { LEVEL_MAPS } from './map.js';
+import { LEVEL_MAPS, isTrapDisabledForCurrentLevel } from './map.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -178,6 +178,10 @@ function bindEvents() {
     const difficultySelect = document.getElementById('difficulty-level');
     difficultySelect.addEventListener('change', () => {
         setDifficultyLevel(difficultySelect.value);
+        if (isTrapDisabledForCurrentLevel(gameState.selectedTool)) {
+            selectTool('combat');
+        }
+        updateHUD();
     });
     document.getElementById('btn-start-wave').addEventListener('click', startNextWave);
     document.getElementById('tool-combat').addEventListener('click', () => selectTool('combat'));

@@ -1,6 +1,6 @@
 import { COLS, ROWS, TILE, TRAP_TYPES, BEAST_TYPES, WAVES_CONFIG, UPGRADES_CONFIG, getDifficulty } from './config.js';
 import { gameState, sniper, input, view, getUpgradeMult } from './state.js';
-import { buildDungeonMap, computeFlowField } from './map.js';
+import { LEVEL_MAPS, buildDungeonMap, computeFlowField, isTrapDisabledForCurrentLevel } from './map.js';
 import { sfx } from './sound.js';
 
 // 由 main.js 注入 UI 回调，避免循环依赖
@@ -84,6 +84,9 @@ export function canPlaceTrap(trapId, c, r) {
     if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return { ok: false, reason: '超出边界' };
     const cfg = TRAP_TYPES[trapId];
     if (!cfg) return { ok: false, reason: '未知陷阱' };
+    if (isTrapDisabledForCurrentLevel(trapId)) {
+        return { ok: false, reason: '当前难度下该陷阱已禁用' };
+    }
 
     const tile = gameState.grid[r][c];
     if (getTrapAt(c, r)) return { ok: false, reason: '该位置已有陷阱' };
@@ -373,6 +376,7 @@ function onBeastKilled(beast) {
 
     gameState.gold += totalGold;
     gameState.kills += 1;
+    uiHooks.updateHUD();
 
     spawnParticles(beast.x, beast.y, beast.accent, 14);
     addFloatingText(beast.x, beast.y - 0.45, `+${totalGold}🪙`, '#fbbf24', 13);
@@ -752,7 +756,8 @@ export function resetGame() {
     gameState.wave = 1;
     gameState.endless = false;
     gameState.riftHp = 20;
-    gameState.gold = 650;
+    const currentMap = LEVEL_MAPS[gameState.levelIndex] || LEVEL_MAPS[0];
+    gameState.gold = currentMap.startGold ?? 650;
     gameState.kills = 0;
     gameState.maxCombo = 1;
     gameState.traps = [];
