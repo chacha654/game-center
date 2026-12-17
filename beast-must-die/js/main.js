@@ -21,22 +21,41 @@ import {
     renderUpgradeModal,
     openGameOver
 } from './ui.js';
+import { LEVEL_MAPS, isTrapDisabledForCurrentLevel } from './map.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const wrapper = document.getElementById('game-wrapper');
 
 function resizeCanvas() {
-    const rect = wrapper.getBoundingClientRect();
-    const maxW = rect.width - 16;
-    const maxH = rect.height - 16;
-    view.tileSize = Math.max(22, Math.floor(Math.min(maxW / COLS, maxH / ROWS)));
+    let rect = wrapper.getBoundingClientRect();
+    const isMobile = window.innerWidth <= 768;
+    const pad = isMobile ? 6 : 16;
+    let maxW = rect.width - pad;
+    let maxH = rect.height - pad;
+    const minTile = isMobile ? 12 : 22;
+    view.tileSize = Math.max(minTile, Math.floor(Math.min(maxW / COLS, maxH / ROWS)));
     canvas.width = COLS * view.tileSize;
     canvas.height = ROWS * view.tileSize;
 }
 
 function bindEvents() {
     window.addEventListener('resize', resizeCanvas);
+
+    const levelSelect = document.getElementById('level-select');
+    LEVEL_MAPS.forEach((level, index) => {
+        const option = document.createElement('option');
+        option.value = String(index);
+        option.textContent = `${index + 1}. ${level.name}`;
+        levelSelect.appendChild(option);
+    });
+    levelSelect.value = String(gameState.levelIndex);
+    levelSelect.addEventListener('change', () => {
+        gameState.levelIndex = Number(levelSelect.value);
+        resetGame();
+        resizeCanvas();
+        showToast(`🗺️ 已切换到「${LEVEL_MAPS[gameState.levelIndex].name}」`, 'success');
+    });
 
     window.addEventListener('keydown', e => {
         input.keys[e.code] = true;
@@ -71,7 +90,7 @@ function bindEvents() {
     });
 
     canvas.addEventListener('mousemove', e => {
-        const rect = canvas.getBoundingClientRect();
+        let rect = canvas.getBoundingClientRect();
         input.mouseInCanvas = true;
         input.mouseX = e.clientX - rect.left;
         input.mouseY = e.clientY - rect.top;
@@ -159,6 +178,10 @@ function bindEvents() {
     const difficultySelect = document.getElementById('difficulty-level');
     difficultySelect.addEventListener('change', () => {
         setDifficultyLevel(difficultySelect.value);
+        if (isTrapDisabledForCurrentLevel(gameState.selectedTool)) {
+            selectTool('combat');
+        }
+        updateHUD();
     });
     document.getElementById('btn-start-wave').addEventListener('click', startNextWave);
     document.getElementById('tool-combat').addEventListener('click', () => selectTool('combat'));
@@ -221,8 +244,8 @@ window.addEventListener('DOMContentLoaded', () => {
     renderHotbar(selectTool);
     bindEvents();
     setDifficultyLevel(document.getElementById('difficulty-level').value);
-    resizeCanvas();
     resetGame();
+    resizeCanvas();
     lastTime = performance.now();
     requestAnimationFrame(gameLoop);
 });

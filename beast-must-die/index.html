@@ -31,15 +31,17 @@
             padding: 0;
         }
 
-        body {
+       body {
             background-color: var(--bg-dark);
             color: var(--text-main);
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
             overflow: hidden;
             width: 100vw;
             height: 100vh;
+            height: 100dvh; /* 适配手机浏览器地址栏 */
             display: flex;
             flex-direction: column;
+            touch-action: manipulation;
         }
 
         /* 顶部 HUD 栏 */
@@ -118,6 +120,23 @@
             font-size: 12px;
             font-weight: 700;
             cursor: pointer;
+        }
+
+        .level-select {
+            max-width: 150px;
+            padding: 5px 8px;
+            border: 1px solid rgba(59, 130, 246, 0.45);
+            border-radius: 8px;
+            background: #1e293b;
+            color: #93c5fd;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .level-select:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
         }
 
         .phase-badge {
@@ -306,10 +325,107 @@
                 display: inline-flex;
                 align-items: center;
                 gap: 4px;
+                padding: 8px 14px;
+                font-size: 12px;
+                bottom: 10px;
+                right: 10px;
             }
 
             .hide-mobile {
                 display: none !important;
+            }
+
+            /* 紧凑型顶部 HUD */
+            .hud-header {
+                padding: 6px 8px;
+                gap: 5px;
+            }
+
+            .hud-group {
+                gap: 5px;
+            }
+
+            .game-title {
+                font-size: 1rem;
+            }
+
+            .stat-pill {
+                padding: 3px 6px;
+                font-size: 11px;
+                gap: 3px;
+            }
+
+            .level-select {
+                max-width: 102px;
+                padding: 3px 4px;
+                font-size: 11px;
+            }
+
+            .difficulty-select {
+                padding: 3px 4px;
+                font-size: 11px;
+            }
+
+            .phase-badge {
+                font-size: 10px;
+                padding: 1px 4px;
+            }
+
+            .btn {
+                padding: 5px 8px;
+                font-size: 11px;
+            }
+
+            /* 左下角狙击状态栏精简，避免挡住画布 */
+            .sniper-status-bar {
+                left: 8px;
+                bottom: 10px;
+                padding: 4px 8px;
+                font-size: 11px;
+                gap: 6px;
+                max-width: 62vw;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            /* 底部陷阱栏支持顺滑横向滚动 */
+            .hotbar-footer {
+                padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+            }
+
+            .hotbar-inner {
+                justify-content: flex-start;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+            }
+
+            .hotbar-inner::-webkit-scrollbar {
+                display: none;
+            }
+
+            .trap-card {
+                width: 66px;
+                height: 60px;
+                padding: 4px;
+            }
+
+            .trap-card kbd {
+                display: none; /* 手机端隐藏键盘快捷键提示 */
+            }
+
+            .card-icon {
+                font-size: 18px;
+            }
+
+            .card-name {
+                font-size: 10px;
+            }
+
+            /* 模态框适配小屏 */
+            .modal-box {
+                padding: 14px;
+                max-height: 85dvh;
             }
         }
 
@@ -327,9 +443,15 @@
             margin: 0 auto;
             display: flex;
             align-items: center;
-            justify-content: center;
+            justify-content: flex-start; /* 关键：避免溢出时左侧被锁死 */
             gap: 6px;
             overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+
+        .hotbar-inner::-webkit-scrollbar {
+            display: none;
         }
 
         .trap-list {
@@ -506,6 +628,11 @@
         </div>
 
         <div class="hud-group">
+            <label for="level-select" style="display:flex;align-items:center;gap:5px;">
+                <span style="color:#94a3b8;font-size:12px;">关卡</span>
+                <select id="level-select" class="level-select" title="选择关卡"></select>
+            </label>
+
             <div class="stat-pill pill-wave">
                 <span style="color:#94a3b8;font-size:12px;">波次</span>
                 <span id="hud-wave">1 / 8</span>

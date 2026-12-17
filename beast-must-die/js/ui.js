@@ -1,6 +1,7 @@
 import { TRAP_TYPES, BEAST_TYPES, WAVES_CONFIG } from './config.js';
 import { gameState } from './state.js';
 import { sfx } from './sound.js';
+import { isTrapDisabledForCurrentLevel } from './map.js';
 
 export function showToast(msg, type = 'info') {
     const container = document.getElementById('toast-container');
@@ -30,6 +31,10 @@ export function showToast(msg, type = 'info') {
 }
 
 export function selectTool(toolId) {
+    if (TRAP_TYPES[toolId] && isTrapDisabledForCurrentLevel(toolId)) {
+        showToast('当前难度下该陷阱已禁用', 'error');
+        return;
+    }
     gameState.selectedTool = toolId;
     document.querySelectorAll('.trap-card').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tool === toolId);
@@ -41,8 +46,11 @@ export function renderHotbar(onSelectTool) {
     hotbar.innerHTML = '';
 
     Object.values(TRAP_TYPES).forEach(t => {
+        const disabled = isTrapDisabledForCurrentLevel(t.id);
         const btn = document.createElement('button');
         btn.className = 'trap-card';
+        if (disabled) btn.classList.add('disabled');
+        btn.disabled = disabled;
         btn.dataset.tool = t.id;
         btn.title = `${t.name} (${t.cost}金币): ${t.desc}`;
         btn.innerHTML = `
@@ -73,11 +81,13 @@ export function updateHUD() {
         badge.textContent = '准备阶段';
         badge.className = 'phase-badge phase-build';
         startBtn.disabled = false;
+        document.getElementById('level-select').disabled = false;
         sellRate.textContent = '100%';
     } else {
         badge.textContent = '兽潮激战中';
         badge.className = 'phase-badge phase-combat';
         startBtn.disabled = true;
+        document.getElementById('level-select').disabled = true;
         sellRate.textContent = '50%';
     }
 
@@ -92,7 +102,12 @@ export function updateHUD() {
     document.querySelectorAll('#trap-hotbar .trap-card').forEach(btn => {
         const cfg = TRAP_TYPES[btn.dataset.tool];
         if (cfg) {
-            btn.classList.toggle('disabled', gameState.gold < cfg.cost);
+            const disabledByLevel = isTrapDisabledForCurrentLevel(cfg.id);
+            btn.disabled = disabledByLevel;
+            btn.classList.toggle('disabled', disabledByLevel || gameState.gold < cfg.cost);
+            btn.title = disabledByLevel
+                ? `${cfg.name}：当前难度下已禁用`
+                : `${cfg.name} (${cfg.cost}金币): ${cfg.desc}`;
         }
     });
 }

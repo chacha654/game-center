@@ -5,6 +5,7 @@ export const view = {
 };
 
 export const gameState = {
+    levelIndex: 0, // 新增：当前关卡索引（0 ~ LEVEL_MAPS.length - 1）
     phase: 'BUILD', // 'BUILD' | 'COMBAT' | 'GAMEOVER'
     wave: 1,
     maxWaves: WAVES_CONFIG.length,
@@ -45,7 +46,7 @@ export const sniper = {
     y: 6.5,
     aimAngle: Math.PI,
     shootCooldown: 0,
-    baseShootInterval: 0.15,
+    baseShootInterval: 0.3,
     baseAssistRadius: 0.60,
     volleyCooldown: 0,
     baseVolleyMaxCooldown: 5.5,
@@ -66,9 +67,8 @@ export function getUpgradeMult(id) {
     const u = gameState.upgrades.find(item => item.id === id);
     if (!u) return 1;
     if (id === 'sniperDmg') return 1 + (u.level - 1) * 0.28;
-    if (id === 'sniperRate') return 1 + (u.level - 1) * 0.18;
-    if (id === 'volleyPower') return 1 + (u.level - 1) * 0.20;
+    if (id === 'sniperRate') return 1 + (u.level - 1) * 0.28;
+    if (id === 'volleyPower') return 1 + (u.level - 1) * 0.28;
     if (id === 'trapPower') return 1 + (u.level - 1) * 0.22;
-    if (id === 'comboGreed') return 1 + (u.level - 1) * 0.25;
     return 1;
 }
