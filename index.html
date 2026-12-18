@@ -140,7 +140,7 @@
 
         .header-tag {
             color: #94a3b8;
-            font-size: 11px;
+            font-size: 13px;
         }
 
         /* 主标题 */
@@ -239,6 +239,14 @@
         /* 游戏累计访问量 */
         .game-views {
             margin: 6px 0 0;
+            color: #7f91aa;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        /* 游戏最近更新时间 */
+        .game-update {
+            margin: 4px 0 0;
             color: #7f91aa;
             font-size: 12px;
             line-height: 1.4;
@@ -365,7 +373,7 @@
 
     <header>
         <div class="logo">🎮 MY <span>GAME CENTER</span></div>
-        <div class="header-tag">MY GAME COLLECTION</div>
+        <div class="header-tag">备用域名: chacha654.github.io/game-center/</div>
     </header>
 
     <section class="hero">
@@ -506,6 +514,36 @@
             },
         };
 
+        // 读取由 GitHub Actions 自动生成的游戏更新时间
+        async function loadGameUpdateDates() {
+            try {
+                const response = await fetch("./game-updates.json?t=" + Date.now(), {
+                    cache: "no-store"
+                });
+
+                if (!response.ok) {
+                    throw new Error("无法读取 game-updates.json：" + response.status);
+                }
+
+                return await response.json();
+            } catch (error) {
+                console.warn("游戏更新时间加载失败：", error);
+                return {};
+            }
+        }
+
+        function formatUpdateDate(dateString) {
+            const date = new Date(dateString);
+            if (Number.isNaN(date.getTime())) return "更新时间未知";
+
+            return new Intl.DateTimeFormat("zh-CN", {
+                timeZone: "Asia/Shanghai",
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit"
+            }).format(date);
+        }
+
         // ============================================================
         // 读取 games.json 并生成游戏卡片
         // ============================================================
@@ -520,6 +558,7 @@
                 }
 
                 const games = await response.json();
+                const updateDates = await loadGameUpdateDates();
 
                 grid.innerHTML = "";
 
@@ -550,16 +589,23 @@
                     views.className = "game-views";
                     views.dataset.gameName = game.name;
 
+                    const update = document.createElement("p");
+                    update.className = "game-update";
+                    update.textContent = updateDates[game.name]
+                        ? "最近更新：" + formatUpdateDate(updateDates[game.name])
+                        : "最近更新：暂无记录";
+
                     const link = document.createElement("a");
                     link.className = `play-btn ${info.color}`;
                     link.href = game.url;
                     link.textContent = "▶";
 
-                    textArea.append(title, description, views);
+                    textArea.append(title, description, views, update);
                     content.append(textArea, link);
                     card.append(content);
 
                     grid.appendChild(card);
+
                 });
 
                 if (games.length === 0) {

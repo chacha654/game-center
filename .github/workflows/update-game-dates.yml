@@ -1,0 +1,38 @@
+name: Update game dates
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths-ignore:
+      - game-updates.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Generate game update dates
+        run: python scripts/generate-game-updates.py
+
+      - name: Commit generated JSON
+        run: |
+          if git diff --quiet -- game-updates.json; then
+            echo "No game update dates changed."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add game-updates.json
+          git commit -m "chore: update game dates"
+          git push
