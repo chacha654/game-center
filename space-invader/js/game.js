@@ -7,7 +7,7 @@ const GameEngine = (() => {
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
 
-  const LEVELS = CONFIG.LEVELS || ['casual', 'hard'];
+  const LEVELS = CONFIG.LEVELS || ['stage1', 'stage2', 'stage3'];
 
   function getDifficultyKeyForLevel(level) {
     const idx = Math.max(0, Math.min(LEVELS.length - 1, (level || 1) - 1));
@@ -17,7 +17,7 @@ const GameEngine = (() => {
   const state = {
     status: 'MENU', // 'MENU' | 'PLAYING' | 'PAUSED' | 'LEVEL_CLEAR' | 'GAMEOVER'
     level: 1,
-    difficulty: 'casual',
+    difficulty: 'stage1',
     score: 0,
     highScore: parseInt(localStorage.getItem(CONFIG.STORAGE_KEY) || '0', 10),
     isClear: false,
@@ -48,7 +48,6 @@ const GameEngine = (() => {
 
     startBtn: { x: 0, y: 0, w: 380, h: 52, r: 20 },
     resumeBtn: { x: 0, y: 0, w: 360, h: 50, r: 20 },
-    restartPauseBtn: { x: 0, y: 0, w: 360, h: 46, r: 16 },
     nextLevelBtn: { x: 0, y: 0, w: 370, h: 50, r: 20 },
     restartBtn: { x: 0, y: 0, w: 370, h: 50, r: 20 },
   };
@@ -261,8 +260,8 @@ const GameEngine = (() => {
     state.score = 0;
     state.isClear = false;
     state.playTime = 0;
-    state.maxLives = diffCfg.startLives;
-    state.lives = diffCfg.startLives;
+    state.maxLives = CONFIG.PLAYER.MAX_LIVES;
+    state.lives = state.maxLives;
     state.activePowerup = null;
     state.powerupTimer = 0;
     state.shakeTimer = 0;
@@ -300,8 +299,6 @@ const GameEngine = (() => {
 
     // 重置掩体与生命值，并清理上一关遗留状态
     bunkers = createBunkers();
-    state.maxLives = nextCfg.startLives ?? CONFIG.PLAYER.MAX_LIVES ?? state.maxLives;
-    state.lives = state.maxLives;
     state.activePowerup = null;
     state.powerupTimer = 0;
 
@@ -693,7 +690,7 @@ const GameEngine = (() => {
       }
     }
 
-    // 关卡清理判定：第 1 关弹出过关结算，第 2 关全部通关结束
+    // 关卡清理判定：除最后一关外弹出过关结算，最后一关全部通关结束
     if (invaders.length > 0 && invaders.every((inv) => !inv.alive)) {
       AudioSys.playWaveClear();
       playerBullets = [];
@@ -758,7 +755,7 @@ const GameEngine = (() => {
       else if (state.status === 'PAUSED') state.status = 'PLAYING';
     } else if (key === 'nextLevelBtn') {
       advanceToNextLevel();
-    } else if (key === 'startBtn' || key === 'restartBtn' || key === 'restartPauseBtn') {
+    } else if (key === 'startBtn' || key === 'restartBtn') {
       startNewGame();
     } else if (key === 'resumeBtn') {
       state.status = 'PLAYING';
@@ -823,6 +820,13 @@ const GameEngine = (() => {
         onAction: handleAction,
         onInteract: () => AudioSys.init(),
         onClearEnemies: clearScreenEnemies,
+        onEnter: () => {
+          if (state.status === 'MENU') handleAction('startBtn');
+          else if (state.status === 'LEVEL_CLEAR') handleAction('nextLevelBtn');
+          else if (state.status === 'GAMEOVER') handleAction('restartBtn');
+          else if (state.status === 'PAUSED') handleAction('resumeBtn');
+          else if (state.status === 'PLAYING') handleAction('topPause');
+        },
         onTogglePause: () => {
           if (state.status === 'PLAYING') state.status = 'PAUSED';
           else if (state.status === 'PAUSED') state.status = 'PLAYING';

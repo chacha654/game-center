@@ -748,7 +748,9 @@ export const Renderer = {
     const cardW = 430;
     const cardH = state.status === 'MENU'
       ? 460
-      : ((state.status === 'GAMEOVER' || state.status === 'LEVEL_CLEAR') ? 430 : 350);
+      : (state.status === 'PAUSED'
+        ? 280
+        : ((state.status === 'GAMEOVER' || state.status === 'LEVEL_CLEAR') ? 430 : 350));
     const cardX = (W - cardW) / 2;
     const cardY = (H - cardH) / 2 + 10 + Math.sin(time * 2.5) * 4;
 
@@ -844,7 +846,7 @@ export const Renderer = {
 
       ctx.font = '600 12px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
       ctx.fillStyle = '#b2abd6';
-      ctx.fillText('桌面端：← → / A D 移动 · 空格 / 点击 发射 · P 暂停', W / 2, cardY + 332);
+      ctx.fillText('桌面端：← → / A D 移动 · 空格 / 点击 发射 · Enter 开始/暂停', W / 2, cardY + 332);
       ctx.fillText('移动端：手指左右滑动自动跟随射击 · 右上角可开虚拟键', W / 2, cardY + 354);
     } else if (state.status === 'PAUSED') {
       // 暂停弹窗
@@ -861,25 +863,12 @@ export const Renderer = {
       uiRects.resumeBtn.w = cardW - 64;
       uiRects.resumeBtn.h = 50;
 
-      uiRects.restartPauseBtn.x = cardX + 32;
-      uiRects.restartPauseBtn.y = cardY + 198;
-      uiRects.restartPauseBtn.w = cardW - 64;
-      uiRects.restartPauseBtn.h = 46;
-
       drawButton(ctx, uiRects.resumeBtn, {
-        text: '▶ 继续战斗',
+        text: '▶ 继续战斗 (Enter)',
         bg: '#7bed9f',
         fg: '#2c223e',
         fontSize: 17,
         pressed: pressedKey === 'resumeBtn',
-      });
-
-      drawButton(ctx, uiRects.restartPauseBtn, {
-        text: '🔄 重新开始',
-        bg: '#3a3269',
-        fg: '#ffffff',
-        fontSize: 15,
-        pressed: pressedKey === 'restartPauseBtn',
       });
     } else if (state.status === 'LEVEL_CLEAR' || state.status === 'GAMEOVER') {
       const isLevelClear = state.status === 'LEVEL_CLEAR';
@@ -940,6 +929,10 @@ export const Renderer = {
         fontSize: 17,
         pressed: pressedKey === actionKey,
       });
+
+      ctx.font = '600 12px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+      ctx.fillStyle = '#b2abd6';
+      ctx.fillText(isLevelClear ? '按 Enter 进入下一关' : '按 Enter 再来一局', W / 2, cardY + 340);
     }
 
     ctx.restore();

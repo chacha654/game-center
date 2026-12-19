@@ -16,7 +16,20 @@ const DEFAULT_INVADER_TEMPLATE = [
   'PPPPPPPPPP',
 ];
 
-const HARD_INVADER_TEMPLATE = [
+const STAGE2_INVADER_TEMPLATE = [
+  '..JJJJJJJ..',
+  '.CCCCCCCCC.',
+  '.BBBBBBBBB.',
+  'GGGGGGGGGGG',
+  'PPPPPPPPPPP',
+  'JJJJJJJJJJJ',
+  'CCCCCCCCCCC',
+  'BBBBBBBBBBB',
+  'GGGGGGGGGGG',
+  'PPPPPPPPPPP',
+];
+
+const STAGE3_INVADER_TEMPLATE = [
   ...repeatRows('.J.........J.', 3),
   ...repeatRows('CC.........CC', 3),
   ...repeatRows('BBB.......BBB', 3),
@@ -47,8 +60,8 @@ export const CONFIG = {
   OUTLINE_COLOR: '#2c223e',
   OUTLINE_WIDTH: 3,
 
-  // 固定关卡顺序：第 1 关轻松模式，第 2 关挑战高难
-  LEVELS: ['casual', 'hard'],
+  // 固定关卡顺序：第 1 关、额外第 2 关、第 3 关挑战高难
+  LEVELS: ['stage1', 'stage2', 'stage3'],
 
   CONTROL_BAR: {
     TOP_Y: PLAYFIELD_HEIGHT - 24,
@@ -144,26 +157,34 @@ export const CONFIG = {
   },
 
   DIFFICULTIES: {
-    casual: {
-      label: '轻松模式',
-      shortLabel: '🌸 轻松模式',
+    stage1: {
+      label: '第一关',
+      shortLabel: '🌸 第一关',
       enemyCountMult: 1,
       enemySpeedMult: 0.78,
       enemyFireRate: 0.85,
       enemyBulletSpeed: 220,
-      startLives: 4,
       scoreMult: 1.0,
     },
-    hard: {
-      label: '难度飙升',
-      shortLabel: '🔥 难度飙升',
-      enemyCountMult: 10,
-      enemySpeedMult: 0.78,
-      enemyFireRate: 0.85,
-      enemyBulletSpeed: 220,
-      startLives: 4,
+    stage2: {
+      label: '第二关',
+      shortLabel: '🌟 第二关',
+      enemyCountMult: 3,
+      enemySpeedMult: 0.83,
+      enemyFireRate: 0.9,
+      enemyBulletSpeed: 230,
       scoreMult: 1.0,
-      template: HARD_INVADER_TEMPLATE,
+      template: STAGE2_INVADER_TEMPLATE,
+    },
+    stage3: {
+      label: '第三关',
+      shortLabel: '🔥 第三关',
+      enemyCountMult: 10,
+      enemySpeedMult: 0.88,
+      enemyFireRate: 0.95,
+      enemyBulletSpeed: 240,
+      scoreMult: 1.0,
+      template: STAGE3_INVADER_TEMPLATE,
     },
   },
 };

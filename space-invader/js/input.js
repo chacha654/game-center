@@ -9,6 +9,7 @@ export function createInputController({
   onInteract,
   onClearEnemies,
   onTogglePause,
+  onEnter,
 }) {
   const state = {
     left: false,
@@ -76,17 +77,18 @@ export function createInputController({
   }
 
   function onKeyDown(e) {
-    if (['ArrowLeft', 'ArrowRight', 'Space', ' '].includes(e.key)) e.preventDefault();
+    if (['ArrowLeft', 'ArrowRight', 'Space', ' ', 'Enter'].includes(e.key)) e.preventDefault();
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') state.left = true;
     if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') state.right = true;
-    if (e.key === ' ' || e.key === 'z' || e.key === 'Z') {
+    if (e.key === 'k' ||e.key === 'K' || e.key === 'j' || e.key === 'J') {
       if (onInteract) onInteract();
       state.fire = true;
     }
-    if (e.key === 'p' || e.key === 'P') {
-      if (onTogglePause) onTogglePause();
+    if (e.key === 'Enter' && !e.repeat) {
+      if (onEnter) onEnter();
+      else if (onTogglePause) onTogglePause();
     }
-    if (e.key === 'k' || e.key === 'K') {
+    if (e.key === 'o' || e.key === 'O') {
       if (onInteract) onInteract();
       if (onClearEnemies) onClearEnemies();
     }
@@ -95,7 +97,7 @@ export function createInputController({
   function onKeyUp(e) {
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') state.left = false;
     if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') state.right = false;
-    if (e.key === ' ' || e.key === 'z' || e.key === 'Z') state.fire = false;
+    if (e.key === 'k' ||e.key === 'K' || e.key === 'j' || e.key === 'J') state.fire = false;
   }
 
   function bindUiPointer(pointerId, key, rect, pt) {
@@ -119,7 +121,6 @@ export function createInputController({
     }
     if (status === 'PAUSED') {
       if (hitRect(pt, uiRects.resumeBtn)) { bindUiPointer(e.pointerId, 'resumeBtn', uiRects.resumeBtn, pt); return; }
-      if (hitRect(pt, uiRects.restartPauseBtn)) { bindUiPointer(e.pointerId, 'restartPauseBtn', uiRects.restartPauseBtn, pt); return; }
       return;
     }
     if (status === 'LEVEL_CLEAR') {
