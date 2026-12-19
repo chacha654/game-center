@@ -1,0 +1,7 @@
+{
+  "controls": {
+    "keyboardMouse": true,
+    "touch": false,
+    "gamepad": false
+  }
+}
