@@ -592,8 +592,8 @@
                     const update = document.createElement("p");
                     update.className = "game-update";
                     update.textContent = updateDates[game.name]
-                        ? "最近更新：" + formatUpdateDate(updateDates[game.name])
-                        : "最近更新：暂无记录";
+                        ? "updated: " + formatUpdateDate(updateDates[game.name])
+                        : "updated: NONE";
 
                     const link = document.createElement("a");
                     link.className = `play-btn ${info.color}`;
