@@ -249,7 +249,7 @@
             margin: 4px 0 0;
             color: #7f91aa;
             font-size: 12px !important;
-            line-height: 1.4;
+            line-height: 1.8;
         }
 
         /* 开始游戏按钮 */
@@ -592,7 +592,7 @@
                     const update = document.createElement("p");
                     update.className = "game-update";
                     update.textContent = updateDates[game.name]
-                        ? formatUpdateDate(updateDates[game.name])
+                        ? "最近更新：" + formatUpdateDate(updateDates[game.name])
                         : "最近更新：暂无记录";
 
                     const link = document.createElement("a");
