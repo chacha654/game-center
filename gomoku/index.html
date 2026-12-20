@@ -5,193 +5,445 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>五子棋 · Gomoku</title>
 <style>
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+:root {
+    --bg-top: #f7f3eb;
+    --bg-bottom: #ebe3d3;
+    --surface: rgba(255, 252, 246, 0.88);
+    --surface-solid: #fffcf6;
+    --ink: #2b241d;
+    --muted: #7c7062;
+    --line: rgba(96, 68, 39, 0.14);
+    --accent: #c86d2d;
+    --accent-soft: rgba(200, 109, 45, 0.14);
+    --board-light: #e5be85;
+    --board-dark: #c99652;
+    --board-grid: #6e4722;
+    --shadow-soft: 0 10px 30px rgba(64, 42, 18, 0.08);
+    --shadow-board: 0 18px 40px rgba(68, 41, 12, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
 html, body {
     margin: 0;
     min-height: 100dvh;
-    background: #eef1f5;
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-    color: #263445;
+    background: radial-gradient(circle at 50% 0%, var(--bg-top), var(--bg-bottom));
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
 }
+
 body {
     display: flex;
     justify-content: center;
     align-items: center;
     padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
+
 .app {
     width: 100%;
-    max-width: 1000px;
-    background: #fff;
-    border-radius: 18px;
+    max-width: 1020px;
+    background: var(--surface);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--line);
+    border-radius: 26px;
     padding: 28px;
-    box-shadow: 0 12px 40px #24344a12;
+    box-shadow: var(--shadow-soft);
 }
+
 .header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 24px;
+    margin-bottom: 22px;
 }
-h1 { margin: 0; font-size: 27px; }
-.subtitle { color: #8994a3; font-size: 13px; margin-top: 6px; }
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.brand-seal {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #3a3129, #191410);
+    color: #f6e7cf;
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: 0;
+    box-shadow: 0 6px 16px rgba(25, 20, 16, 0.22);
+}
+
+h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.subtitle {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 2px;
+    letter-spacing: 0.06em;
+}
+
+.badge {
+    font-size: 12px;
+    color: var(--muted);
+    background: rgba(110, 71, 34, 0.08);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-weight: 600;
+}
+
 .main {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 220px;
-    gap: 28px;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: 26px;
     align-items: start;
 }
-.board-wrap {
+
+.board-frame {
     position: relative;
-    background: #d9ae76;
-    padding: 12px;
-    border-radius: 12px;
-    box-shadow: inset 0 2px 8px #0002;
+    background: linear-gradient(160deg, var(--board-light), var(--board-dark));
+    padding: 14px;
+    border-radius: 22px;
+    box-shadow: var(--shadow-board);
+    border: 1px solid rgba(255, 245, 224, 0.65);
     touch-action: none;
     user-select: none;
 }
-canvas {
+
+canvas#board {
     display: block;
     width: 100%;
     aspect-ratio: 1 / 1;
+    border-radius: 14px;
     cursor: pointer;
-    border-radius: 6px;
 }
-/* 移动端放大镜预览（手指按住棋盘时显示，避免指尖遮挡交叉点） */
+
+/* 移动端放大镜预览 */
 .loupe {
     display: none;
     position: fixed;
-    width: 96px;
-    height: 96px;
+    width: 104px;
+    height: 104px;
     border-radius: 50%;
-    border: 3px solid #2563eb;
-    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.35);
+    border: 3px solid var(--accent);
+    box-shadow: 0 14px 32px rgba(34, 20, 6, 0.35);
     overflow: hidden;
     pointer-events: none;
-    z-index: 50;
-    transform: translate(-50%, -125%);
-    background: #d9ae76;
+    z-index: 60;
+    transform: translate(-50%, -128%);
+    background: var(--board-light);
 }
 .loupe canvas {
     width: 100%;
     height: 100%;
     border-radius: 50%;
 }
-.panel { display: flex; flex-direction: column; gap: 16px; }
-.card { background: #f5f7fa; border-radius: 12px; padding: 16px; }
-.card-title { font-size: 12px; color: #8994a3; margin-bottom: 12px; }
-.player {
-    display: flex; align-items: center; gap: 12px;
-    padding: 10px; border-radius: 8px;
-    margin-bottom: 8px; background: #fff;
-    border: 1px solid #e9edf2;
-}
-.player:last-child { margin-bottom: 0; }
-.player.active { border-color: #3b82f6; background: #eff6ff; }
-.stone { width: 25px; height: 25px; border-radius: 50%; flex-shrink: 0; }
-.black { background: #20242a; }
-.white { background: #fff; border: 1px solid #cbd0d8; }
-.player-info { flex: 1; min-width: 0; }
-.player-name { font-size: 14px; font-weight: 600; }
-.player-desc { font-size: 11px; color: #99a1ad; margin-top: 4px; }
-.status { font-size: 15px; font-weight: 600; line-height: 1.5; }
-.status-detail { color: #8994a3; font-size: 12px; margin-top: 5px; }
-.actions { display: flex; flex-direction: column; gap: 10px; }
-button {
-    width: 100%;
-    min-height: 44px;
-    padding: 11px 14px;
-    border: none;
-    border-radius: 10px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: .18s;
-    touch-action: manipulation;
-}
-button:active { transform: scale(0.98); }
-.primary { background: #2563eb; color: #fff; }
-.secondary { background: #e5eaf1; color: #344256; }
-.stats {
-    display: flex; justify-content: space-between;
-    font-size: 13px; margin-top: 10px;
-}
-.stats span:last-child { font-weight: 600; }
-.footer {
-    text-align: center; font-size: 11px;
-    color: #a0a8b3; margin-top: 22px;
+
+.panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
 }
 
-@media (max-width: 700px) {
+.card {
+    background: var(--surface-solid);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 16px;
+}
+
+.card-title {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    font-weight: 600;
+}
+
+.vs-row {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.player {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: #faf6ef;
+    border: 1px solid transparent;
+    transition: 0.2s ease;
+}
+
+.player.active {
+    background: #fff7ed;
+    border-color: rgba(200, 109, 45, 0.45);
+    box-shadow: 0 4px 14px rgba(200, 109, 45, 0.12);
+}
+
+.stone {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+.stone.black {
+    background: radial-gradient(circle at 32% 28%, #6c665f, #15120f 75%);
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.28);
+}
+.stone.white {
+    background: radial-gradient(circle at 32% 28%, #ffffff, #dfd8cc 80%);
+    border: 1px solid rgba(110, 71, 34, 0.2);
+    box-shadow: 0 3px 6px rgba(64, 42, 18, 0.14);
+}
+
+.player-name {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+.player-desc {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+}
+
+.status-box {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+.status {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+.status-detail {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+}
+.move-pill {
+    flex-shrink: 0;
+    text-align: center;
+    background: #f5efe4;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 6px 11px;
+}
+.move-pill strong {
+    display: block;
+    font-size: 16px;
+    line-height: 1.1;
+}
+.move-pill span {
+    font-size: 10px;
+    color: var(--muted);
+}
+
+.actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+button {
+    min-height: 44px;
+    border: none;
+    border-radius: 13px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.14s ease, opacity 0.18s ease, background 0.18s ease;
+    touch-action: manipulation;
+}
+button:active { transform: scale(0.96); }
+.primary {
+    background: linear-gradient(135deg, #d47735, #b4581b);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(180, 88, 27, 0.25);
+}
+.secondary {
+    background: #efe8dc;
+    color: var(--ink);
+}
+
+.rule-text {
+    font-size: 12px;
+    line-height: 1.8;
+    color: var(--muted);
+}
+
+.rule-toggle {
+    display: none;
+}
+
+.footer {
+    text-align: center;
+    font-size: 11px;
+    color: #9b8f80;
+    margin-top: 20px;
+    letter-spacing: 0.08em;
+}
+
+/* 手机端美学重塑：全屏沉浸式棋局 + 底部浮岛控制栏 */
+@media (max-width: 760px) {
     body {
-        padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
-        align-items: flex-start;
+        display: block;
+        padding: 0;
+        background: linear-gradient(180deg, #f6f1e7 0%, #eadec9 100%);
     }
+
     .app {
-        padding: 12px;
-        border-radius: 14px;
-    }
-    .header {
-        margin-bottom: 10px;
-    }
-    h1 { font-size: 21px; }
-    .subtitle { font-size: 11px; margin-top: 2px; }
-    .main {
-        grid-template-columns: 1fr;
+        max-width: none;
+        min-height: 100dvh;
+        background: transparent;
+        backdrop-filter: none;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        padding: calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 12px);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
         gap: 12px;
     }
-    .board-wrap {
-        padding: 6px;
-        border-radius: 10px;
+
+    .header {
+        margin-bottom: 0;
+        padding: 2px 4px;
     }
+
+    .brand-seal {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        font-size: 15px;
+    }
+
+    h1 { font-size: 19px; }
+    .subtitle { display: none; }
+    .badge {
+        font-size: 11px;
+        padding: 4px 10px;
+    }
+
+    .main {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        flex: 1;
+        justify-content: center;
+    }
+
+    .board-frame {
+        width: 100%;
+        max-width: 440px;
+        margin: 0 auto;
+        padding: 8px;
+        border-radius: 18px;
+    }
+
     .panel {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
+        width: 90%;
+        max-width: 440px;
+        margin: 0 auto;
         gap: 10px;
     }
+
+    /* 手机端将“对战双方 + 对局状态”融合成一张灵动状态胶囊卡 */
     .card {
-        padding: 11px 12px;
-        border-radius: 10px;
-        min-width: 0;
+        border-radius: 18px;
+        padding: 12px 14px;
+        background: rgba(255, 252, 246, 0.92);
+        box-shadow: 0 6px 20px rgba(64, 42, 18, 0.06);
     }
-    .card-title {
-        font-size: 11px;
-        margin-bottom: 8px;
-    }
-    /* 对战双方：紧凑横排，省出垂直空间 */
-    .player {
-        padding: 6px 8px;
+
+    .card-title { display: none; }
+
+    .vs-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
         gap: 8px;
-        margin-bottom: 6px;
+        margin-bottom: 10px;
+    }
+
+    .player {
+        padding: 7px 10px;
+        gap: 8px;
+        border-radius: 12px;
     }
     .stone { width: 18px; height: 18px; }
-    .player-name { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .player-name { font-size: 12px; }
     .player-desc { display: none; }
-    .status { font-size: 13px; }
-    .status-detail { font-size: 11px; margin-top: 3px; }
-    .stats { font-size: 12px; margin-top: 8px; }
-    /* 操作区：并排按钮，避免竖向拉长 */
+
+    .status-box {
+        padding-top: 8px;
+        border-top: 1px dashed var(--line);
+    }
+    .status { font-size: 14px; }
+    .status-detail { font-size: 11px; margin-top: 2px; }
+    .move-pill {
+        padding: 4px 10px;
+        border-radius: 10px;
+    }
+    .move-pill strong { font-size: 14px; }
+
+    .action-card {
+        padding: 10px;
+        border-radius: 18px;
+    }
+
     .actions {
-        flex-direction: row;
+        grid-template-columns: 1fr 1fr auto;
         gap: 8px;
     }
+
     button {
-        padding: 10px 8px;
+        min-height: 44px;
+        border-radius: 12px;
         font-size: 13px;
     }
-    /* 规则卡片在手机端折叠为单行摘要或占满整行 */
+
+    .rule-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        padding: 0;
+        background: #efe8dc;
+        color: var(--muted);
+        font-size: 13px;
+    }
+
     .rule-card {
-        grid-column: 1 / -1;
-        padding: 9px 12px;
+        display: none;
+        padding: 10px 14px;
     }
-    .rule-card .rule-text {
-        font-size: 11px;
-        line-height: 1.5;
+    .rule-card.open {
+        display: block;
     }
-    .footer {
-        margin-top: 12px;
-        font-size: 10px;
+    .rule-text {
+        font-size: 12px;
+        line-height: 1.6;
     }
+
+    .footer { display: none; }
 }
 </style>
     <!-- Umami Analytics -->
@@ -201,71 +453,76 @@ button:active { transform: scale(0.98); }
 
 <div class="app">
     <div class="header">
-        <div>
-            <h1>五子棋</h1>
-            <div class="subtitle">GOMOKU · CLASSIC BOARD GAME</div>
+        <div class="brand">
+            <div class="brand-seal">棋</div>
+            <div>
+                <h1>五子棋</h1>
+                <div class="subtitle">GOMOKU · ZEN EDITION</div>
+            </div>
         </div>
-        <div style="font-size:12px;color:#8994a3">15 × 15</div>
+        <div class="badge">15 × 15</div>
     </div>
 
     <div class="main">
-        <div class="board-wrap">
+        <div class="board-frame">
             <canvas id="board" width="600" height="600"></canvas>
         </div>
 
         <div class="panel">
             <div class="card">
-                <div class="card-title">对战双方</div>
-
-                <div class="player active" id="blackPlayer">
-                    <div class="stone black"></div>
-                    <div class="player-info">
-                        <div class="player-name">你 · 黑棋</div>
-                        <div class="player-desc">玩家</div>
+                <div class="card-title">对战双方与状态</div>
+                <div class="vs-row">
+                    <div class="player active" id="blackPlayer">
+                        <div class="stone black"></div>
+                        <div>
+                            <div class="player-name">你 · 黑棋</div>
+                            <div class="player-desc">先手执黑</div>
+                        </div>
+                    </div>
+                    <div class="player" id="whitePlayer">
+                        <div class="stone white"></div>
+                        <div>
+                            <div class="player-name">电脑 · 白棋</div>
+                            <div class="player-desc">AI 对手</div>
+                        </div>
                     </div>
                 </div>
 
-                <div class="player" id="whitePlayer">
-                    <div class="stone white"></div>
-                    <div class="player-info">
-                        <div class="player-name">电脑 · 白棋</div>
-                        <div class="player-desc">AI 对手</div>
+                <div class="status-box">
+                    <div>
+                        <div class="status" id="status">轮到你落子</div>
+                        <div class="status-detail" id="detail">按住瞄准，松手落子</div>
+                    </div>
+                    <div class="move-pill">
+                        <strong id="moveCount">0</strong>
+                        <span>手数</span>
                     </div>
                 </div>
             </div>
 
-            <div class="card">
-                <div class="card-title">对局状态</div>
-                <div class="status" id="status">轮到你落子</div>
-                <div class="status-detail" id="detail">按住棋盘可预览，松手落子</div>
-                <div class="stats">
-                    <span>落子数量</span>
-                    <span id="moveCount">0</span>
-                </div>
-            </div>
-
-            <div class="card">
-                <div class="card-title">游戏操作</div>
+            <div class="card action-card">
+                <div class="card-title">操作</div>
                 <div class="actions">
                     <button class="primary" id="restart">重新开始</button>
                     <button class="secondary" id="undo">悔棋</button>
+                    <button class="rule-toggle" id="ruleToggle" type="button" aria-label="游戏规则">?</button>
                 </div>
             </div>
 
-            <div class="card rule-card">
+            <div class="card rule-card" id="ruleCard">
                 <div class="card-title">游戏规则</div>
-                <div class="rule-text" style="font-size:12px;line-height:2;color:#68778a">
-                    黑棋先行 · 横、竖、斜任意方向连续五颗棋子即获胜
+                <div class="rule-text">
+                    黑棋先行；横、竖、斜任意方向率先连成五子即获胜。手机端按住棋盘可放大瞄准。
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="footer">GOMOKU · JAVASCRIPT EDITION</div>
+    <div class="footer">GOMOKU · MOBILE ZEN UI</div>
 </div>
 
 <div class="loupe" id="loupe" aria-hidden="true">
-    <canvas id="loupeCanvas" width="192" height="192"></canvas>
+    <canvas id="loupeCanvas" width="208" height="208"></canvas>
 </div>
 
 <script>
@@ -305,7 +562,6 @@ class Gomoku {
     }
 
     bindEvents() {
-        // 指针交互：手机端按住滑动瞄准 + 放大镜预览，松手落子；桌面端保留悬停准星与点击落子
         this.canvas.addEventListener("pointerdown", e => {
             if (this.gameOver || !this.playerTurn) return;
             if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -339,7 +595,7 @@ class Gomoku {
             }
         });
 
-        const endPointer = e => {
+        const endPointer = () => {
             if (!this.pointerActive) return;
             this.pointerActive = false;
             this.hideLoupe();
@@ -354,13 +610,7 @@ class Gomoku {
         };
 
         this.canvas.addEventListener("pointerup", endPointer);
-        this.canvas.addEventListener("pointercancel", () => {
-            this.pointerActive = false;
-            this.hoverPos = null;
-            this.hideLoupe();
-            this.draw();
-        });
-
+        this.canvas.addEventListener("pointercancel", () => this.clearHoverAndLoupe());
         this.canvas.addEventListener("pointerleave", e => {
             if (e.pointerType === "mouse") {
                 this.hoverPos = null;
@@ -370,6 +620,10 @@ class Gomoku {
 
         document.getElementById("restart").addEventListener("click", () => this.reset());
         document.getElementById("undo").addEventListener("click", () => this.undo());
+        document.getElementById("ruleToggle").addEventListener("click", () => {
+            document.getElementById("ruleCard").classList.toggle("open");
+        });
+
         window.addEventListener("resize", () => this.syncDpr());
     }
 
@@ -384,8 +638,8 @@ class Gomoku {
     }
 
     showLoupe(clientX, clientY) {
-        const clampedX = Math.max(54, Math.min(window.innerWidth - 54, clientX));
-        const clampedY = Math.max(116, Math.min(window.innerHeight - 24, clientY));
+        const clampedX = Math.max(60, Math.min(window.innerWidth - 60, clientX));
+        const clampedY = Math.max(128, Math.min(window.innerHeight - 24, clientY));
         this.loupe.style.left = `${clampedX}px`;
         this.loupe.style.top = `${clampedY}px`;
         this.loupe.style.display = "block";
@@ -399,22 +653,17 @@ class Gomoku {
         const lw = this.loupeCanvas.width;
         const lh = this.loupeCanvas.height;
         lctx.clearRect(0, 0, lw, lh);
-        lctx.fillStyle = "#d9ae76";
+        lctx.fillStyle = "#dcb072";
         lctx.fillRect(0, 0, lw, lh);
-        lctx.drawImage(
-            this.canvas,
-            px - crop / 2, py - crop / 2, crop, crop,
-            0, 0, lw, lh
-        );
+        lctx.drawImage(this.canvas, px - crop / 2, py - crop / 2, crop, crop, 0, 0, lw, lh);
 
-        // 放大镜中心十字准星
-        lctx.strokeStyle = "rgba(37, 99, 235, 0.75)";
-        lctx.lineWidth = 2;
+        lctx.strokeStyle = "rgba(200, 109, 45, 0.85)";
+        lctx.lineWidth = 2.2;
         lctx.beginPath();
-        lctx.moveTo(lw / 2 - 14, lh / 2);
-        lctx.lineTo(lw / 2 + 14, lh / 2);
-        lctx.moveTo(lw / 2, lh / 2 - 14);
-        lctx.lineTo(lw / 2, lh / 2 + 14);
+        lctx.moveTo(lw / 2 - 16, lh / 2);
+        lctx.lineTo(lw / 2 + 16, lh / 2);
+        lctx.moveTo(lw / 2, lh / 2 - 16);
+        lctx.lineTo(lw / 2, lh / 2 + 16);
         lctx.stroke();
     }
 
@@ -422,18 +671,15 @@ class Gomoku {
         this.loupe.style.display = "none";
     }
 
-    clearHoverAndLoupe() {
+clearHoverAndLoupe() {
         this.pointerActive = false;
         this.hoverPos = null;
         this.hideLoupe();
-        this.draw();
+        if (this.board) this.draw();
     }
 
     reset() {
         this.turnToken++;
-        this.hoverPos = null;
-        this.pointerActive = false;
-        this.hideLoupe();
 
         this.board = Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
         this.history = [];
@@ -441,7 +687,8 @@ class Gomoku {
         this.playerTurn = true;
         this.lastMove = null;
 
-        this.updateUI("轮到你落子", "按住棋盘可预览，松手落子");
+        this.clearHoverAndLoupe();
+        this.updateUI("轮到你落子", "按住瞄准，松手落子");
         this.draw();
     }
 
@@ -451,17 +698,17 @@ class Gomoku {
         this.place(x, y, BLACK);
 
         if (this.checkWin(x, y, BLACK)) {
-            this.finish("恭喜你！获得胜利！", "你成功连成了五子");
+            this.finish("恭喜获胜", "你成功连成五子");
             return;
         }
 
         if (this.history.length === SIZE * SIZE) {
-            this.finish("平局！", "棋盘已经下满");
+            this.finish("平局收官", "棋盘已满");
             return;
         }
 
         this.playerTurn = false;
-        this.updateUI("电脑思考中...", "请稍等");
+        this.updateUI("电脑思考中", "正在推算下一手");
 
         const token = ++this.turnToken;
         setTimeout(() => {
@@ -490,17 +737,17 @@ class Gomoku {
         this.place(best.x, best.y, WHITE);
 
         if (this.checkWin(best.x, best.y, WHITE)) {
-            this.finish("电脑获胜！", "下次再挑战吧");
+            this.finish("电脑获胜", "下次再战");
             return;
         }
 
         if (this.history.length === SIZE * SIZE) {
-            this.finish("平局！", "棋盘已经下满");
+            this.finish("平局收官", "棋盘已满");
             return;
         }
 
         this.playerTurn = true;
-        this.updateUI("轮到你落子", "请选择下一步位置");
+        this.updateUI("轮到你落子", "请选择交叉点");
         this.draw();
     }
 
@@ -614,15 +861,21 @@ class Gomoku {
     }
 
     draw() {
+        if (!this.board) return;
         const ctx = this.ctx;
         const size = LOGICAL_SIZE;
 
         ctx.clearRect(0, 0, size, size);
-        ctx.fillStyle = "#d9ae76";
+
+        const wood = ctx.createLinearGradient(0, 0, size, size);
+        wood.addColorStop(0, "#e9c48d");
+        wood.addColorStop(0.55, "#ddb070");
+        wood.addColorStop(1, "#cb9954");
+        ctx.fillStyle = wood;
         ctx.fillRect(0, 0, size, size);
 
-        ctx.strokeStyle = "#76502d";
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = "rgba(104, 66, 30, 0.72)";
+        ctx.lineWidth = 1.25;
 
         for (let i = 0; i < SIZE; i++) {
             const p = START + i * STEP;
@@ -637,26 +890,25 @@ class Gomoku {
             ctx.stroke();
         }
 
-        ctx.fillStyle = "#76502d";
+        ctx.fillStyle = "#68421e";
         for (const x of [3, 7, 11]) {
             for (const y of [3, 7, 11]) {
                 ctx.beginPath();
-                ctx.arc(START + x * STEP, START + y * STEP, 3.6, 0, Math.PI * 2);
+                ctx.arc(START + x * STEP, START + y * STEP, 3.8, 0, Math.PI * 2);
                 ctx.fill();
             }
         }
 
-        // 落子预览（按住/悬停）
         if (this.hoverPos && this.playerTurn && !this.gameOver) {
             const hpx = START + this.hoverPos.x * STEP;
             const hpy = START + this.hoverPos.y * STEP;
             ctx.save();
             ctx.beginPath();
-            ctx.arc(hpx, hpy, 14, 0, Math.PI * 2);
-            ctx.fillStyle = "rgba(32, 36, 42, 0.35)";
+            ctx.arc(hpx, hpy, 15, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(33, 27, 22, 0.32)";
             ctx.fill();
-            ctx.strokeStyle = "#2563eb";
-            ctx.lineWidth = 2;
+            ctx.strokeStyle = "#c86d2d";
+            ctx.lineWidth = 2.2;
             ctx.stroke();
             ctx.restore();
         }
@@ -669,25 +921,31 @@ class Gomoku {
                 const px = START + x * STEP;
                 const py = START + y * STEP;
 
+                ctx.save();
+                ctx.shadowColor = "rgba(42, 24, 8, 0.28)";
+                ctx.shadowBlur = 5;
+                ctx.shadowOffsetY = 2.5;
+
                 ctx.beginPath();
-                ctx.arc(px, py, 14.5, 0, Math.PI * 2);
+                ctx.arc(px, py, 15, 0, Math.PI * 2);
 
-                const gradient = ctx.createRadialGradient(px - 5, py - 6, 2, px, py, 15.5);
+                const gradient = ctx.createRadialGradient(px - 5, py - 6, 2, px, py, 16);
                 if (color === BLACK) {
-                    gradient.addColorStop(0, "#666");
-                    gradient.addColorStop(1, "#111");
+                    gradient.addColorStop(0, "#68625b");
+                    gradient.addColorStop(1, "#14110e");
                 } else {
-                    gradient.addColorStop(0, "#fff");
-                    gradient.addColorStop(1, "#d4d4d4");
+                    gradient.addColorStop(0, "#ffffff");
+                    gradient.addColorStop(1, "#dad3c7");
                 }
-
                 ctx.fillStyle = gradient;
                 ctx.fill();
+                ctx.restore();
 
                 if (this.lastMove && this.lastMove.x === x && this.lastMove.y === y) {
-                    ctx.strokeStyle = "#ef4444";
-                    ctx.lineWidth = 2.2;
-                    ctx.strokeRect(px - 3.5, py - 3.5, 7, 7);
+                    ctx.beginPath();
+                    ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+                    ctx.fillStyle = color === BLACK ? "#ff8a4c" : "#c83e2b";
+                    ctx.fill();
                 }
             }
         }

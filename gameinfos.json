@@ -6,7 +6,7 @@
       "color": "orange",
       "controls": {
         "keyboardMouse": true,
-        "touch": false,
+        "touch": true,
         "gamepad": false
       }
     },
@@ -16,7 +16,7 @@
       "color": "red",
       "controls": {
         "keyboardMouse": true,
-        "touch": false,
+        "touch": true,
         "gamepad": true
       }
     },
@@ -46,7 +46,7 @@
       "color": "orange",
       "controls": {
         "keyboardMouse": true,
-        "touch": false,
+        "touch": true,
         "gamepad": false
       }
     },
@@ -96,7 +96,7 @@
       "color": "green",
       "controls": {
         "keyboardMouse": true,
-        "touch": false,
+        "touch": true,
         "gamepad": false
       }
     },
@@ -106,7 +106,7 @@
       "color": "green",
       "controls": {
         "keyboardMouse": true,
-        "touch": false,
+        "touch": true,
         "gamepad": false
       }
     },
@@ -136,7 +136,7 @@
       "color": "orange",
       "controls": {
         "keyboardMouse": true,
-        "touch": false,
+        "touch": true,
         "gamepad": false
       }
     },
@@ -156,7 +156,7 @@
       "color": "green",
       "controls": {
         "keyboardMouse": true,
-        "touch": false,
+        "touch": true,
         "gamepad": false
       }
     },
