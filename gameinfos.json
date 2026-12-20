@@ -80,8 +80,8 @@
         "gamepad": false
       }
     },
-    "galaga": {
-      "title": "大蜜蜂",
+    "galaga-cute": {
+      "title": "萌系大蜜蜂",
       "icon": "🚀",
       "color": "blue",
       "controls": {
