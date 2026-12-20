@@ -1,0 +1,224 @@
+{
+  "games": {
+    "beast-must-die": {
+      "title": "野兽必须死",
+      "icon": "🐺",
+      "color": "orange",
+      "controls": {
+        "keyboardMouse": true,
+        "touch": false,
+        "gamepad": false
+      }
+    },
+    "contra": {
+      "title": "魂斗罗",
+      "icon": "🔫",
+      "color": "red",
+      "controls": {
+        "keyboardMouse": true,
+        "touch": false,
+        "gamepad": true
+      }
+    },
+    "castlevania": {
+      "title": "恶魔城：月影轮舞",
+      "icon": "🏰",
+      "color": "orange",
+      "controls": {
+        "keyboardMouse": true,
+        "touch": false,
+        "gamepad": false
+      }
+    },
+    "cabal": {
+      "title": "西部牛仔",
+      "icon": "🔫",
+      "color": "blue",
+      "controls": {
+        "keyboardMouse": true,
+        "touch": false,
+        "gamepad": false
+      }
+    },
+    "chinese-chess": {
+      "title": "中国象棋",
+      "icon": "♟️",
+      "color": "orange",
+      "controls": {
+        "keyboardMouse": true,
+        "touch": false,
+        "gamepad": false
+      }
+    },
+    "field-combat": {
+      "title": "杀戮战场",
+      "icon": "🪖",
+      "color": "green",
+      "controls": {
+        "keyboardMouse": true,
+        "touch": 0,
+        "gamepad": 0
+      }
+    },
+    "freecell": {
+      "title": "空当接龙",
+      "icon": "🃏",
+      "color": "purple",
+      "controls": {
+        "keyboardMouse": true,
+        "touch": false,
+        "gamepad": false
+      }
+    },
+    "galaxian": {
+      "title": "小蜜蜂",
+      "icon": "👾",
+      "color": "cyan",
+      "controls": {
+        "keyboardMouse": true,
+        "touch": true,
+        "gamepad": false
+      }
+    },
+    "galaga": {
+      "title": "大蜜蜂",
+      "icon": "🚀",
+      "color": "blue",
+      "controls": {
+        "keyboardMouse": true,
+        "touch": true,
+        "gamepad": true
+      }
+    },
+    "gomoku": {
+      "title": "五子棋",
+      "icon": "⚫",
+      "color": "green",
+      "controls": {
+        "keyboardMouse": true,
+        "touch": false,
+        "gamepad": false
+      }
+    },
+    "go": {
+      "title": "围棋",
+      "icon": "⚪",
+      "color": "green",
+      "controls": {
+        "keyboardMouse": true,
+        "touch": false,
+        "gamepad": false
+      }
+    },
+    "guerrilla-war": {
+      "title": "古巴英雄",
+      "icon": "🔫",
+      "color": "red",
+      "controls": {
+        "keyboardMouse": true,
+        "touch": false,
+        "gamepad": false
+      }
+    },
+    "nonogram": {
+      "title": "数织",
+      "icon": "🔢",
+      "color": "blue",
+      "controls": {
+        "keyboardMouse": true,
+        "touch": true,
+        "gamepad": false
+      }
+    },
+    "sokoban": {
+      "title": "推箱子",
+      "icon": "📦",
+      "color": "orange",
+      "controls": {
+        "keyboardMouse": true,
+        "touch": false,
+        "gamepad": false
+      }
+    },
+    "starrylink": {
+      "title": "星空连连看",
+      "icon": "🪐",
+      "color": "purple",
+      "controls": {
+        "keyboardMouse": true,
+        "touch": true,
+        "gamepad": false
+      }
+    },
+    "metalmax": {
+      "title": "重装机兵",
+      "icon": "🪖",
+      "color": "green",
+      "controls": {
+        "keyboardMouse": true,
+        "touch": false,
+        "gamepad": false
+      }
+    },
+    "moba-lasthit": {
+      "title": "补刀王者",
+      "icon": "🔪",
+      "color": "red",
+      "controls": {
+        "keyboardMouse": true,
+        "touch": true,
+        "gamepad": false
+      }
+    },
+    "space-invader": {
+      "title": "太空入侵者",
+      "icon": "👾",
+      "color": "blue",
+      "controls": {
+        "keyboardMouse": true,
+        "touch": true,
+        "gamepad": true
+      }
+    },
+    "pinball": {
+      "title": "弹球",
+      "icon": "🎱",
+      "color": "orange",
+      "controls": {
+        "keyboardMouse": true,
+        "touch": false,
+        "gamepad": false
+      }
+    },
+    "tower": {
+      "title": "魔塔",
+      "icon": "🏯",
+      "color": "orange",
+      "controls": {
+        "keyboardMouse": true,
+        "touch": true,
+        "gamepad": false
+      }
+    },
+    "travian": {
+      "title": "Travian-部落战争",
+      "icon": "🏰",
+      "color": "green",
+      "controls": {
+        "keyboardMouse": true,
+        "touch": true,
+        "gamepad": false
+      }
+    },
+    "rpg-infinit": {
+      "title": "无止境战斗",
+      "icon": "🗡️",
+      "color": "red",
+      "controls": {
+        "keyboardMouse": true,
+        "touch": false,
+        "gamepad": false
+      }
+    }
+  }
+}
