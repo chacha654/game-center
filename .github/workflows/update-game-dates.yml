@@ -22,7 +22,7 @@ jobs:
           fetch-depth: 0
 
       - name: Generate game update dates
-        run: python scripts/generate-game-updates.py
+        run: python a_scripts/generate-game-updates.py
 
       - name: Commit generated JSON
         run: |
