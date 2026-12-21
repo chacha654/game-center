@@ -807,11 +807,11 @@ export class Renderer {
         ctx.restore();
       } else if (b.type === 'W') {
         // 双螺旋波纹弹：青紫能量球
-        ctx.fillStyle = '#a855f7';
+        ctx.fillStyle = '#55ecf7';
         ctx.beginPath();
         ctx.arc(sx, sy, b.radius + 1, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#38bdf8';
+        ctx.fillStyle = '#d8eaf1';
         ctx.beginPath();
         ctx.arc(sx, sy, b.radius * 0.65, 0, Math.PI * 2);
         ctx.fill();

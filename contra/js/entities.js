@@ -372,7 +372,7 @@ export class Player {
       spawned = 1;
       this.fireCooldown = this.rapid ? 9 : 13;
     } else if (this.weapon === 'C') {
-      // 爆裂榴弹：命中目标或平台即引爆 36px 范围 AOE 溅射
+      // 爆裂榴弹：命中目标或平台时爆出四颗 M 子弹
       game.playerBullets.push({
         x: muzzleX,
         y: muzzleY,
@@ -380,8 +380,6 @@ export class Player {
         vy: Math.sin(baseAngle) * 7.2 * speedMult,
         angle: baseAngle,
         gravity: 0.06,
-        splashRadius: 38,
-        splashDamage: 3.5,
         type: 'C',
         damage: 3.5,
         radius: 5,
@@ -664,8 +662,8 @@ export class BaseWallBoss {
     this.maxCoreHp = 45;
     this.coreFlash = 0;
     this.turrets = [
-      new BossTurret(-145, 95),
-      new BossTurret(-95, 95)
+      new BossTurret(-145, 40),
+      new BossTurret(-95, 40)
     ];
     this.defeated = false;
     this.explosionSequence = 0;

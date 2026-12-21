@@ -47,7 +47,8 @@ export function createLevelData() {
     { x: 3380, y: 240, w: 150, h: 16,  type: 'grass' },
     { x: 3580, y: 280, w: 1020, h: 104, type: 'ground' },
     { x: 3680, y: 210, w: 160, h: 16,  type: 'grass' },
-    { x: 3920, y: 170, w: 180, h: 16,  type: 'grass' },
+    { x: 3920, y: 190, w: 180, h: 16,  type: 'grass' },
+    { x: 3920, y: 100, w: 180, h: 16,  type: 'grass' },
     { x: 4160, y: 215, w: 130, h: 16,  type: 'grass' }
   ];
 
@@ -124,7 +125,8 @@ export function createSnowLevelData() {
     { x: 3360, y: 190, w: 160, h: 14,  type: 'grass' },
     { x: 3620, y: 280, w: 980, h: 104, type: 'ground' },
     { x: 3720, y: 210, w: 155, h: 14,  type: 'grass' },
-    { x: 3960, y: 165, w: 170, h: 14,  type: 'grass' },
+    { x: 3960, y: 190, w: 170, h: 14,  type: 'grass' },
+    { x: 3960, y: 100, w: 170, h: 14,  type: 'grass' },
     { x: 4170, y: 215, w: 125, h: 14,  type: 'grass' }
   ];
 
@@ -134,17 +136,14 @@ export function createSnowLevelData() {
   ];
 
   const capsuleTriggers = [
-    { triggerX: 180,  y: 95,  weapon: 'S', spawned: false },
-    { triggerX: 960,  y: 115, weapon: 'M', spawned: false },
-    { triggerX: 1620, y: 100, weapon: 'R', spawned: false },
-    { triggerX: 2420, y: 90,  weapon: 'L', spawned: false },
-    { triggerX: 3340, y: 120, weapon: 'F', spawned: false }
+    { triggerX: 180,  y: 95,  weapon: 'L', spawned: false },
+    { triggerX: 960,  y: 115, weapon: 'S', spawned: false },
+    { triggerX: 2120, y: 90,  weapon: 'C', spawned: false },
+    { triggerX: 3340, y: 120, weapon: 'H', spawned: false }
   ];
 
   const wallSensors = [
-    { x: 560,  y: 225, weapon: 'H', hp: 3, maxHp: 3, dead: false, openTimer: 0 },
-    { x: 2010, y: 205, weapon: 'C', hp: 4, maxHp: 4, dead: false, openTimer: 0 },
-    { x: 3170, y: 190, weapon: 'W', hp: 4, maxHp: 4, dead: false, openTimer: 0 }
+    { x: 2010, y: 205, weapon: 'R', hp: 4, maxHp: 4, dead: false, openTimer: 0 },
   ];
 
   const fixedEnemies = [

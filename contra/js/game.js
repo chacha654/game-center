@@ -56,6 +56,7 @@ class ContraGame {
     this.flyingCapsules = [];
     this.powerupDrops = [];
     this.particles = [];
+    this.pendingGrenadeFragments = [];
     this.runnerSpawnTimer = 60;
 
     this.level.fixedEnemies.forEach(fe => {
@@ -184,23 +185,23 @@ class ContraGame {
     return { x: baseX, y: 60 };
   }
 
-  triggerCrushExplosion(x, y, radius, damage) {
-    this.spawnExplosion(x, y, true);
-    audio.explosion(true);
+  burstGrenade(bullet) {
+    if (bullet.burstTriggered) return;
+    bullet.burstTriggered = true;
+    bullet.life = 0;
 
-    // 溅射伤害屏幕内的普通敌人
-    for (const e of this.enemies) {
-      if (!e.dead && !e.dying) {
-        const hb = e.getHitbox();
-        if (rectCircleHit(hb, { x, y, radius })) {
-          e.damage(damage, this);
-        }
-      }
-    }
-
-    // 溅射伤害 Boss 弱点（核心与上下炮台）
-    if (this.boss && !this.boss.defeated) {
-      this.boss.checkBulletHit({ x, y, radius, damage }, this);
+    for (const angleDegrees of [45, 135, 225, 315]) {
+      const angle = angleDegrees * Math.PI / 180;
+      this.pendingGrenadeFragments.push({
+        x: bullet.x,
+        y: bullet.y,
+        vx: Math.cos(angle) * 7.8,
+        vy: Math.sin(angle) * 7.8,
+        type: 'M',
+        damage: 1.5,
+        radius: 4.5,
+        life: 75
+      });
     }
   }
 
@@ -453,6 +454,10 @@ class ContraGame {
       }
       b.life--;
 
+      if (b.type === 'C' && b.life <= 0) {
+        this.burstGrenade(b);
+      }
+
       // F 弹触地反弹
       if (b.type === 'F' && b.life > 0 && b.vy >= 0) {
         let bounced = false;
@@ -481,12 +486,12 @@ class ContraGame {
         }
       }
 
-      // C 弹（爆裂榴弹）碰到地面/平台也会提前引爆
+      // C 弹（爆裂榴弹）碰到地面/平台时爆出四颗 M 子弹
       if (b.type === 'C' && b.life > 0 && b.vy >= 0) {
         for (const p of this.level.platforms) {
           if (b.x >= p.x && b.x <= p.x + p.w && prevY <= p.y + 4 && b.y >= p.y) {
-            b.life = 0;
-            this.triggerCrushExplosion(b.x, p.y, b.splashRadius, b.splashDamage);
+            b.y = p.y;
+            this.burstGrenade(b);
             break;
           }
         }
@@ -511,7 +516,7 @@ class ContraGame {
       for (const ws of this.level.wallSensors) {
         if (!ws.dead && rectCircleHit({ x: ws.x - 12, y: ws.y - 12, w: 24, h: 24 }, b)) {
           ws.hp -= b.damage;        
-          if (b.type === 'C') this.triggerCrushExplosion(b.x, b.y, b.splashRadius, b.splashDamage);
+          if (b.type === 'C') this.burstGrenade(b);
           if (!b.pierce) b.life = 0;
           if (ws.hp <= 0) {
             ws.dead = true;
@@ -531,15 +536,19 @@ class ContraGame {
       for (const e of this.enemies) {
         if (!e.dead && !e.dying && b.life > 0 && rectCircleHit(e.getHitbox(), b)) {
           e.damage(b.damage, this);
-          if (b.type === 'C') this.triggerCrushExplosion(b.x, b.y, b.splashRadius, b.splashDamage);
+          if (b.type === 'C') this.burstGrenade(b);
           if (!b.pierce) b.life = 0;
         }
       }
 
       if (b.life > 0 && this.boss.checkBulletHit(b, this)) {
-        if (b.type === 'C') this.triggerCrushExplosion(b.x, b.y, b.splashRadius, b.splashDamage);
+        if (b.type === 'C') this.burstGrenade(b);
         if (!b.pierce) b.life = 0;
       }
+    }
+    if (this.pendingGrenadeFragments.length > 0) {
+      this.playerBullets.push(...this.pendingGrenadeFragments);
+      this.pendingGrenadeFragments = [];
     }
     this.playerBullets = this.playerBullets.filter(
       b =>
