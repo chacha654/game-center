@@ -58,16 +58,13 @@ export function createLevelData() {
 
   const capsuleTriggers = [
     { triggerX: 160,  y: 95,  weapon: 'M', spawned: false },
-    { triggerX: 780,  y: 110, weapon: 'S', spawned: false },
-    { triggerX: 1520, y: 95,  weapon: 'R', spawned: false },
+    { triggerX: 780,  y: 110, weapon: 'F', spawned: false },
     { triggerX: 2350, y: 105, weapon: 'L', spawned: false },
-    { triggerX: 3320, y: 110, weapon: 'F', spawned: false }
+    { triggerX: 3320, y: 110, weapon: 'S', spawned: false }
   ];
 
   const wallSensors = [
-    { x: 540,  y: 205, weapon: 'H', hp: 3, maxHp: 3, dead: false, openTimer: 0 },
-    { x: 1720, y: 198, weapon: 'C', hp: 4, maxHp: 4, dead: false, openTimer: 0 },
-    { x: 3180, y: 238, weapon: 'W', hp: 4, maxHp: 4, dead: false, openTimer: 0 }
+    { x: 1720, y: 198, weapon: 'R', hp: 4, maxHp: 4, dead: false, openTimer: 0 }
   ];
 
   const fixedEnemies = [
@@ -280,6 +277,7 @@ export const STAGES = [
     levelLength: 4600,
     bossX: 4380,
     bossY: 280,
+    bossSniperCount: 1,
     hasWater: true,
     spawn: { x: 80, y: 120 },
     createData: createLevelData
@@ -291,6 +289,7 @@ export const STAGES = [
     levelLength: 4600,
     bossX: 4380,
     bossY: 280,
+    bossSniperCount: 2,
     hasWater: false,
     spawn: { x: 80, y: 140 },
     createData: createSnowLevelData
@@ -302,6 +301,7 @@ export const STAGES = [
     levelLength: 4600,
     bossX: 4380,
     bossY: 280,
+    bossSniperCount: 3,
     hasWater: false,
     spawn: { x: 80, y: 150 },
     createData: createEnergyZoneData

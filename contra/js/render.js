@@ -51,12 +51,32 @@ export class Renderer {
 
     for (const pt of game.particles) {
       ctx.fillStyle = pt.color;
-      ctx.fillRect(
-        Math.round(pt.x - game.cameraX - pt.size / 2),
-        Math.round(pt.y - pt.size / 2),
-        Math.round(pt.size),
-        Math.round(pt.size)
-      );
+      if (pt.ring) {
+        const alpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.shadowColor = '#ffea00';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(
+          Math.round(pt.x - game.cameraX),
+          Math.round(pt.y),
+          Math.round(pt.ringRadius),
+          0,
+          Math.PI * 2
+        );
+        ctx.strokeStyle = pt.color;
+        ctx.lineWidth = Math.max(1, Math.round(pt.size * alpha));
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.fillRect(
+          Math.round(pt.x - game.cameraX - pt.size / 2),
+          Math.round(pt.y - pt.size / 2),
+          Math.round(pt.size),
+          Math.round(pt.size)
+        );
+      }
     }
 
     this.drawHUD(ctx, game.player, game.highScore, game.stageConfig);
@@ -738,24 +758,14 @@ export class Renderer {
       const sy = Math.round(b.y);
 
       if (b.type === 'F') {
-        ctx.save();
-        ctx.translate(sx, sy);
-        ctx.rotate(b.angle || 0);
-
-        // 外圈旋转火焰叶片
-        ctx.fillStyle = '#ea580c';
-        ctx.fillRect(-8, -3, 16, 6);
-        ctx.fillRect(-3, -8, 6, 16);
-
-        // 斜向旋转火舌
-        ctx.fillStyle = '#facc15';
-        ctx.fillRect(-6, -2, 12, 4);
-        ctx.fillRect(-2, -6, 4, 12);
-
-        // 中心亮白核心
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(-2.5, -2.5, 5, 5);
-        ctx.restore();
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.arc(sx, sy, b.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff7ad';
+        ctx.beginPath();
+        ctx.arc(sx, sy, b.radius * 0.5, 0, Math.PI * 2);
+        ctx.fill();
       } else if (b.type === 'L') {
         ctx.save();
         ctx.translate(sx, sy);

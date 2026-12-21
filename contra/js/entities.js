@@ -100,7 +100,7 @@ export class Player {
     const shootHeld = keys.isDown('KeyJ') || keys.isDown('KeyZ');
     const shootPressed = keys.wasPressed('KeyJ') || keys.wasPressed('KeyZ');
 
-    const moveSpeed = this.inWater ? 1.8 : 2.55;
+    const moveSpeed = this.inWater ? 1.65 : 2.25;
     this.vx = 0;
     if (left && !right) {
       this.vx = -moveSpeed;
@@ -342,14 +342,12 @@ export class Player {
         x: muzzleX,
         y: muzzleY,
         vx: Math.cos(baseAngle) * 6.0 * speedMult,
-        vy: Math.sin(baseAngle) * 6.0 * speedMult - 1.2,
-        angle: 0,
-        spin: 0.45 * (this.facing || 1),
+        vy: Math.sin(baseAngle) * 6.0 * speedMult,
         gravity: 0.24,
         bounceVy: -4.2,
         type: 'F',
         damage: 2.0,
-        radius: 6.5,
+        radius: 4.5,
         life: 85
       });
       spawned = 1;
@@ -464,6 +462,10 @@ export class Enemy {
     this.turretAngle = Math.PI;
     this.anim = 0;
     this.flashTimer = 0;
+    this.dying = false;
+    this.deathTimer = 0;
+    this.recoilVX = 0;
+    this.recoilVY = 0;
   }
 
   getHitbox() {
@@ -474,6 +476,21 @@ export class Enemy {
   }
 
   update(game) {
+    if (this.dying) {
+      if (this.flashTimer > 0) this.flashTimer--;
+      this.deathTimer--;
+      this.x += this.recoilVX;
+      this.recoilVX *= 0.78;
+      this.recoilVY = Math.min(this.recoilVY + GRAVITY, 6);
+      this.y += this.recoilVY;
+      if (this.deathTimer <= 0) {
+        this.dead = true;
+        game.spawnRingExplosion(this.x, this.y - 16);
+        audio.explosion(false);
+      }
+      return;
+    }
+
     if (this.dead) return;
     if (this.flashTimer > 0) this.flashTimer--;
 
@@ -580,16 +597,24 @@ export class Enemy {
     this.hp -= dmg;
     this.flashTimer = 4;
     if (this.hp <= 0) {
-      this.dead = true;
+      if (this.type === 'runner' || this.type === 'sniper') {
+        this.dying = true;
+        this.deathTimer = 14;
+        const awayFromPlayer = this.x >= game.player.x ? 1 : -1;
+        this.recoilVX = awayFromPlayer * 2.2;
+        this.recoilVY = -3.8;
+      } else {
+        this.dead = true;
+        game.spawnRingExplosion(this.x, this.y - 16);
+        audio.explosion(false);
+      }
       game.player.score += (this.type === 'turret' ? 500 : (this.type === 'sniper' ? 300 : 100));
-      game.spawnExplosion(this.x, this.y - 16, false);
-      audio.explosion(false);
     }
   }
 }
 
 export class BossTurret {
-  constructor(muzzleOffsetY, shootInterval = 35) {
+  constructor(muzzleOffsetY, shootInterval = 20) {
     this.hp = 18;
     this.maxHp = 18;
     this.flashTimer = 0;
@@ -613,11 +638,11 @@ export class BossTurret {
         x: muzzleX,
         y: muzzleY,
         vx: direction * initialSpeed,
-        vy: 0,
+        vy: -Math.random() * 0.5,
         radius: 4.5,
         isBossOrb: true
       });
-      this.shootTimer = this.shootInterval + Math.floor(Math.random() * 10);
+      this.shootTimer = this.shootInterval - Math.floor(Math.random() * 10);
     }
   }
 
@@ -654,7 +679,7 @@ export class BaseWallBoss {
       if (this.explosionSequence % 8 === 0 && this.explosionSequence < 110) {
         const rx = this.x + 15 + Math.random() * 90;
         const ry = this.y - 20 - Math.random() * 170;
-        game.spawnExplosion(rx, ry, true);
+        game.spawnRingExplosion(rx, ry);
         audio.explosion(true);
       }
       if (this.explosionSequence >= 120) {
@@ -684,7 +709,7 @@ export class BaseWallBoss {
         this.defeated = true;
         game.player.score += 5000;
         game.enemyBullets = [];
-        game.spawnExplosion(coreBox.x + 16, coreBox.y + 18, true);
+        game.spawnRingExplosion(coreBox.x + 16, coreBox.y + 18);
         audio.explosion(true);
       }
       return true;
@@ -698,7 +723,7 @@ export class BaseWallBoss {
         turret.flashTimer = 4;
         if (turret.hp <= 0) {
           game.player.score += 1000;
-          game.spawnExplosion(turretBox.x + 15, turretBox.y + 13, true);
+          game.spawnRingExplosion(turretBox.x + 15, turretBox.y + 13);
           audio.explosion(true);
         }
         return true;

@@ -40,8 +40,8 @@ class ContraGame {
       this.player.lives = 5;
       this.player.score = 0;
       this.player.weapon = 'N';
-      this.player.rapid = false;
     }
+    this.player.rapid = false;
 
     this.cameraX = 0;
     this.player.reset(this.stageConfig.spawn.x, this.stageConfig.spawn.y);
@@ -61,6 +61,15 @@ class ContraGame {
     this.level.fixedEnemies.forEach(fe => {
       this.enemies.push(new Enemy(fe.type, fe.x, fe.y, fe.hp));
     });
+
+    const sniperCount = this.stageConfig.bossSniperCount || 0;
+    const spacing = 36;
+    const firstSniperX = this.boss.x + 82 - ((sniperCount - 1) * spacing) / 2;
+    for (let i = 0; i < sniperCount; i++) {
+      this.enemies.push(
+        new Enemy('sniper', firstSniperX + i * spacing, this.boss.y - 210, 2)
+      );
+    }
   }
 
   skipToNextStage() {
@@ -98,6 +107,24 @@ class ContraGame {
         life: (big ? 28 : 18) + Math.floor(Math.random() * 10)
       });
     }
+  }
+
+  spawnRingExplosion(x, y) {
+    const life = 24;
+    this.particles.push({
+      x,
+      y,
+      vx: 0,
+      vy: 0,
+      ringRadius: 2,
+      ringExpand: 1.8,
+      ringMaxRadius: 34,
+      size: 6,
+      color: '#ffffff',
+      life,
+      maxLife: life,
+      ring: true
+    });
   }
 
   hasGroundBelow(x, minY = 60) {
@@ -163,7 +190,7 @@ class ContraGame {
 
     // 溅射伤害屏幕内的普通敌人
     for (const e of this.enemies) {
-      if (!e.dead) {
+      if (!e.dead && !e.dying) {
         const hb = e.getHitbox();
         if (rectCircleHit(hb, { x, y, radius })) {
           e.damage(damage, this);
@@ -324,7 +351,7 @@ class ContraGame {
         this.runnerSpawnTimer = 85 + Math.floor(Math.random() * 55);
         const fromRight = Math.random() < 0.78;
         const spawnX = fromRight ? this.cameraX + CANVAS_W + 16 : this.cameraX - 16;
-        const vx = fromRight ? -1.85 : 2.1;
+        const vx = fromRight ? -1.48 : 1.68;
         this.enemies.push(new Enemy('runner', spawnX, 140, 1, vx));
       }
     }
@@ -332,7 +359,7 @@ class ContraGame {
     const pBox = this.player.getHitbox();
     for (const e of this.enemies) {
       e.update(this);
-      if (!e.dead && !this.player.dead && rectsOverlap(pBox, e.getHitbox())) {
+      if (!e.dead && !e.dying && !this.player.dead && rectsOverlap(pBox, e.getHitbox())) {
         this.player.kill(this);
       }
     }
@@ -364,7 +391,6 @@ class ContraGame {
 
       if (b.type === 'F') {
         b.vy = Math.min((b.vy || 0) + (b.gravity || 0.24), 6.5);
-        b.angle = (b.angle || 0) + (b.spin || 0.45);
       } else if (b.type === 'H') {
         // 搜寻屏幕内最近的存活敌人或 Boss 核心
         let targetX = null;
@@ -372,7 +398,7 @@ class ContraGame {
         let bestDist = Infinity;
 
         for (const e of this.enemies) {
-          if (e.dead) continue;
+          if (e.dead || e.dying) continue;
           if (e.x < this.cameraX - 10 || e.x > this.cameraX + CANVAS_W + 20) continue;
           const d = Math.hypot(e.x - b.x, (e.y - 18) - b.y);
           if (d < bestDist) {
@@ -435,7 +461,6 @@ class ContraGame {
             if (prevY + b.radius <= p.y + 4 && b.y + b.radius >= p.y) {
               b.y = p.y - b.radius;
               b.vy = b.bounceVy ?? -4.2;
-              b.spin = (b.spin || 0.45) * 1.15;
               bounced = true;
               break;
             }
@@ -449,7 +474,6 @@ class ContraGame {
               if (prevY + b.radius <= br.y + 4 && b.y + b.radius >= br.y) {
                 b.y = br.y - b.radius;
                 b.vy = b.bounceVy ?? -4.2;
-                b.spin = (b.spin || 0.45) * 1.15;
                 break;
               }
             }
@@ -505,7 +529,7 @@ class ContraGame {
       }
 
       for (const e of this.enemies) {
-        if (!e.dead && b.life > 0 && rectCircleHit(e.getHitbox(), b)) {
+        if (!e.dead && !e.dying && b.life > 0 && rectCircleHit(e.getHitbox(), b)) {
           e.damage(b.damage, this);
           if (b.type === 'C') this.triggerCrushExplosion(b.x, b.y, b.splashRadius, b.splashDamage);
           if (!b.pierce) b.life = 0;
@@ -541,8 +565,12 @@ class ContraGame {
     );
 
     for (const pt of this.particles) {
-      pt.x += pt.vx;
-      pt.y += pt.vy;
+      if (pt.ring) {
+        pt.ringRadius = Math.min(pt.ringMaxRadius, pt.ringRadius + pt.ringExpand);
+      } else {
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+      }
       pt.life--;
     }
     this.particles = this.particles.filter(pt => pt.life > 0);
