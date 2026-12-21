@@ -6,6 +6,7 @@ import {
   LEVEL_LENGTH,
   WATER_Y,
   GRAVITY,
+  MAX_FALL_SPEED,
   BOSS_X,
   BOSS_Y,
   STAGES,
@@ -526,6 +527,9 @@ class ContraGame {
 
     for (const eb of this.enemyBullets) {
       eb.x += eb.vx;
+      if (eb.isBossOrb) {
+        eb.vy = Math.min(eb.vy + GRAVITY, MAX_FALL_SPEED);
+      }
       eb.y += eb.vy;
       if (!this.player.dead && rectCircleHit(pBox, eb)) {
         eb.dead = true;

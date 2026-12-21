@@ -4,7 +4,7 @@ export const CANVAS_W = 512;
 export const CANVAS_H = 384;
 export const LEVEL_LENGTH = 4600; // 第一关总长度
 export const WATER_Y = 332;       // 第一关水面高度
-export const GRAVITY = 0.38;
+export const GRAVITY = 0.30;
 export const MAX_FALL_SPEED = 8.5;
 export const BOSS_X = 4380;
 export const BOSS_Y = 280;
@@ -59,7 +59,6 @@ export function createLevelData() {
   const capsuleTriggers = [
     { triggerX: 160,  y: 95,  weapon: 'M', spawned: false },
     { triggerX: 780,  y: 110, weapon: 'S', spawned: false },
-    { triggerX: 1280, y: 100, weapon: 'F', spawned: false },
     { triggerX: 1520, y: 95,  weapon: 'R', spawned: false },
     { triggerX: 2350, y: 105, weapon: 'L', spawned: false },
     { triggerX: 3320, y: 110, weapon: 'F', spawned: false }
@@ -140,16 +139,15 @@ export function createSnowLevelData() {
   const capsuleTriggers = [
     { triggerX: 180,  y: 95,  weapon: 'S', spawned: false },
     { triggerX: 960,  y: 115, weapon: 'M', spawned: false },
-    { triggerX: 1480, y: 105, weapon: 'F', spawned: false },
-    { triggerX: 1820, y: 100, weapon: 'R', spawned: false },
+    { triggerX: 1620, y: 100, weapon: 'R', spawned: false },
     { triggerX: 2420, y: 90,  weapon: 'L', spawned: false },
     { triggerX: 3340, y: 120, weapon: 'F', spawned: false }
   ];
 
   const wallSensors = [
-    { x: 560,  y: 225, weapon: 'M', hp: 3, maxHp: 3, dead: false, openTimer: 0 },
-    { x: 2010, y: 205, weapon: 'F', hp: 4, maxHp: 4, dead: false, openTimer: 0 },
-    { x: 3170, y: 190, weapon: 'R', hp: 4, maxHp: 4, dead: false, openTimer: 0 }
+    { x: 560,  y: 225, weapon: 'H', hp: 3, maxHp: 3, dead: false, openTimer: 0 },
+    { x: 2010, y: 205, weapon: 'C', hp: 4, maxHp: 4, dead: false, openTimer: 0 },
+    { x: 3170, y: 190, weapon: 'W', hp: 4, maxHp: 4, dead: false, openTimer: 0 }
   ];
 
   const fixedEnemies = [
@@ -226,16 +224,15 @@ export function createEnergyZoneData() {
   const capsuleTriggers = [
     { triggerX: 160,  y: 95,  weapon: 'M', spawned: false },
     { triggerX: 980,  y: 95,  weapon: 'S', spawned: false },
-    { triggerX: 1420, y: 110, weapon: 'F', spawned: false },
     { triggerX: 1720, y: 110, weapon: 'R', spawned: false },
     { triggerX: 2640, y: 95,  weapon: 'L', spawned: false },
     { triggerX: 3420, y: 115, weapon: 'F', spawned: false }
   ];
 
   const wallSensors = [
-    { x: 590,  y: 235, weapon: 'S', hp: 4, maxHp: 4, dead: false, openTimer: 0 },
-    { x: 1860, y: 210, weapon: 'F', hp: 4, maxHp: 4, dead: false, openTimer: 0 },
-    { x: 3340, y: 220, weapon: 'R', hp: 5, maxHp: 5, dead: false, openTimer: 0 }
+    { x: 590,  y: 235, weapon: 'H', hp: 4, maxHp: 4, dead: false, openTimer: 0 },
+    { x: 1860, y: 210, weapon: 'C', hp: 4, maxHp: 4, dead: false, openTimer: 0 },
+    { x: 3340, y: 220, weapon: 'W', hp: 5, maxHp: 5, dead: false, openTimer: 0 }
   ];
 
   const fixedEnemies = [

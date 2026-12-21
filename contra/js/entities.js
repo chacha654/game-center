@@ -153,14 +153,14 @@ export class Player {
           this.variableJumpActive = false;
           this.y += 4;
         } else {
-          this.vy = -7.5;
+          this.vy = -6.4;
           this.onGround = false;
           this.variableJumpActive = true;
           this.spinAngle = 0;
           audio.jump();
         }
       } else if (this.inWater) {
-        this.vy = -6.9;
+        this.vy = -5.8;
         this.inWater = false;
         this.variableJumpActive = true;
         audio.jump();
@@ -508,6 +508,31 @@ export class Enemy {
           }
         }
       }
+
+      if (!landed) {
+        for (const bridge of game.level.bridges) {
+          const activeStart = bridge.startX + bridge.explodedCount * bridge.segW;
+          const activeEnd = bridge.startX + bridge.segments * bridge.segW;
+          if (activeStart < activeEnd && this.x + 6 >= activeStart && this.x - 6 <= activeEnd) {
+            if (prevY <= bridge.y + 4 && this.y >= bridge.y && this.vy >= 0) {
+              this.y = bridge.y;
+              this.vy = 0;
+              landed = true;
+              const aheadX = this.x + this.facing * 14;
+              if (aheadX < activeStart || aheadX > activeEnd) {
+                if (Math.random() < 0.65) {
+                  this.vy = -7.0;
+                  landed = false;
+                } else {
+                  this.facing *= -1;
+                  this.vx = this.facing * Math.abs(this.vx);
+                }
+              }
+              break;
+            }
+          }
+        }
+      }
       this.onGround = landed;
 
       if (this.y > CANVAS_H + 20 || this.x < game.cameraX - 80 || this.x > game.cameraX + CANVAS_W + 120) {
@@ -563,6 +588,47 @@ export class Enemy {
   }
 }
 
+export class BossTurret {
+  constructor(muzzleOffsetY, shootInterval = 35) {
+    this.hp = 18;
+    this.maxHp = 18;
+    this.flashTimer = 0;
+    this.muzzleOffsetY = muzzleOffsetY;
+    this.shootInterval = shootInterval;
+    this.shootTimer = 20 + Math.floor(Math.random() * shootInterval);
+  }
+
+  update(game, boss) {
+    if (this.flashTimer > 0) this.flashTimer--;
+    if (this.hp <= 0 || game.player.dead) return;
+
+    this.shootTimer--;
+    if (this.shootTimer <= 0) {
+      const muzzleX = boss.x + 16;
+      const muzzleY = boss.y + this.muzzleOffsetY;
+      const direction = game.player.x >= muzzleX ? 1 : -1;
+      const initialSpeed = 2.5 + Math.random() * 3;
+
+      game.enemyBullets.push({
+        x: muzzleX,
+        y: muzzleY,
+        vx: direction * initialSpeed,
+        vy: 0,
+        radius: 4.5,
+        isBossOrb: true
+      });
+      this.shootTimer = this.shootInterval + Math.floor(Math.random() * 10);
+    }
+  }
+
+  getHitbox(boss) {
+    if (this.muzzleOffsetY === -145) {
+      return { x: boss.x + 10, y: boss.y - 160, w: 30, h: 26 };
+    }
+    return { x: boss.x + 10, y: boss.y - 110, w: 30, h: 26 };
+  }
+}
+
 export class BaseWallBoss {
   constructor(x, y) {
     this.x = x;
@@ -571,20 +637,17 @@ export class BaseWallBoss {
     this.h = 220;
     this.coreHp = 45;
     this.maxCoreHp = 45;
-    this.topTurretHp = 18;
-    this.botTurretHp = 18;
     this.coreFlash = 0;
-    this.topFlash = 0;
-    this.botFlash = 0;
-    this.shootTimer = 60;
+    this.turrets = [
+      new BossTurret(-145, 95),
+      new BossTurret(-95, 95)
+    ];
     this.defeated = false;
     this.explosionSequence = 0;
   }
 
   update(game) {
     if (this.coreFlash > 0) this.coreFlash--;
-    if (this.topFlash > 0) this.topFlash--;
-    if (this.botFlash > 0) this.botFlash--;
 
     if (this.defeated) {
       this.explosionSequence++;
@@ -604,35 +667,8 @@ export class BaseWallBoss {
 
     if (game.player.x < this.x - 420) return;
 
-    this.shootTimer--;
-    if (this.shootTimer <= 0 && !game.player.dead) {
-      if (this.topTurretHp > 0) {
-        const tx = this.x + 26;
-        const ty = this.y - 145;
-        const baseA = Math.atan2((game.player.y - 16) - ty, game.player.x - tx);
-        [-0.22, 0.22].forEach(off => {
-          game.enemyBullets.push({
-            x: tx, y: ty,
-            vx: Math.cos(baseA + off) * 3.0,
-            vy: Math.sin(baseA + off) * 3.0,
-            radius: 4.5,
-            isBossOrb: true
-          });
-        });
-      }
-      if (this.botTurretHp > 0) {
-        const bx = this.x + 26;
-        const by = this.y - 95;
-        const angle = Math.atan2((game.player.y - 16) - by, game.player.x - bx);
-        game.enemyBullets.push({
-          x: bx, y: by,
-          vx: Math.cos(angle) * 3.2,
-          vy: Math.sin(angle) * 3.2,
-          radius: 4.5,
-          isBossOrb: true
-        });
-      }
-      this.shootTimer = 95;
+    for (const turret of this.turrets) {
+      turret.update(game, this);
     }
   }
 
@@ -654,28 +690,15 @@ export class BaseWallBoss {
       return true;
     }
 
-    if (this.topTurretHp > 0) {
-      const topBox = { x: this.x + 10, y: this.y - 160, w: 30, h: 26 };
-      if (rectCircleHit(topBox, bullet)) {
-        this.topTurretHp -= bullet.damage;
-        this.topFlash = 4;
-        if (this.topTurretHp <= 0) {
+    for (const turret of this.turrets) {
+      if (turret.hp <= 0) continue;
+      const turretBox = turret.getHitbox(this);
+      if (rectCircleHit(turretBox, bullet)) {
+        turret.hp -= bullet.damage;
+        turret.flashTimer = 4;
+        if (turret.hp <= 0) {
           game.player.score += 1000;
-          game.spawnExplosion(topBox.x + 15, topBox.y + 13, true);
-          audio.explosion(true);
-        }
-        return true;
-      }
-    }
-
-    if (this.botTurretHp > 0) {
-      const botBox = { x: this.x + 10, y: this.y - 110, w: 30, h: 26 };
-      if (rectCircleHit(botBox, bullet)) {
-        this.botTurretHp -= bullet.damage;
-        this.botFlash = 4;
-        if (this.botTurretHp <= 0) {
-          game.player.score += 1000;
-          game.spawnExplosion(botBox.x + 15, botBox.y + 13, true);
+          game.spawnExplosion(turretBox.x + 15, turretBox.y + 13, true);
           audio.explosion(true);
         }
         return true;

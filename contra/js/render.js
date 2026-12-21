@@ -428,8 +428,9 @@ export class Renderer {
     ctx.fillStyle = (!boss.defeated && blink) ? '#ef4444' : '#7f1d1d';
     ctx.fillRect(36, -222, 16, 12);
 
-    this._drawWallTurret(ctx, 24, -147, boss.topTurretHp > 0, boss.topFlash > 0);
-    this._drawWallTurret(ctx, 24, -97, boss.botTurretHp > 0, boss.botFlash > 0);
+    for (const turret of boss.turrets) {
+      this._drawWallTurret(ctx, 24, turret.muzzleOffsetY - 2, turret.hp > 0, turret.flashTimer > 0);
+    }
 
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(10, -60, 34, 40);
