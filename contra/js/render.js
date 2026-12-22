@@ -922,7 +922,7 @@ export class Renderer {
     ctx.font = '9px monospace';
     ctx.fillStyle = '#9ca3af';
     ctx.fillText('按 ENTER 或 射击键(J) 开始战斗', CANVAS_W / 2, 326);
-    ctx.fillText('按 ] 键跳关  WASD:移动  K:跳跃', CANVAS_W / 2, 350);
+    ctx.fillText('WASD:移动  K:跳跃', CANVAS_W / 2, 350);
   }
 
   drawOverlay(ctx, title, color, subtitle, score) {

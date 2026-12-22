@@ -606,7 +606,7 @@ const game = new ContraGame(canvas);
 document.getElementById('muteBtn').addEventListener('click', (e) => {
   audio.init();
   const muted = audio.toggleMute();
-  e.currentTarget.textContent = muted ? '🔇 音效: 关' : '🔊 音效: 开';
+  e.currentTarget.textContent = muted ? '🔇' : '🔊';
   e.currentTarget.blur();
 });
 
