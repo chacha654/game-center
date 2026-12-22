@@ -50,6 +50,16 @@
         "gamepad": false
       }
     },
+    "dq-sword": {
+      "title": "勇者斗恶龙神剑",
+      "icon": "🗡️",
+      "color": "orange",
+      "controls": {
+        "keyboardMouse": true,
+        "touch": true,
+        "gamepad": false
+      }
+    },
     "field-combat": {
       "title": "杀戮战场",
       "icon": "🪖",
@@ -67,6 +77,16 @@
       "controls": {
         "keyboardMouse": true,
         "touch": false,
+        "gamepad": false
+      }
+    },
+    "fruitwarrior": {
+      "title": "水果战士",
+      "icon": "🍉",
+      "color": "purple",
+      "controls": {
+        "keyboardMouse": true,
+        "touch": true,
         "gamepad": false
       }
     },
