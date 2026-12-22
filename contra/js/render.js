@@ -842,23 +842,23 @@ export class Renderer {
 
     const displayLives = Math.max(0, player.lives - 1);
     for (let i = 0; i < displayLives; i++) {
-      const lx = 14 + i * 16;
+      const lx = 14 + i * 12;
       ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(lx, 7, 10, 12);
+      ctx.fillRect(lx, 9, 8, 9);
       ctx.fillStyle = '#facc15';
-      ctx.fillRect(lx + 2, 9, 6, 4);
+      ctx.fillRect(lx + 2, 11, 4, 3);
     }
 
-    ctx.font = 'bold 10px "Press Start 2P", monospace';
+    ctx.font = 'bold 7.5px "Press Start 2P", monospace';
     ctx.textAlign = 'left';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(`1P ${String(player.score).padStart(7, '0')}`, 92, 18);
+    ctx.fillText(`1P ${String(player.score).padStart(7, '0')}`, 69, 15);
 
     ctx.fillStyle = '#38bdf8';
-    ctx.fillText(`STG${stageConfig.id}`, 212, 18);
+    ctx.fillText(`STG${stageConfig.id}`, 159, 15);
 
     ctx.fillStyle = '#facc15';
-    ctx.fillText(`HI ${String(highScore).padStart(7, '0')}`, 272, 18);
+    ctx.fillText(`HI ${String(highScore).padStart(7, '0')}`, 204, 15);
 
     const weaponNames = {
       N: 'NORMAL',
@@ -872,7 +872,7 @@ export class Renderer {
     };
     ctx.textAlign = 'right';
     ctx.fillStyle = player.weapon === 'N' ? '#e5e7eb' : '#f87171';
-    ctx.fillText(`${weaponNames[player.weapon]}${player.rapid ? '+R' : ''}`, CANVAS_W - 10, 18);
+    ctx.fillText(`${weaponNames[player.weapon]}${player.rapid ? '+R' : ''}`, CANVAS_W - 10, 15);
   }
 
   drawTitleScreen(ctx, highScore, stageConfig) {
@@ -919,10 +919,10 @@ export class Renderer {
       ctx.fillText('PRESS START', CANVAS_W / 2, 282);
     }
 
-    ctx.font = '10px monospace';
+    ctx.font = '9px monospace';
     ctx.fillStyle = '#9ca3af';
-    ctx.fillText('按 ENTER 或 射击键(J) 开始战斗 • 按 ] 键跳关', CANVAS_W / 2, 326);
-    ctx.fillText('WASD:移动 K:跳跃', CANVAS_W / 2, 356);
+    ctx.fillText('按 ENTER 或 射击键(J) 开始战斗', CANVAS_W / 2, 326);
+    ctx.fillText('按 ] 键跳关  WASD:移动  K:跳跃', CANVAS_W / 2, 350);
   }
 
   drawOverlay(ctx, title, color, subtitle, score) {

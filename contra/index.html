@@ -30,8 +30,8 @@
       border-radius: 8px;
       background-color: #000;
       width: 100%;
-      max-width: 800px;
-      aspect-ratio: 4 / 3;
+      max-width: 600px;
+      aspect-ratio: 1 / 1;
       display: block;
     }
 
@@ -81,28 +81,28 @@
 <body class="min-h-screen flex flex-col items-center justify-center p-3 sm:p-5">
 
   <!-- 顶部标题与音效开关 -->
-  <div class="w-full max-w-[800px] flex items-center justify-between mb-3 px-1">
+  <div class="w-full max-w-[600px] flex items-center justify-between mb-3 px-1">
     <div class="flex items-center gap-2">
       <span class="inline-block w-3 h-3 bg-red-600 rounded-sm animate-pulse"></span>
       <h1 class="text-xs sm:text-sm tracking-wider text-amber-400">超级战士 • 第一关 丛林</h1>
     </div>
     <div class="flex items-center gap-2">
       <button id="muteBtn"
-        class="retro-btn px-3 py-1.5 text-[10px] sm:text-xs bg-zinc-800 hover:bg-zinc-700 text-emerald-400 border border-zinc-600 rounded">
+        class="retro-btn px-3 py-1.5 text-[10px] sm:text-xs bg-zinc-600 hover:bg-zinc-700 text-emerald-400 border border-zinc-600 rounded">
         🔊 声音: 开
       </button>
       <button id="resetBtn"
-        class="retro-btn px-3 py-1.5 text-[10px] sm:text-xs bg-zinc-800 hover:bg-zinc-700 text-amber-300 border border-zinc-600 rounded">
+        class="retro-btn px-3 py-1.5 text-[10px] sm:text-xs bg-zinc-600 hover:bg-zinc-700 text-amber-300 border border-zinc-600 rounded">
         ↻ 重置
       </button>
     </div>
   </div>
 
-  <!-- 纯 Canvas 主画布 (内部分辨率 512x384，经典 4:3 比例) -->
-  <canvas id="gameCanvas" width="512" height="384"></canvas>
+  <!-- 纯 Canvas 主画布 (内部分辨率 384x384，1:1 比例) -->
+  <canvas id="gameCanvas" width="384" height="384"></canvas>
 
   <!-- 移动端触控虚拟按键 (在窄屏下自动显示，方便触屏游玩) -->
-  <div id="touchControls" class="w-full max-w-[800px] mt-3 flex items-center justify-between px-2 md:hidden">
+  <div id="touchControls" class="w-full max-w-[600px] mt-3 flex items-center justify-between px-2 md:hidden">
     <!-- 左侧圆形 8 向操作盘 -->
     <div id="dpadPad"
       class="relative w-44 h-44 shrink-0 rounded-full bg-zinc-900/90 border-2 border-zinc-600 shadow-[inset_0_0_24px_rgba(0,0,0,0.85),0_6px_18px_rgba(0,0,0,0.6)] flex items-center justify-center select-none"
@@ -137,44 +137,6 @@
         class="touch-key absolute left-1 bottom-1 w-20 h-20 rounded-full bg-red-700 active:bg-red-500 border-2 border-red-400 text-xs font-bold shadow-lg flex items-center justify-center text-center leading-tight">射击<br />(J)</button>
       <button data-key="KeyK"
         class="touch-key absolute right-1 top-1 w-20 h-20 rounded-full bg-amber-600 active:bg-amber-400 border-2 border-amber-300 text-xs font-bold shadow-lg flex items-center justify-center text-center leading-tight">跳跃<br />(K)</button>
-    </div>
-  </div>
-
-  <!-- 操作指南面板 -->
-  <div
-    class="hidden md:block w-full max-w-[800px] mt-4 bg-zinc-900/90 border border-zinc-800 rounded-lg p-3 sm:p-4 text-[11px] sm:text-xs leading-relaxed text-zinc-300 font-sans">
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <div>
-        <div class="text-amber-400 font-bold mb-1">🎮 键盘操作说明：</div>
-        <ul class="space-y-1 text-zinc-300">
-          <li><span class="px-1.5 py-0.5 bg-zinc-800 border border-zinc-600 rounded text-white font-mono">W A S D</span>
-            或 <span class="px-1.5 py-0.5 bg-zinc-800 border border-zinc-600 rounded text-white font-mono">方向键</span>：移动
-            / 8方向瞄准 / 趴下(按住下)</li>
-          <li><span class="px-1.5 py-0.5 bg-zinc-800 border border-zinc-600 rounded text-white font-mono">J</span> 或
-            <span
-              class="px-1.5 py-0.5 bg-zinc-800 border border-zinc-600 rounded text-white font-mono">Z</span>：射击（支持连发）
-          </li>
-          <li><span class="px-1.5 py-0.5 bg-zinc-800 border border-zinc-600 rounded text-white font-mono">K</span> 或
-            <span class="px-1.5 py-0.5 bg-zinc-800 border border-zinc-600 rounded text-white font-mono">X</span>：跳跃（在平台按
-            <span class="text-amber-300">下 + 跳</span> 可向下跳落）</li>
-          <li><span
-              class="px-1.5 py-0.5 bg-zinc-800 border border-zinc-600 rounded text-white font-mono">Enter</span>：开始 /
-            暂停与继续 / 重新开始</li>
-        </ul>
-      </div>
-      <div>
-        <div class="text-red-400 font-bold mb-1">🔫 经典武器胶囊（击落空中猎鹰或壁挂传感器）：</div>
-        <ul class="space-y-1 text-zinc-300">
-          <li><span class="inline-block w-5 text-center font-bold bg-red-600 text-white rounded text-[10px]">S</span>
-            <strong>Spread Gun (散弹枪)</strong>：5向扇形高威力红弹</li>
-          <li><span class="inline-block w-5 text-center font-bold bg-red-600 text-white rounded text-[10px]">M</span>
-            <strong>Machine Gun (机枪)</strong>：高速全自动连发子弹</li>
-          <li><span class="inline-block w-5 text-center font-bold bg-red-600 text-white rounded text-[10px]">L</span>
-            <strong>Laser (激光枪)</strong>：高伤害穿透性长条光束</li>
-          <li><span class="inline-block w-5 text-center font-bold bg-red-600 text-white rounded text-[10px]">R</span>
-            <strong>Rapid Fire (加速)</strong>：大幅提升子弹飞行速度与射频</li>
-        </ul>
-      </div>
     </div>
   </div>
 

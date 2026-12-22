@@ -1,6 +1,6 @@
 // config.js - 全局常量、多关配置（丛林 / 雪地水平推进）与碰撞几何工具
 
-export const CANVAS_W = 512;
+export const CANVAS_W = 384;
 export const CANVAS_H = 384;
 export const LEVEL_LENGTH = 4600; // 第一关总长度
 export const WATER_Y = 332;       // 第一关水面高度
@@ -48,8 +48,10 @@ export function createLevelData() {
     { x: 3580, y: 280, w: 1020, h: 104, type: 'ground' },
     { x: 3680, y: 210, w: 160, h: 16,  type: 'grass' },
     { x: 3920, y: 215, w: 180, h: 16,  type: 'grass' },
-    { x: 3920, y: 140, w: 180, h: 16,  type: 'grass' },
-    { x: 4160, y: 215, w: 130, h: 16,  type: 'grass' }
+    { x: 4010, y: 140, w: 90, h: 16,  type: 'grass' },
+    { x: 4160, y: 215, w: 130, h: 16,  type: 'grass' },
+    { x: 4160, y: 140, w: 90, h: 16,  type: 'grass' },
+    { x: 4160, y: 70, w: 50, h: 16,  type: 'grass' },
   ];
 
   const bridges = [
@@ -109,8 +111,8 @@ export function createSnowLevelData() {
 
     { x: 920,  y: 240, w: 240, h: 144, type: 'ground' },
     { x: 980,  y: 170, w: 140, h: 14,  type: 'grass' },
-    { x: 1250, y: 210, w: 150, h: 14,  type: 'grass' },
-    { x: 1440, y: 265, w: 240, h: 119, type: 'ground' },
+    { x: 1230, y: 210, w: 150, h: 14,  type: 'grass' },
+    { x: 1420, y: 265, w: 260, h: 119, type: 'ground' },
 
     { x: 1780, y: 230, w: 280, h: 154, type: 'ground' },
     { x: 1840, y: 155, w: 165, h: 14,  type: 'grass' },
@@ -126,13 +128,15 @@ export function createSnowLevelData() {
     { x: 3620, y: 280, w: 980, h: 104, type: 'ground' },
     { x: 3720, y: 210, w: 155, h: 14,  type: 'grass' },
     { x: 3960, y: 190, w: 170, h: 14,  type: 'grass' },
-    { x: 3960, y: 100, w: 170, h: 14,  type: 'grass' },
-    { x: 4170, y: 215, w: 125, h: 14,  type: 'grass' }
+    { x: 4150, y: 215, w: 150, h: 14,  type: 'grass' },
+    { x: 4150, y: 145, w: 100, h: 14,  type: 'grass' },
+    { x: 4150, y: 75, w: 50, h: 14,  type: 'grass' },
   ];
 
   const bridges = [
-    { id: 1, startX: 1680, y: 265, segments: 3, segW: 34, triggered: false, timer: 0, explodedCount: 0 },
-    { id: 2, startX: 2850, y: 240, segments: 3, segW: 34, triggered: false, timer: 0, explodedCount: 0 }
+    { id: 1, startX: 820,  y: 290, segments: 3, segW: 34, triggered: false, timer: 0, explodedCount: 0 },
+    { id: 2, startX: 1680, y: 265, segments: 3, segW: 34, triggered: false, timer: 0, explodedCount: 0 },
+    { id: 3, startX: 2850, y: 240, segments: 3, segW: 34, triggered: false, timer: 0, explodedCount: 0 }
   ];
 
   const capsuleTriggers = [
@@ -195,7 +199,7 @@ export function createEnergyZoneData() {
     { x: 2370, y: 220, w: 170, h: 14,  type: 'grass' },
     { x: 2610, y: 270, w: 320, h: 114, type: 'ground' },
     { x: 2660, y: 190, w: 150, h: 14,  type: 'grass' },
-    { x: 2840, y: 135, w: 160, h: 14,  type: 'grass' },
+    { x: 2840, y: 135, w: 180, h: 14,  type: 'grass' },
 
     { x: 3120, y: 245, w: 260, h: 139, type: 'ground' },
     { x: 3180, y: 170, w: 150, h: 14,  type: 'grass' },
