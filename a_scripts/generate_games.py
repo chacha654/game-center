@@ -3,7 +3,7 @@ import os
 import json
 
 # 当前仓库根目录
-ROOT = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 games = []
 
