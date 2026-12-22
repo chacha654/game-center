@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>水果战士 · Fruit Slasher</title>
+  <style>
+    :root {
+      --bg-top: #151c2e;
+      --bg-bot: #0b0f19;
+      --panel: rgba(20, 27, 45, 0.78);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f5f7fb;
+      --muted: #9fb0cc;
+      --accent: #4be3ac;
+      --warn: #ffbe3b;
+      --danger: #ff4d6d;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, var(--bg-top), var(--bg-bot));
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      touch-action: none;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: crosshair;
+    }
+
+    .hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+      gap: 12px;
+    }
+
+    .hud-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .pill {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      border-radius: 14px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill span.label {
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 12px;
+    }
+
+    .hp-bar-wrap {
+      width: 124px;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .hp-bar {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ff4d6d, #ff9f43);
+      transition: width 0.15s ease-out;
+    }
+
+    .btn-icon {
+      pointer-events: auto;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+
+    .btn-icon:active {
+      transform: scale(0.95);
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(7, 10, 18, 0.72);
+      backdrop-filter: blur(6px);
+      z-index: 20;
+      padding: 20px;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(20, 28, 46, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 24px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .card h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+      background: linear-gradient(90deg, #ffd166, #ff6b6b, #4be3ac);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .card p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .legend {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 22px;
+      text-align: left;
+      font-size: 13px;
+    }
+
+    .legend-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 10px 10px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .btn-primary {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 20px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #0b1220;
+      background: linear-gradient(135deg, #4be3ac, #38bdf8);
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(75, 227, 172, 0.32);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 16px 0 22px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 14px;
+      padding: 12px 8px;
+    }
+
+    .stat-box .val {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--warn);
+    }
+
+    .stat-box .lbl {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <div class="hud">
+    <div class="hud-group">
+      <div class="pill">
+        <span class="label">波次</span>
+        <span id="waveText">1</span>
+      </div>
+      <div class="pill">
+        <span class="label">得分</span>
+        <span id="scoreText">0</span>
+      </div>
+      <div class="pill">
+        <span class="label">连击</span>
+        <span id="comboText">0</span>
+      </div>
+    </div>
+
+    <div class="hud-group">
+      <div class="pill">
+        <span class="label">护盾</span>
+        <div class="hp-bar-wrap">
+          <div class="hp-bar" id="hpBar"></div>
+        </div>
+        <span id="hpText">100</span>
+      </div>
+      <button class="btn-icon" id="soundBtn" type="button">音效: 开</button>
+      <button class="btn-icon" id="pauseBtn" type="button">暂停</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="startOverlay">
+    <div class="card">
+      <h1>水果战士</h1>
+      <p>按住鼠标或手指在屏幕上<strong>快速划动</strong>，用刀光劈开一波又一波袭来的怪物！</p>
+      <div class="legend">
+        <div class="legend-item">
+          <span class="dot" style="background:#ff6b6b;"></span>
+          <span><strong>史莱姆果</strong><br/>1刀秒杀</span>
+        </div>
+        <div class="legend-item">
+          <span class="dot" style="background:#ffd166;"></span>
+          <span><strong>装甲核桃怪</strong><br/>需划砍3刀</span>
+        </div>
+        <div class="legend-item">
+          <span class="dot" style="background:#4be3ac;"></span>
+          <span><strong>疾风蘑菇</strong><br/>高速冲刺</span>
+        </div>
+      </div>
+      <button class="btn-primary" id="startBtn" type="button">开始战斗</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="endOverlay">
+    <div class="card">
+      <h1 id="endTitle">防线失守</h1>
+      <p id="endSubtitle">你的刀光依然锋利，再战一局突破更高波次！</p>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="val" id="finalScore">0</div>
+          <div class="lbl">最终得分</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" id="finalWave">1</div>
+          <div class="lbl">最高波次</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" id="finalMaxCombo">0</div>
+          <div class="lbl">最大连击</div>
+        </div>
+      </div>
+      <button class="btn-primary" id="restartBtn" type="button">再来一局</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const ui = {
+        wave: document.getElementById('waveText'),
+        score: document.getElementById('scoreText'),
+        combo: document.getElementById('comboText'),
+        hpBar: document.getElementById('hpBar'),
+        hpText: document.getElementById('hpText'),
+        soundBtn: document.getElementById('soundBtn'),
+        pauseBtn: document.getElementById('pauseBtn'),
+        startOverlay: document.getElementById('startOverlay'),
+        endOverlay: document.getElementById('endOverlay'),
+        startBtn: document.getElementById('startBtn'),
+        restartBtn: document.getElementById('restartBtn'),
+        finalScore: document.getElementById('finalScore'),
+        finalWave: document.getElementById('finalWave'),
+        finalMaxCombo: document.getElementById('finalMaxCombo'),
+      };
+
+      let width = 0;
+      let height = 0;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      // Web Audio 轻量音效合成
+      const audio = {
+        ctx: null,
+        enabled: true,
+        ensure() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+        playSlash(pitch = 520) {
+          if (!this.enabled) return;
+          this.ensure();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(pitch, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.09);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.connect(gain).connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.095);
+        },
+        playArmorHit() {
+          if (!this.enabled) return;
+          this.ensure();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(260, now);
+          osc.frequency.exponentialRampToValueAtTime(110, now + 0.06);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.connect(gain).connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.065);
+        },
+      };
+
+      const state = {
+        running: false,
+        paused: false,
+        score: 0,
+        hp: 100,
+        maxHp: 100,
+        wave: 1,
+        waveKills: 0,
+        waveTarget: 10,
+        combo: 0,
+        maxCombo: 0,
+        comboTimer: 0,
+        spawnTimer: 0,
+        shake: 0,
+        hitstop: 0,
+        bannerText: '',
+        bannerTimer: 0,
+        pointerDown: false,
+        trail: [],
+        monsters: [],
+        halves: [],
+        particles: [],
+        popups: [],
+        slashCooldowns: new Map(),
+      };
+
+      const MONSTER_TYPES = {
+        slime: {
+          name: '史莱姆果',
+          hp: 1,
+          radius: 28,
+          speed: 72,
+          color: '#ff6b6b',
+          inner: '#ffa8a8',
+          score: 10,
+          damage: 12,
+        },
+        armor: {
+          name: '装甲核桃怪',
+          hp: 3,
+          radius: 35,
+          speed: 52,
+          color: '#ffd166',
+          inner: '#fff3bf',
+          score: 30,
+          damage: 18,
+        },
+        dasher: {
+          name: '疾风蘑菇',
+          hp: 1,
+          radius: 24,
+          speed: 132,
+          color: '#4be3ac',
+          inner: '#c3fae8',
+          score: 20,
+          damage: 14,
+        },
+      };
+
+      function resetGame() {
+        state.running = true;
+        state.paused = false;
+        state.score = 0;
+        state.hp = 100;
+        state.wave = 1;
+        state.waveKills = 0;
+        state.waveTarget = 10;
+        state.combo = 0;
+        state.maxCombo = 0;
+        state.comboTimer = 0;
+        state.spawnTimer = 0.35;
+        state.shake = 0;
+        state.hitstop = 0;
+        state.trail = [];
+        state.monsters = [];
+        state.halves = [];
+        state.particles = [];
+        state.popups = [];
+        state.slashCooldowns.clear();
+        showBanner('第 1 波 · 准备迎敌！');
+        syncHud();
+      }
+
+      function showBanner(text) {
+        state.bannerText = text;
+        state.bannerTimer = 1.6;
+      }
+
+      function syncHud() {
+        ui.wave.textContent = state.wave;
+        ui.score.textContent = state.score;
+        ui.combo.textContent = state.combo;
+        const pct = Math.max(0, (state.hp / state.maxHp) * 100);
+        ui.hpBar.style.width = pct + '%';
+        ui.hpText.textContent = Math.max(0, Math.round(state.hp));
+      }
+
+      function spawnWaveGroup() {
+        const count = Math.min(2 + Math.floor(state.wave * 0.7), 7);
+        const edgeMode = state.wave >= 3 && Math.random() < 0.45;
+
+        for (let i = 0; i < count; i++) {
+          let typeKey = 'slime';
+          const r = Math.random();
+
+          if (state.wave >= 2 && r < 0.32) {
+            typeKey = 'armor';
+          } else if (state.wave >= 2 && r < 0.65) {
+            typeKey = 'dasher';
+          }
+
+          const spec = MONSTER_TYPES[typeKey];
+          const margin = 48;
+          let x = margin + Math.random() * Math.max(40, width - margin * 2);
+          let y = -spec.radius - 16 - i * 36;
+          let vx = (Math.random() - 0.5) * 45;
+          let vy = spec.speed * (0.85 + Math.random() * 0.35 + state.wave * 0.04);
+
+          if (edgeMode && i % 2 === 0) {
+            const fromLeft = Math.random() < 0.5;
+            x = fromLeft ? -spec.radius : width + spec.radius;
+            y = 110 + Math.random() * (height * 0.45);
+            vx = (fromLeft ? 1 : -1) * (spec.speed * 1.15);
+            vy = 26 + Math.random() * 35;
+          }
+
+          // 波次首领：每 5 波出现一只巨型果王
+          const isBoss = i === 0 && state.wave % 5 === 0 && state.waveKills === 0;
+          const hp = isBoss ? 8 + state.wave * 2 : spec.hp;
+          const radius = isBoss ? 58 : spec.radius;
+
+          state.monsters.push({
+            id: Math.random().toString(36).slice(2),
+            type: typeKey,
+            isBoss,
+            hp,
+            maxHp: hp,
+            radius,
+            x,
+            y,
+            vx,
+            vy,
+            angle: Math.random() * Math.PI * 2,
+            spin: (Math.random() - 0.5) * 3.2,
+            flash: 0,
+            color: isBoss ? '#c77dff' : spec.color,
+            inner: isBoss ? '#f3d9fa' : spec.inner,
+            score: isBoss ? 150 : spec.score,
+            damage: isBoss ? 30 : spec.damage,
+          });
+        }
+      }
+
+      function addTrailPoint(x, y) {
+        const now = performance.now();
+        state.trail.push({ x, y, t: now });
+        if (state.trail.length > 26) state.trail.shift();
+      }
+
+      function distToSegmentSq(px, py, x1, y1, x2, y2) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const lenSq = dx * dx + dy * dy;
+        if (lenSq === 0) return (px - x1) ** 2 + (py - y1) ** 2;
+        let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+        t = Math.max(0, Math.min(1, t));
+        const cx = x1 + t * dx;
+        const cy = y1 + t * dy;
+        return (px - cx) ** 2 + (py - cy) ** 2;
+      }
+
+      function spawnParticles(x, y, color, count = 14, speed = 240) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const spd = (0.3 + Math.random() * 0.7) * speed;
+          state.particles.push({
+            x,
+            y,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd,
+            life: 0.35 + Math.random() * 0.35,
+            maxLife: 0.7,
+            size: 3 + Math.random() * 6,
+            color,
+          });
+        }
+      }
+
+      function spawnPopup(x, y, text, color = '#ffd166') {
+        state.popups.push({ x, y, text, color, life: 0.85, vy: -58 });
+      }
+
+      function spawnHalves(m, slashAngle) {
+        for (const dir of [-1, 1]) {
+          const perp = slashAngle + (dir * Math.PI) / 2;
+          state.halves.push({
+            x: m.x + Math.cos(perp) * 6,
+            y: m.y + Math.sin(perp) * 6,
+            vx: m.vx * 0.4 + Math.cos(perp) * 130,
+            vy: m.vy * 0.4 + Math.sin(perp) * 130 - 90,
+            radius: m.radius,
+            color: m.color,
+            inner: m.inner,
+            angle: m.angle,
+            spin: dir * 6.5,
+            side: dir,
+            slashAngle,
+            life: 0.75,
+          });
+        }
+      }
+
+      function checkSlashSegment(x1, y1, x2, y2) {
+        if (!state.running || state.paused) return;
+        const speed = Math.hypot(x2 - x1, y2 - y1);
+        if (speed < 4) return;
+
+        const slashAngle = Math.atan2(y2 - y1, x2 - x1);
+        const now = performance.now();
+
+        for (let i = state.monsters.length - 1; i >= 0; i--) {
+          const m = state.monsters[i];
+          const cd = state.slashCooldowns.get(m.id) || 0;
+          if (now < cd) continue;
+
+          const hitR = m.radius + 14;
+          if (distToSegmentSq(m.x, m.y, x1, y1, x2, y2) <= hitR * hitR) {
+            state.slashCooldowns.set(m.id, now + 150);
+
+            m.hp -= 1;
+            m.flash = 0.14;
+            m.x += Math.cos(slashAngle) * 10;
+            m.y += Math.sin(slashAngle) * 10;
+
+            if (m.hp > 0) {
+              audio.playArmorHit();
+              spawnParticles(m.x, m.y, '#fff3bf', 7, 160);
+              spawnPopup(m.x, m.y - 12, `破甲! 剩${m.hp}`, '#ffd166');
+            } else {
+              state.monsters.splice(i, 1);
+              state.combo += 1;
+              state.maxCombo = Math.max(state.maxCombo, state.combo);
+              state.comboTimer = 1.05;
+
+              const bonus = Math.floor(state.combo / 3) * 5;
+              const gained = m.score + bonus;
+              state.score += gained;
+              state.waveKills += 1;
+              state.shake = m.isBoss ? 14 : 4;
+              state.hitstop = m.isBoss ? 0.05 : 0.015;
+
+              audio.playSlash(440 + Math.min(state.combo * 35, 520));
+              spawnHalves(m, slashAngle);
+              spawnParticles(m.x, m.y, m.color, m.isBoss ? 36 : 16, 280);
+              spawnPopup(
+                m.x,
+                m.y,
+                state.combo >= 3 ? `+${gained} (${state.combo}连击!)` : `+${gained}`,
+                m.isBoss ? '#f3d9fa' : '#4be3ac'
+              );
+
+              if (state.waveKills >= state.waveTarget) {
+                state.wave += 1;
+                state.waveKills = 0;
+                state.waveTarget = Math.round(10 + state.wave * 4.5);
+                state.hp = Math.min(state.maxHp, state.hp + 10);
+                showBanner(`第 ${state.wave} 波 · 护盾 +10`);
+              }
+              syncHud();
+            }
+          }
+        }
+      }
+
+      function finishGame() {
+        state.running = false;
+        ui.finalScore.textContent = state.score;
+        ui.finalWave.textContent = state.wave;
+        ui.finalMaxCombo.textContent = state.maxCombo;
+        ui.endOverlay.classList.remove('hidden');
+      }
+
+      function getPointerPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!state.running || state.paused) return;
+        audio.ensure();
+        state.pointerDown = true;
+        const p = getPointerPos(e);
+        state.trail = [{ x: p.x, y: p.y, t: performance.now() }];
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!state.pointerDown || !state.running || state.paused) return;
+        const p = getPointerPos(e);
+        const prev = state.trail[state.trail.length - 1];
+        addTrailPoint(p.x, p.y);
+        if (prev) checkSlashSegment(prev.x, prev.y, p.x, p.y);
+      });
+
+      window.addEventListener('pointerup', () => {
+        state.pointerDown = false;
+      });
+      window.addEventListener('pointercancel', () => {
+        state.pointerDown = false;
+      });
+
+      ui.startBtn.addEventListener('click', () => {
+        ui.startOverlay.classList.add('hidden');
+        resetGame();
+      });
+
+      ui.restartBtn.addEventListener('click', () => {
+        ui.endOverlay.classList.add('hidden');
+        resetGame();
+      });
+
+      ui.pauseBtn.addEventListener('click', () => {
+        if (!state.running) return;
+        state.paused = !state.paused;
+        ui.pauseBtn.textContent = state.paused ? '继续' : '暂停';
+      });
+
+      ui.soundBtn.addEventListener('click', () => {
+        audio.enabled = !audio.enabled;
+        ui.soundBtn.textContent = audio.enabled ? '音效: 开' : '音效: 关';
+      });
+
+      function drawMonster(m) {
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.rotate(m.angle);
+
+        ctx.shadowColor = 'rgba(0,0,0,0.35)';
+        ctx.shadowBlur = 16;
+
+        // 主体
+        ctx.beginPath();
+        ctx.arc(0, 0, m.radius, 0, Math.PI * 2);
+        ctx.fillStyle = m.flash > 0 ? '#ffffff' : m.color;
+        ctx.fill();
+        ctx.lineWidth = m.isBoss ? 4 : 2.5;
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+
+        // 内核花纹
+        ctx.beginPath();
+        ctx.arc(0, 0, m.radius * 0.56, 0, Math.PI * 2);
+        ctx.fillStyle = m.inner;
+        ctx.fill();
+
+        // 表情眼睛
+        ctx.fillStyle = '#141926';
+        ctx.beginPath();
+        ctx.arc(-m.radius * 0.22, -2, 3.2, 0, Math.PI * 2);
+        ctx.arc(m.radius * 0.22, -2, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+
+        // 多血量怪物血条
+        if (m.maxHp > 1) {
+          const bw = m.radius * 1.6;
+          const bh = 6;
+          const bx = m.x - bw / 2;
+          const by = m.y - m.radius - 14;
+          ctx.fillStyle = 'rgba(0,0,0,0.5)';
+          ctx.fillRect(bx, by, bw, bh);
+          ctx.fillStyle = m.isBoss ? '#e599f7' : '#ffd166';
+          ctx.fillRect(bx, by, bw * Math.max(0, m.hp / m.maxHp), bh);
+        }
+      }
+
+      function drawTrail(now) {
+        const pts = state.trail.filter((p) => now - p.t < 150);
+        state.trail = pts;
+        if (pts.length < 2) return;
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (let i = 1; i < pts.length; i++) {
+          const p0 = pts[i - 1];
+          const p1 = pts[i];
+          const ratio = i / pts.length;
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.strokeStyle = `rgba(255, 255, 255, ${ratio * 0.92})`;
+          ctx.lineWidth = ratio * 11;
+          ctx.stroke();
+
+          ctx.strokeStyle = `rgba(75, 227, 172, ${ratio * 0.55})`;
+          ctx.lineWidth = ratio * 19;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const rawDt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+
+        if (state.running && !state.paused) {
+          if (state.hitstop > 0) {
+            state.hitstop -= rawDt;
+          } else {
+            const dt = rawDt;
+
+            // 连击衰减
+            if (state.combo > 0) {
+              state.comboTimer -= dt;
+              if (state.comboTimer <= 0) {
+                state.combo = 0;
+                syncHud();
+              }
+            }
+
+            // 波次刷怪
+            state.spawnTimer -= dt;
+            if (state.spawnTimer <= 0) {
+              spawnWaveGroup();
+              state.spawnTimer = Math.max(0.85, 2.1 - state.wave * 0.08);
+            }
+
+            // 更新怪物
+            for (let i = state.monsters.length - 1; i >= 0; i--) {
+              const m = state.monsters[i];
+              m.x += m.vx * dt;
+              m.y += m.vy * dt;
+              m.angle += m.spin * dt;
+              if (m.flash > 0) m.flash -= dt;
+
+              // 侧向反弹
+              if (m.x < m.radius + 10 && m.vx < 0) m.vx *= -1;
+              if (m.x > width - m.radius - 10 && m.vx > 0) m.vx *= -1;
+
+              // 突破底线扣护盾
+              if (m.y - m.radius > height + 20) {
+                state.monsters.splice(i, 1);
+                state.hp -= m.damage;
+                state.combo = 0;
+                state.shake = 10;
+                spawnPopup(Math.min(Math.max(m.x, 60), width - 60), height - 36, `漏怪 -${m.damage}`, '#ff8787');
+                syncHud();
+                if (state.hp <= 0) finishGame();
+              }
+            }
+
+            // 更新半截残骸
+            for (let i = state.halves.length - 1; i >= 0; i--) {
+              const h = state.halves[i];
+              h.vy += 420 * dt;
+              h.x += h.vx * dt;
+              h.y += h.vy * dt;
+              h.angle += h.spin * dt;
+              h.life -= dt;
+              if (h.life <= 0) state.halves.splice(i, 1);
+            }
+
+            // 更新粒子
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+              const p = state.particles[i];
+              p.vy += 320 * dt;
+              p.x += p.vx * dt;
+              p.y += p.vy * dt;
+              p.life -= dt;
+              if (p.life <= 0) state.particles.splice(i, 1);
+            }
+
+            // 更新飘字
+            for (let i = state.popups.length - 1; i >= 0; i--) {
+              const pop = state.popups[i];
+              pop.y += pop.vy * dt;
+              pop.life -= dt;
+              if (pop.life <= 0) state.popups.splice(i, 1);
+            }
+
+            if (state.bannerTimer > 0) state.bannerTimer -= dt;
+            if (state.shake > 0) state.shake = Math.max(0, state.shake - rawDt * 45);
+          }
+        }
+
+        // 渲染
+        ctx.save();
+        ctx.clearRect(0, 0, width, height);
+
+        if (state.shake > 0) {
+          const sx = (Math.random() - 0.5) * state.shake;
+          const sy = (Math.random() - 0.5) * state.shake;
+          ctx.translate(sx, sy);
+        }
+
+        // 底部防线提示线
+        ctx.strokeStyle = 'rgba(255, 77, 109, 0.25)';
+        ctx.setLineDash([8, 8]);
+        ctx.beginPath();
+        ctx.moveTo(0, height - 18);
+        ctx.lineTo(width, height - 18);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 半截残骸
+        for (const h of state.halves) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, h.life / 0.75);
+          ctx.translate(h.x, h.y);
+          ctx.rotate(h.slashAngle);
+          ctx.beginPath();
+          if (h.side < 0) {
+            ctx.arc(0, 0, h.radius, Math.PI * 0.5, Math.PI * 1.5);
+          } else {
+            ctx.arc(0, 0, h.radius, -Math.PI * 0.5, Math.PI * 0.5);
+          }
+          ctx.closePath();
+          ctx.fillStyle = h.color;
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 怪物
+        for (const m of state.monsters) drawMonster(m);
+
+        // 粒子
+        for (const p of state.particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 刀光轨迹
+        drawTrail(now);
+
+        // 飘字
+        for (const pop of state.popups) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, pop.life * 1.4);
+          ctx.font = '800 18px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = pop.color;
+          ctx.fillText(pop.text, pop.x, pop.y);
+          ctx.restore();
+        }
+
+        // 波次横幅
+        if (state.bannerTimer > 0 && state.bannerText) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, state.bannerTimer);
+          ctx.font = '900 28px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#ffffff';
+          ctx.shadowColor = 'rgba(0,0,0,0.6)';
+          ctx.shadowBlur = 14;
+          ctx.fillText(state.bannerText, width / 2, height * 0.24);
+          ctx.restore();
+        }
+
+        ctx.restore();
+        requestAnimationFrame(loop);
+      }
+
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

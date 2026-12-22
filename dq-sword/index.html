@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>勇者斗恶龙 神剑 Demo</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(160deg, #2b241d 0%, #1c1814 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    }
+
+    #game-frame {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      max-width: 460px;
+      max-height: 90dvh;
+      aspect-ratio: 9 / 16;
+      background: #4fa8ff;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 0 4px #d9c6a3, 0 0 0 7px #7a6343;
+      touch-action: none;
+    }
+
+    @media (max-width: 500px) {
+      #game-frame {
+        max-width: 100vw;
+        max-height: 100dvh;
+        width: 100vw;
+        height: 100dvh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* Overlay for Start / Victory / Game Over */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 35%, rgba(28, 42, 74, 0.55), rgba(10, 14, 26, 0.85));
+      backdrop-filter: blur(3px);
+      text-align: center;
+      z-index: 20;
+      transition: opacity 0.25s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .title-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(255, 214, 70, 0.2);
+      border: 1px solid rgba(255, 214, 70, 0.65);
+      color: #ffe27a;
+      font-size: 12px;
+      letter-spacing: 2px;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .overlay h1 {
+      font-size: 32px;
+      line-height: 1.2;
+      color: #fff8dc;
+      text-shadow: 0 3px 0 #8a4b00, 0 6px 18px rgba(0, 0, 0, 0.65);
+      margin-bottom: 12px;
+      letter-spacing: 1px;
+    }
+
+    .overlay p {
+      font-size: 14px;
+      line-height: 1.6;
+      color: #e6eefc;
+      max-width: 310px;
+      margin-bottom: 22px;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+    }
+
+    .tips-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      width: 100%;
+      max-width: 310px;
+      margin-bottom: 24px;
+    }
+
+    .tip-item {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 10px;
+      padding: 8px 10px;
+      color: #fff;
+      font-size: 12px;
+      text-align: left;
+      line-height: 1.4;
+    }
+
+    .tip-item b {
+      color: #ffd859;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .arcade-btn {
+      appearance: none;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 36px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #3a1f00;
+      background: linear-gradient(180deg, #ffe97d 0%, #f5b324 60%, #d9820b 100%);
+      box-shadow: 0 5px 0 #8a4b00, 0 12px 24px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.7);
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .arcade-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #8a4b00, 0 4px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Bottom Touch Controls (Floating above canvas) */
+    #touch-controls {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .ctrl-btn {
+      pointer-events: auto;
+      border: none;
+      border-radius: 16px;
+      padding: 12px 18px;
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      transition: transform 0.08s ease, filter 0.12s ease;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.45), 0 8px 16px rgba(0, 0, 0, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+      min-width: 96px;
+    }
+
+    .ctrl-btn:active,
+    .ctrl-btn.active {
+      transform: translateY(3px) scale(0.97);
+      filter: brightness(1.12);
+    }
+
+    #btn-shield {
+      background: linear-gradient(180deg, #6bb6ff 0%, #2a6fd1 100%);
+      color: #ffffff;
+      border: 2px solid #d9eeff;
+      flex: 1;
+      max-width: 150px;
+      margin: 0 auto;
+    }
+
+    #btn-shield.active {
+      background: linear-gradient(180deg, #9be0ff 0%, #2f8cff 100%);
+      box-shadow: 0 0 18px rgba(100, 210, 255, 0.9), 0 2px 0 #184a94;
+    }
+
+    #btn-special {
+      background: linear-gradient(180deg, #6c7486 0%, #414857 100%);
+      color: #cbd5e1;
+      border: 2px solid #9aa4b8;
+      opacity: 0.78;
+    }
+
+    #btn-special.ready {
+      background: linear-gradient(180deg, #ff9d42 0%, #e03e1a 100%);
+      color: #fff6c9;
+      border: 2px solid #ffe478;
+      opacity: 1;
+      animation: pulseReady 1s infinite alternate;
+    }
+
+    .ctrl-sub {
+      font-size: 10px;
+      font-weight: 600;
+      opacity: 0.9;
+    }
+
+    @keyframes pulseReady {
+      from {
+        box-shadow: 0 4px 0 #7a1c08, 0 0 10px rgba(255, 130, 30, 0.65);
+      }
+      to {
+        box-shadow: 0 4px 0 #7a1c08, 0 0 24px rgba(255, 220, 90, 0.95);
+      }
+    }
+
+    .spacer-left {
+      width: 96px;
+      pointer-events: none;
+    }
+
+    @media (max-width: 420px) {
+      .spacer-left {
+        width: 10px;
+      }
+      .ctrl-btn {
+        min-width: 88px;
+        padding: 11px 14px;
+      }
+      #btn-shield {
+        margin: 0 10px 0 0;
+        max-width: 180px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-frame">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Bottom Touch Controls -->
+    <div id="touch-controls">
+      <div class="spacer-left"></div>
+      <button id="btn-shield" class="ctrl-btn" type="button">
+        <span>🛡️ 盾牌格挡</span>
+        <span class="ctrl-sub">按住 / 空格 / 右键</span>
+      </button>
+      <button id="btn-special" class="ctrl-btn" type="button">
+        <span>🔥 必杀技</span>
+        <span class="ctrl-sub" id="special-pct">0%</span>
+      </button>
+    </div>
+
+<!-- Start Overlay -->
+    <div id="start-overlay" class="overlay">
+      <div class="title-badge">CANVAS 2D 体感还原版</div>
+      <h1>勇者斗恶龙 神剑 Demo</h1>
+      <p>在镜之塔的石桥上迎战经典魔物！滑动屏幕挥剑，看准时机举盾弹反。</p>
+      <p id="save-status" style="font-size: 12px; color: #ffe27a; margin-bottom: 14px;"></p>
+      ...
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
+        <button id="btn-continue-start" class="arcade-btn hidden" type="button">继续战斗</button>
+        <button id="btn-start" class="arcade-btn" type="button">开始游戏</button>
+      </div>
+    </div>
+
+    <!-- End Overlay (Victory / Rest / Game Over) -->
+    <div id="end-overlay" class="overlay hidden">
+      <div class="title-badge" id="end-badge">战斗结束</div>
+      <h1 id="end-title">胜利！</h1>
+      <p id="end-desc">你成功击退了镜之塔的守卫。</p>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
+        <button id="btn-continue" class="arcade-btn hidden" type="button">继续战斗</button>
+        <button id="btn-retry" class="arcade-btn" type="button">重新开始</button>
+      </div>
+    </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
