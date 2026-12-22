@@ -20,12 +20,20 @@
     "url": "./contra/"
   },
   {
+    "name": "dq-sword",
+    "url": "./dq-sword/"
+  },
+  {
     "name": "field-combat",
     "url": "./field-combat/"
   },
   {
     "name": "freecell",
     "url": "./freecell/"
+  },
+  {
+    "name": "fruitwarrior",
+    "url": "./fruitwarrior/"
   },
   {
     "name": "galaga-cute",
