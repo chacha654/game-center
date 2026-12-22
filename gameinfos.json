@@ -50,16 +50,6 @@
         "gamepad": false
       }
     },
-    "dq-sword": {
-      "title": "勇者神剑",
-      "icon": "🗡️",
-      "color": "orange",
-      "controls": {
-        "keyboardMouse": true,
-        "touch": true,
-        "gamepad": false
-      }
-    },
     "field-combat": {
       "title": "杀戮战场",
       "icon": "🪖",
