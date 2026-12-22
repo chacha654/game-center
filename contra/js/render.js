@@ -891,9 +891,9 @@ export class Renderer {
 
     ctx.font = 'bold 54px "Press Start 2P", Impact, sans-serif';
     ctx.fillStyle = '#7f1d1d';
-    ctx.fillText('CONTRA', CANVAS_W / 2 + 4, 148);
+    ctx.fillText('超级战士', CANVAS_W / 2 + 4, 148);
     ctx.fillStyle = grad;
-    ctx.fillText('CONTRA', CANVAS_W / 2, 144);
+    ctx.fillText('超级战士', CANVAS_W / 2, 144);
 
     ctx.font = '11px "Press Start 2P", monospace';
     ctx.fillStyle = '#38bdf8';
@@ -916,13 +916,13 @@ export class Renderer {
     if (Math.floor(Date.now() / 350) % 2 === 0) {
       ctx.font = '14px "Press Start 2P", monospace';
       ctx.fillStyle = '#ffffff';
-      ctx.fillText('► 1 PLAYER START', CANVAS_W / 2, 282);
+      ctx.fillText('PRESS START', CANVAS_W / 2, 282);
     }
 
     ctx.font = '10px monospace';
     ctx.fillStyle = '#9ca3af';
     ctx.fillText('按 ENTER 或 射击键(J) 开始战斗 • 按 ] 键跳关', CANVAS_W / 2, 326);
-    ctx.fillText('KONAMI 1988 TRIBUTE • HTML5 CANVAS', CANVAS_W / 2, 356);
+    ctx.fillText('WASD:移动 K:跳跃', CANVAS_W / 2, 356);
   }
 
   drawOverlay(ctx, title, color, subtitle, score) {

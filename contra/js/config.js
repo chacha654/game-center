@@ -47,8 +47,8 @@ export function createLevelData() {
     { x: 3380, y: 240, w: 150, h: 16,  type: 'grass' },
     { x: 3580, y: 280, w: 1020, h: 104, type: 'ground' },
     { x: 3680, y: 210, w: 160, h: 16,  type: 'grass' },
-    { x: 3920, y: 190, w: 180, h: 16,  type: 'grass' },
-    { x: 3920, y: 100, w: 180, h: 16,  type: 'grass' },
+    { x: 3920, y: 215, w: 180, h: 16,  type: 'grass' },
+    { x: 3920, y: 140, w: 180, h: 16,  type: 'grass' },
     { x: 4160, y: 215, w: 130, h: 16,  type: 'grass' }
   ];
 
@@ -77,7 +77,7 @@ export function createLevelData() {
     { type: 'sniper', x: 2730, y: 155, hp: 2 },
     { type: 'sniper', x: 3170, y: 185, hp: 2 },
     { type: 'sniper', x: 3770, y: 210, hp: 2 },
-    { type: 'sniper', x: 4010, y: 170, hp: 2 },
+    { type: 'sniper', x: 4010, y: 215, hp: 2 },
 
     { type: 'turret', x: 610,  y: 230, hp: 6 },
     { type: 'turret', x: 1410, y: 270, hp: 6 },
@@ -271,7 +271,7 @@ export function createEnergyZoneData() {
 export const STAGES = [
   {
     id: 1,
-    name: 'STAGE 1 - JUNGLE',
+    name: '第一关 - 丛林',
     theme: 'jungle',
     levelLength: 4600,
     bossX: 4380,
@@ -283,7 +283,7 @@ export const STAGES = [
   },
   {
     id: 2,
-    name: 'STAGE 2 - SNOW FIELD',
+    name: '第二关 - 雪地',
     theme: 'snow',
     levelLength: 4600,
     bossX: 4380,
@@ -295,7 +295,7 @@ export const STAGES = [
   },
   {
     id: 3,
-    name: 'STAGE 3 - ENERGY ZONE',
+    name: '第三关 - 能量区域',
     theme: 'energy',
     levelLength: 4600,
     bossX: 4380,

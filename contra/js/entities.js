@@ -22,6 +22,7 @@ export class Player {
   }
 
   reset(x, y) {
+    this.moveSpeed = 1.8;
     this.x = x;
     this.y = y;
     this.vx = 0;
@@ -100,7 +101,7 @@ export class Player {
     const shootHeld = keys.isDown('KeyJ') || keys.isDown('KeyZ');
     const shootPressed = keys.wasPressed('KeyJ') || keys.wasPressed('KeyZ');
 
-    const moveSpeed = this.inWater ? 1.65 : 2.25;
+    const moveSpeed = this.moveSpeed * (this.inWater ? 0.7 : 1);
     this.vx = 0;
     if (left && !right) {
       this.vx = -moveSpeed;

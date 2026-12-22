@@ -26,6 +26,7 @@ class ContraGame {
     this.highScore = 20000;
     this.stageIndex = 0;
     this.stageConfig = STAGES[0];
+    this.enemyMoveSpeed = 1.2;
     this.player = new Player();
     this.loadStage(0, false);
   }
@@ -349,10 +350,12 @@ class ContraGame {
     if (this.cameraX < this.boss.x - 520) {
       this.runnerSpawnTimer--;
       if (this.runnerSpawnTimer <= 0) {
-        this.runnerSpawnTimer = 85 + Math.floor(Math.random() * 55);
+        this.runnerSpawnTimer = 120 + Math.floor(Math.random() * 55);
         const fromRight = Math.random() < 0.78;
         const spawnX = fromRight ? this.cameraX + CANVAS_W + 16 : this.cameraX - 16;
-        const vx = fromRight ? -1.48 : 1.68;
+        const vx = fromRight
+          ? -this.enemyMoveSpeed
+          : this.enemyMoveSpeed * 1.15;
         this.enemies.push(new Enemy('runner', spawnX, 140, 1, vx));
       }
     }
