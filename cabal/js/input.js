@@ -96,9 +96,71 @@ class InputManager {
 
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
-    // 绑定屏幕底部虚拟按钮（支持触摸与鼠标点击）
-    const buttons = document.querySelectorAll('.ctrl-btn');
-    buttons.forEach((btn) => {
+    // 替换原 InputManager 中“绑定屏幕底部虚拟按钮”一段
+    const dpadKeys = new Set(['left', 'right', 'up', 'down']);
+    const dpadButtons = Array.from(document.querySelectorAll('.dpad-group .ctrl-btn'));
+    const actionButtons = document.querySelectorAll('.action-group .ctrl-btn');
+    const pointerToDpadKey = new Map(); // pointerId -> 'left' | 'right' | 'up' | 'down' | null
+
+    const syncDpadKeys = () => {
+      const activeSet = new Set();
+      for (const k of pointerToDpadKey.values()) {
+        if (k) activeSet.add(k);
+      }
+
+      let anyDpadActive = false;
+      dpadKeys.forEach((k) => {
+        const isDown = activeSet.has(k);
+        this.keys[k] = isDown;
+        if (isDown) anyDpadActive = true;
+      });
+
+      dpadButtons.forEach((btn) => {
+        btn.classList.toggle('active', activeSet.has(btn.dataset.key));
+      });
+
+      if (anyDpadActive) {
+        this.mouseActive = false;
+      }
+    };
+
+    const hitTestDpadKey = (clientX, clientY) => {
+      const el = document.elementFromPoint(clientX, clientY);
+      const btn = el ? el.closest('.dpad-group .ctrl-btn') : null;
+      const key = btn ? btn.dataset.key : null;
+      return dpadKeys.has(key) ? key : null;
+    };
+
+    dpadButtons.forEach((btn) => {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        sfx.init();
+        pointerToDpadKey.set(e.pointerId, btn.dataset.key);
+        syncDpadKeys();
+      });
+    });
+
+    const handleDpadPointerMove = (e) => {
+      if (!pointerToDpadKey.has(e.pointerId)) return;
+      const nextKey = hitTestDpadKey(e.clientX, e.clientY);
+      if (pointerToDpadKey.get(e.pointerId) !== nextKey) {
+        pointerToDpadKey.set(e.pointerId, nextKey);
+        syncDpadKeys();
+      }
+    };
+
+    const handleDpadPointerEnd = (e) => {
+      if (!pointerToDpadKey.has(e.pointerId)) return;
+      pointerToDpadKey.delete(e.pointerId);
+      syncDpadKeys();
+    };
+
+    window.addEventListener('pointermove', handleDpadPointerMove, { passive: false });
+    window.addEventListener('pointerup', handleDpadPointerEnd);
+    window.addEventListener('pointercancel', handleDpadPointerEnd);
+
+    // 动作键保持独立按下/抬起（避免滑动方向键时误触发或断连）
+    actionButtons.forEach((btn) => {
       const key = btn.dataset.key;
       const press = (e) => {
         e.preventDefault();
@@ -108,10 +170,6 @@ class InputManager {
         if (key === 'grenade' && !this.keys.grenade) this.justPressed.grenade = true;
         if (key === 'fire' && !this.keys.fire) this.justPressed.fire = true;
         this.keys[key] = true;
-        // 使用方向键时自动切换回键盘/摇杆控制准星模式
-        if (['left', 'right', 'up', 'down'].includes(key)) {
-          this.mouseActive = false;
-        }
       };
       const release = (e) => {
         e.preventDefault();
@@ -119,12 +177,10 @@ class InputManager {
         this.keys[key] = false;
       };
 
-      btn.addEventListener('touchstart', press, { passive: false });
-      btn.addEventListener('touchend', release, { passive: false });
-      btn.addEventListener('touchcancel', release, { passive: false });
-      btn.addEventListener('mousedown', press);
-      btn.addEventListener('mouseup', release);
-      btn.addEventListener('mouseleave', release);
+      btn.addEventListener('pointerdown', press);
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointercancel', release);
+      btn.addEventListener('lostpointercapture', release);
     });
   }
 
