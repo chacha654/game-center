@@ -21,6 +21,16 @@ class InputManager {
     this.mouseX = CONFIG.CANVAS_WIDTH / 2;
     this.mouseY = 230;
 
+    this.touchpad = {
+      pointerId: null,
+      startX: 0,
+      startY: 0,
+      dx: 0,
+      dy: 0,
+      deadzone: 10,
+      maxRadius: 42
+    };
+
     this.bindEvents();
   }
 
@@ -97,67 +107,92 @@ class InputManager {
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
     // 替换原 InputManager 中“绑定屏幕底部虚拟按钮”一段
-    const dpadKeys = new Set(['left', 'right', 'up', 'down']);
-    const dpadButtons = Array.from(document.querySelectorAll('.dpad-group .ctrl-btn'));
     const actionButtons = document.querySelectorAll('.action-group .ctrl-btn');
-    const pointerToDpadKey = new Map(); // pointerId -> 'left' | 'right' | 'up' | 'down' | null
 
-    const syncDpadKeys = () => {
-      const activeSet = new Set();
-      for (const k of pointerToDpadKey.values()) {
-        if (k) activeSet.add(k);
-      }
+   // 在 constructor 中补充：
+this.touchpad = {
+  pointerId: null,
+  startX: 0,
+  startY: 0,
+  dx: 0,
+  dy: 0,
+  deadzone: 10,
+  maxRadius: 42
+};
 
-      let anyDpadActive = false;
-      dpadKeys.forEach((k) => {
-        const isDown = activeSet.has(k);
-        this.keys[k] = isDown;
-        if (isDown) anyDpadActive = true;
-      });
+// 在 bindEvents() 中替换方向键绑定，改用触摸板：
+const pad = document.getElementById('touchpadArea');
+const thumb = document.getElementById('touchpadThumb');
 
-      dpadButtons.forEach((btn) => {
-        btn.classList.toggle('active', activeSet.has(btn.dataset.key));
-      });
+const resetTouchpad = () => {
+  this.touchpad.pointerId = null;
+  this.touchpad.dx = 0;
+  this.touchpad.dy = 0;
+  this.keys.left = false;
+  this.keys.right = false;
+  this.keys.up = false;
+  this.keys.down = false;
+  if (pad) pad.classList.remove('active');
+  if (thumb) {
+    thumb.style.left = '50%';
+    thumb.style.top = '50%';
+  }
+};
 
-      if (anyDpadActive) {
-        this.mouseActive = false;
-      }
-    };
+const updateTouchpadFromPointer = (clientX, clientY) => {
+  const tp = this.touchpad;
+  let dx = clientX - tp.startX;
+  let dy = clientY - tp.startY;
+  const dist = Math.hypot(dx, dy);
+  if (dist > tp.maxRadius) {
+    dx = (dx / dist) * tp.maxRadius;
+    dy = (dy / dist) * tp.maxRadius;
+  }
+  tp.dx = dx;
+  tp.dy = dy;
 
-    const hitTestDpadKey = (clientX, clientY) => {
-      const el = document.elementFromPoint(clientX, clientY);
-      const btn = el ? el.closest('.dpad-group .ctrl-btn') : null;
-      const key = btn ? btn.dataset.key : null;
-      return dpadKeys.has(key) ? key : null;
-    };
+  const dz = tp.deadzone;
+  this.keys.left = dx < -dz;
+  this.keys.right = dx > dz;
+  this.keys.up = dy < -dz;
+  this.keys.down = dy > dz;
+  this.mouseActive = false;
 
-    dpadButtons.forEach((btn) => {
-      btn.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        sfx.init();
-        pointerToDpadKey.set(e.pointerId, btn.dataset.key);
-        syncDpadKeys();
-      });
-    });
+  if (pad && thumb) {
+    const rect = pad.getBoundingClientRect();
+    const cx = rect.width / 2 + dx;
+    const cy = rect.height / 2 + dy;
+    thumb.style.left = `${cx}px`;
+    thumb.style.top = `${cy}px`;
+  }
+};
 
-    const handleDpadPointerMove = (e) => {
-      if (!pointerToDpadKey.has(e.pointerId)) return;
-      const nextKey = hitTestDpadKey(e.clientX, e.clientY);
-      if (pointerToDpadKey.get(e.pointerId) !== nextKey) {
-        pointerToDpadKey.set(e.pointerId, nextKey);
-        syncDpadKeys();
-      }
-    };
+if (pad) {
+  pad.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    sfx.init();
+    pad.setPointerCapture(e.pointerId);
+    this.touchpad.pointerId = e.pointerId;
+    this.touchpad.startX = e.clientX;
+    this.touchpad.startY = e.clientY;
+    pad.classList.add('active');
+    updateTouchpadFromPointer(e.clientX, e.clientY);
+  });
 
-    const handleDpadPointerEnd = (e) => {
-      if (!pointerToDpadKey.has(e.pointerId)) return;
-      pointerToDpadKey.delete(e.pointerId);
-      syncDpadKeys();
-    };
+  pad.addEventListener('pointermove', (e) => {
+    if (this.touchpad.pointerId !== e.pointerId) return;
+    e.preventDefault();
+    updateTouchpadFromPointer(e.clientX, e.clientY);
+  });
 
-    window.addEventListener('pointermove', handleDpadPointerMove, { passive: false });
-    window.addEventListener('pointerup', handleDpadPointerEnd);
-    window.addEventListener('pointercancel', handleDpadPointerEnd);
+  pad.addEventListener('pointerup', (e) => {
+    if (this.touchpad.pointerId === e.pointerId) resetTouchpad();
+  });
+  pad.addEventListener('pointercancel', (e) => {
+    if (this.touchpad.pointerId === e.pointerId) resetTouchpad();
+  });
+  pad.addEventListener('lostpointercapture', resetTouchpad);
+}
 
     // 动作键保持独立按下/抬起（避免滑动方向键时误触发或断连）
     actionButtons.forEach((btn) => {

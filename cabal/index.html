@@ -26,13 +26,11 @@
       <canvas id="gameCanvas" width="800" height="600"></canvas>
     </div>
 
-    <!-- 底部触控/辅助按钮区 -->
+<!-- 底部触控/辅助按钮区 -->
     <div class="touch-controls">
-      <div class="dpad-group">
-        <button class="ctrl-btn btn-up" data-key="up">▲</button>
-        <button class="ctrl-btn btn-left" data-key="left">◀</button>
-        <button class="ctrl-btn btn-down" data-key="down">▼</button>
-        <button class="ctrl-btn btn-right" data-key="right">▶</button>
+      <div class="touchpad-area" id="touchpadArea" aria-label="虚拟触摸板">
+        <div class="touchpad-thumb" id="touchpadThumb"></div>
+        <span class="touchpad-hint">滑动移动 / 瞄准</span>
       </div>
 
       <div class="action-group">
@@ -41,7 +39,6 @@
         <button class="ctrl-btn btn-fire" data-key="fire">射击</button>
       </div>
     </div>
-  </div>
 
 <script src="./js/config.js"></script>
 <script src="./js/audio.js"></script>
