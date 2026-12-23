@@ -15,21 +15,12 @@ class InputManager {
       roll: false,
       grenade: false,
       fire: false,
+      enter: false,
       skipStage: false
     }
     this.mouseActive = false
     this.mouseX = CONFIG.CANVAS_WIDTH / 2
     this.mouseY = 230
-
-    this.touchpad = {
-      pointerId: null,
-      startX: 0,
-      startY: 0,
-      dx: 0,
-      dy: 0,
-      deadzone: 10,
-      maxRadius: 42
-    }
 
     this.bindEvents()
   }
@@ -38,19 +29,27 @@ class InputManager {
     window.addEventListener('keydown', e => {
       const code = e.code
       if (
-        ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(
+        ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space','Enter'].includes(
           code
         )
       ) {
         e.preventDefault()
       }
       sfx.init()
-
+      if (
+        code === 'ArrowLeft' || code === 'KeyA' ||
+        code === 'ArrowRight' || code === 'KeyD' ||
+        code === 'ArrowUp' || code === 'KeyW' ||
+        code === 'ArrowDown' || code === 'KeyS'
+      ) {
+        this.mouseActive = false
+      }
       if (code === 'ArrowLeft' || code === 'KeyA') this.keys.left = true
       if (code === 'ArrowRight' || code === 'KeyD') this.keys.right = true
       if (code === 'ArrowUp' || code === 'KeyW') this.keys.up = true
       if (code === 'ArrowDown' || code === 'KeyS') this.keys.down = true
 
+      if (code === 'Enter')  this.justPressed.enter = true
       if (code === 'KeyJ' || code === 'KeyZ') {
         if (!this.keys.fire) this.justPressed.fire = true
         this.keys.fire = true
@@ -63,7 +62,7 @@ class InputManager {
         if (!this.keys.grenade) this.justPressed.grenade = true
         this.keys.grenade = true
       }
-      if (code === 'KeyP') {
+      if (code === 'BracketRight') {
         this.justPressed.skipStage = true
       }
     })
@@ -178,6 +177,7 @@ class InputManager {
     this.justPressed.grenade = false
     this.justPressed.fire = false
     this.justPressed.skipStage = false
+    this.justPressed.enter = false
   }
 }
 

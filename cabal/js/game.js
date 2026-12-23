@@ -173,14 +173,22 @@ class CabalGame {
 
     // 处理标题、过关、通关、失败界面的交互跳转
     if (this.state === 'TITLE') {
-      if (this.input.justPressed.fire || this.input.justPressed.roll) {
+      if (
+        this.input.justPressed.fire ||
+        this.input.justPressed.roll ||
+        this.input.justPressed.enter
+      ) {
         this.startNewGame();
       }
       return;
     }
 
     if (this.state === 'VICTORY' || this.state === 'GAMEOVER') {
-      if (this.input.justPressed.fire || this.input.justPressed.roll) {
+      if (
+        this.input.justPressed.fire ||
+        this.input.justPressed.roll ||
+        this.input.justPressed.enter
+      ) {
         this.startNewGame();
       }
       return;
@@ -1140,25 +1148,38 @@ class CabalGame {
       ctx.font = 'bold 9px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('TNT', c.x + c.w / 2, c.y + c.h * 0.35 + 7);
-    } else if (c.type === 'roadblock') {
-      // 己方防弹路障
+} else if (c.type === 'roadblock') {
+      // 己方防弹路障（严格裁剪在边框内）
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(c.x, c.y, c.w, c.h, 5);
       ctx.fillStyle = '#365314';
+      ctx.fill();
+
+      ctx.clip(); // 后续斜条与描边均限制在路障内部
+
+      ctx.fillStyle = '#facc15';
+      const stripeW = Math.max(8, c.h * 0.24);
+      const step = stripeW * 2.1;
+      const slant = c.h * 0.36;
+      for (let x = c.x - slant; x < c.x + c.w + slant; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, c.y + c.h);
+        ctx.lineTo(x + slant, c.y);
+        ctx.lineTo(x + slant + stripeW, c.y);
+        ctx.lineTo(x + stripeW, c.y + c.h);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      ctx.restore();
+
+      // 最后再描一层外边框，盖住可能露出的锯齿
       ctx.strokeStyle = '#1a2e05';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.roundRect(c.x, c.y, c.w, c.h, 5);
-      ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#facc15';
-      for (let x = c.x + 8; x < c.x + c.w - 8; x += 22) {
-        ctx.beginPath();
-        ctx.moveTo(x, c.y + c.h - 3);
-        ctx.lineTo(x + 12, c.y + 4);
-        ctx.lineTo(x + 18, c.y + 4);
-        ctx.lineTo(x + 6, c.y + c.h - 3);
-        ctx.closePath();
-        ctx.fill();
-      }
     } else if (c.type === 'wall') {
       // 石砖掩体墙
       ctx.fillStyle = '#94a3b8';
