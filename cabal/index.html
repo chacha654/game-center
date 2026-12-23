@@ -9,16 +9,16 @@
 </head>
 <body>
 
-  <!-- 顶部状态与按键提示栏 -->
-  <div class="header-bar">
-    <div class="game-title">
-      <span>CABAL · 勇士们</span>
-      <span class="badge">FC 街机原型</span>
+<!-- 顶部状态与按键提示栏 -->
+    <div class="header-bar">
+      <div class="game-title">
+        <span>CABAL · 勇士们</span>
+        <span class="badge">FC 街机原型</span>
+      </div>
+      <div class="controls-hint">
+        移动/瞄准: WASD/方向键/触控或鼠标 | 射击: J/Z/左键 | 翻滚: K/X | 手雷: I/C/右键 | 跳关测试: P
+      </div>
     </div>
-    <div class="controls-hint">
-      移动/瞄准: WASD/方向键或鼠标 | 射击: J/Z/左键 | 翻滚: K/X | 手雷: L/C/右键 | 跳关测试: P
-    </div>
-  </div>
 
   <!-- 街机主框 -->
   <div class="arcade-cabinet">
@@ -28,9 +28,11 @@
 
 <!-- 底部触控/辅助按钮区 -->
     <div class="touch-controls">
-      <div class="touchpad-area" id="touchpadArea" aria-label="虚拟触摸板">
-        <div class="touchpad-thumb" id="touchpadThumb"></div>
-        <span class="touchpad-hint">滑动移动 / 瞄准</span>
+      <div class="dpad-group" aria-label="方向键">
+        <button class="ctrl-btn btn-up" data-key="up" aria-label="上">▲</button>
+        <button class="ctrl-btn btn-left" data-key="left" aria-label="左">◀</button>
+        <button class="ctrl-btn btn-down" data-key="down" aria-label="下">▼</button>
+        <button class="ctrl-btn btn-right" data-key="right" aria-label="右">▶</button>
       </div>
 
       <div class="action-group">
