@@ -1,4 +1,4 @@
-import { LOGIC_W, LOGIC_H, HUD_H, LEVEL_LENGTH, HIGH_SCORE_STORAGE_KEY, WEAPONS, DIR_VECTORS, vecToDir8, SPAWN_CONFIG } from './constants.js';
+import { LOGIC_W, LOGIC_H, HUD_H, LEVEL_LENGTH, HIGH_SCORE_STORAGE_KEY, WEAPONS, BULLET_RANGES, DIR_VECTORS, vecToDir8, SPAWN_CONFIG } from './constants.js';
 
 export class GuerrillaGame {
     constructor(audio) {
@@ -231,7 +231,8 @@ export class GuerrillaGame {
                 fromPlayer: true,
                 type: 'TANK_SHELL',
                 damage: 6,
-                life: 65
+                range: BULLET_RANGES.TANK_SHELL,
+                traveled: 0
             });
             this.audio.sfxShoot('TANK');
             this.screenShake = 3;
@@ -252,7 +253,8 @@ export class GuerrillaGame {
                     x: muzzleX, y: muzzleY,
                     vx: Math.cos(a) * w.speed,
                     vy: Math.sin(a) * w.speed,
-                    fromPlayer: true, type: 'S', damage: w.damage, life: 48
+                    fromPlayer: true, type: 'S', damage: w.damage,
+                    range: w.range, traveled: 0
                 });
             });
         } else if (p.weapon === 'F') {
@@ -262,7 +264,8 @@ export class GuerrillaGame {
                     x: muzzleX, y: muzzleY,
                     vx: Math.cos(a) * w.speed,
                     vy: Math.sin(a) * w.speed,
-                    fromPlayer: true, type: 'F', damage: w.damage, life: 24, pierce: true
+                    fromPlayer: true, type: 'F', damage: w.damage, pierce: true,
+                    range: w.range, traveled: 0
                 });
             });
         } else if (p.weapon === 'L') {
@@ -270,14 +273,16 @@ export class GuerrillaGame {
                 x: muzzleX, y: muzzleY,
                 vx: dv.x * w.speed,
                 vy: dv.y * w.speed,
-                fromPlayer: true, type: 'L', damage: w.damage, life: 70
+                fromPlayer: true, type: 'L', damage: w.damage,
+                range: w.range, traveled: 0
             });
         } else {
             this.bullets.push({
                 x: muzzleX, y: muzzleY,
                 vx: dv.x * w.speed,
                 vy: dv.y * w.speed,
-                fromPlayer: true, type: p.weapon, damage: w.damage, life: 60
+                fromPlayer: true, type: p.weapon, damage: w.damage,
+                range: w.range, traveled: 0
             });
         }
 
@@ -297,7 +302,7 @@ export class GuerrillaGame {
             startX: p.x,
             startY: p.y,
             targetX: Math.max(16, Math.min(LOGIC_W - 16, p.x + dv.x * dist)),
-            targetY: p.y + dv.y * dist,
+            targetY: p.y - dv.y * dist,
             progress: 0,
             speed: 0.036,
             fromPlayer: true
@@ -522,7 +527,7 @@ export class GuerrillaGame {
 
         if (this.aimMode === 'MOUSE') {
             const pScreenY = this.worldToScreenY(p.y);
-            const aimDir = vecToDir8(this.mouse.x - p.x, this.mouse.y - pScreenY);
+            const aimDir = vecToDir8(this.mouse.x - p.x, -(this.mouse.y - pScreenY));
             p.dir = aimDir;
             if (p.inTank) p.inTank.turretDir = aimDir;
         }
@@ -613,9 +618,10 @@ export class GuerrillaGame {
             const b = this.bullets[i];
             b.x += b.vx;
             b.y -= b.vy;
-            b.life--;
+            b.traveled = (b.traveled || 0) + Math.hypot(b.vx, b.vy);
 
-            if (b.life <= 0 || b.x < 0 || b.x > LOGIC_W ||
+            if ((b.range && b.traveled >= b.range) ||
+                b.x < 0 || b.x > LOGIC_W ||
                 b.y < this.cameraY - 20 || b.y > this.cameraY + LOGIC_H + 20) {
                 this.bullets.splice(i, 1);
                 continue;
@@ -757,7 +763,8 @@ export class GuerrillaGame {
                         x: e.x, y: e.y,
                         vx: (dxP / dist) * 2.5,
                         vy: (-dyP / dist) * 2.5,
-                        fromPlayer: false, type: 'ENEMY', damage: 1, life: 110
+                        fromPlayer: false, type: 'ENEMY', damage: 1,
+                        range: BULLET_RANGES.ENEMY, traveled: 0
                     });
                 }
             }
@@ -778,7 +785,8 @@ export class GuerrillaGame {
                             x: bk.x, y: bk.y - 8,
                             vx: Math.cos(baseA) * 2.7,
                             vy: Math.sin(baseA) * 2.7,
-                            fromPlayer: false, type: 'ENEMY', damage: 1, life: 105
+                            fromPlayer: false, type: 'ENEMY', damage: 1,
+                            range: BULLET_RANGES.ENEMY, traveled: 0
                         });
                     });
                 }
@@ -801,7 +809,8 @@ export class GuerrillaGame {
                         x: b.x, y: b.y - 26,
                         vx: Math.cos(a) * 3.1,
                         vy: Math.sin(a) * 3.1,
-                        fromPlayer: false, type: 'BOSS', damage: 1, life: 120
+                        fromPlayer: false, type: 'BOSS', damage: 1,
+                        range: BULLET_RANGES.BOSS, traveled: 0
                     });
                 });
                 if (this.enemies.length < 3 && Math.random() < 0.35) {

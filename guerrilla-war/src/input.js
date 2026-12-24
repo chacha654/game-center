@@ -32,7 +32,7 @@ export function bindInputs(game, renderer, audio) {
             game.togglePause();
         }
 
-        if ((e.code === 'Space' || e.code === 'KeyE') && game.state === 'PLAYING') {
+        if ((e.code === 'Space' || e.code === 'KeyU') && game.state === 'PLAYING') {
             game.toggleTank();
         }
     });
