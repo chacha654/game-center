@@ -2,19 +2,22 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>水果战士 · Fruit Slasher</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>水果战士 · Fruit Slasher (手机竖屏版)</title>
   <style>
     :root {
       --bg-top: #151c2e;
       --bg-bot: #0b0f19;
-      --panel: rgba(20, 27, 45, 0.78);
+      --phone-frame-bg: #070a12;
+      --panel: rgba(20, 27, 45, 0.82);
       --border: rgba(255, 255, 255, 0.14);
       --text: #f5f7fb;
       --muted: #9fb0cc;
       --accent: #4be3ac;
       --warn: #ffbe3b;
       --danger: #ff4d6d;
+      /* 手机竖屏基准长宽比（9:19.5，贴近现代全面屏手机） */
+      --phone-aspect: 9 / 19.5;
     }
 
     * {
@@ -30,37 +33,74 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: radial-gradient(circle at 50% 25%, var(--bg-top), var(--bg-bot));
+      background:
+        radial-gradient(circle at 25% 15%, rgba(75, 227, 172, 0.10), transparent 40%),
+        radial-gradient(circle at 80% 80%, rgba(56, 189, 248, 0.10), transparent 45%),
+        radial-gradient(circle at 50% 25%, var(--bg-top), var(--bg-bot));
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
       color: var(--text);
       touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 桌面端居中呈现手机竖屏容器；真机窄屏时自动铺满 */
+    .phone-stage {
+      position: relative;
+      width: min(100vw, calc(100dvh * (9 / 19.5)));
+      height: min(100dvh, calc(100vw * (19.5 / 9)));
+      aspect-ratio: var(--phone-aspect);
+      background: radial-gradient(circle at 50% 22%, #1b2540, #0c111e 72%);
+      overflow: hidden;
+      border-radius: clamp(0px, 4vw, 38px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow:
+        0 28px 90px rgba(0, 0, 0, 0.68),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    }
+
+    @media (max-aspect-ratio: 9/16) {
+      .phone-stage {
+        width: 100vw;
+        height: 100dvh;
+        border-radius: 0;
+        border: none;
+        box-shadow: none;
+      }
     }
 
     #gameCanvas {
       display: block;
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
       cursor: crosshair;
     }
 
     .hud {
-      position: fixed;
+      position: absolute;
       top: 0;
       left: 0;
       right: 0;
-      padding: 12px 16px;
+      padding: calc(12px + env(safe-area-inset-top, 0px)) 12px 10px;
       display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
+      flex-direction: column;
+      gap: 8px;
       pointer-events: none;
       z-index: 10;
-      gap: 12px;
+    }
+
+    .hud-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
 
     .hud-group {
       display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
+      gap: 6px;
+      flex-wrap: nowrap;
       align-items: center;
     }
 
@@ -68,26 +108,45 @@
       background: var(--panel);
       border: 1px solid var(--border);
       backdrop-filter: blur(8px);
-      border-radius: 14px;
-      padding: 8px 14px;
-      font-size: 14px;
+      border-radius: 12px;
+      padding: 6px 10px;
+      font-size: 13px;
       font-weight: 700;
-      letter-spacing: 0.3px;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+      letter-spacing: 0.2px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
+      white-space: nowrap;
     }
 
     .pill span.label {
       color: var(--muted);
       font-weight: 500;
-      font-size: 12px;
+      font-size: 11px;
     }
 
-    .hp-bar-wrap {
-      width: 124px;
-      height: 10px;
+    .money-val {
+      color: var(--warn);
+    }
+
+    .bars-row {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .bar-pill {
+      flex: 1;
+      justify-content: space-between;
+      min-width: 0;
+    }
+
+    .hp-bar-wrap,
+    .energy-bar-wrap {
+      flex: 1;
+      min-width: 48px;
+      height: 9px;
       background: rgba(255, 255, 255, 0.12);
       border-radius: 999px;
       overflow: hidden;
@@ -98,7 +157,18 @@
       height: 100%;
       width: 100%;
       background: linear-gradient(90deg, #ff4d6d, #ff9f43);
-      transition: width 0.15s ease-out;
+      transition: width 0.12s ease-out;
+    }
+
+    .energy-bar {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #38bdf8, #4be3ac);
+      transition: width 0.05s linear;
+    }
+
+    .energy-bar.depleted {
+      background: linear-gradient(90deg, #64748b, #94a3b8);
     }
 
     .btn-icon {
@@ -106,12 +176,18 @@
       background: var(--panel);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 8px 12px;
-      font-size: 13px;
+      border-radius: 11px;
+      padding: 6px 10px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       backdrop-filter: blur(8px);
+      white-space: nowrap;
+    }
+
+    .btn-shop {
+      border-color: rgba(255, 190, 59, 0.45);
+      color: #ffd166;
     }
 
     .btn-icon:active {
@@ -119,15 +195,15 @@
     }
 
     .overlay {
-      position: fixed;
+      position: absolute;
       inset: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: rgba(7, 10, 18, 0.72);
+      background: rgba(7, 10, 18, 0.74);
       backdrop-filter: blur(6px);
       z-index: 20;
-      padding: 20px;
+      padding: 18px;
     }
 
     .overlay.hidden {
@@ -136,52 +212,55 @@
 
     .card {
       width: 100%;
-      max-width: 440px;
-      background: rgba(20, 28, 46, 0.94);
+      max-width: 360px;
+      max-height: 86dvh;
+      display: flex;
+      flex-direction: column;
+      background: rgba(20, 28, 46, 0.96);
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 24px;
-      padding: 28px 24px;
+      padding: 22px 16px;
       text-align: center;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
     }
 
     .card h1 {
       margin: 0 0 8px;
-      font-size: 30px;
+      font-size: 26px;
       background: linear-gradient(90deg, #ffd166, #ff6b6b, #4be3ac);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
 
     .card p {
-      margin: 0 0 18px;
+      margin: 0 0 14px;
       color: var(--muted);
-      font-size: 14px;
+      font-size: 13px;
       line-height: 1.6;
     }
 
     .legend {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 22px;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-bottom: 16px;
       text-align: left;
-      font-size: 13px;
+      font-size: 11px;
     }
 
     .legend-item {
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 12px;
-      padding: 10px 10px;
+      padding: 7px 8px;
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
     }
 
     .dot {
-      width: 13px;
-      height: 13px;
+      width: 11px;
+      height: 11px;
       border-radius: 50%;
       flex-shrink: 0;
     }
@@ -190,8 +269,8 @@
       width: 100%;
       border: none;
       border-radius: 14px;
-      padding: 14px 20px;
-      font-size: 16px;
+      padding: 13px 18px;
+      font-size: 15px;
       font-weight: 800;
       color: #0b1220;
       background: linear-gradient(135deg, #4be3ac, #38bdf8);
@@ -206,138 +285,428 @@
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin: 16px 0 22px;
+      gap: 8px;
+      margin: 14px 0 18px;
     }
 
     .stat-box {
       background: rgba(255, 255, 255, 0.06);
       border-radius: 14px;
-      padding: 12px 8px;
+      padding: 10px 6px;
     }
 
     .stat-box .val {
-      font-size: 22px;
+      font-size: 20px;
       font-weight: 800;
       color: var(--warn);
     }
 
     .stat-box .lbl {
-      font-size: 12px;
+      font-size: 11px;
       color: var(--muted);
       margin-top: 2px;
+    }
+
+    /* 武器商店 */
+    .shop-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+
+    .shop-header h2 {
+      margin: 0;
+      font-size: 20px;
+      color: var(--text);
+    }
+
+    .shop-balance {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--warn);
+      background: rgba(255, 190, 59, 0.12);
+      border: 1px solid rgba(255, 190, 59, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .weapon-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-bottom: 12px;
+      text-align: left;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      padding-right: 2px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .weapon-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      flex-shrink: 0;
+    }
+
+    .weapon-item.equipped {
+      border-color: rgba(75, 227, 172, 0.65);
+      background: rgba(75, 227, 172, 0.09);
+    }
+
+    .weapon-name {
+      font-size: 14px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .weapon-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .weapon-stats {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .weapon-action {
+      border: none;
+      border-radius: 11px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .weapon-action.buy {
+      background: linear-gradient(135deg, #ffd166, #ff9f43);
+      color: #161822;
+    }
+
+    .weapon-action.buy:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .weapon-action.equip {
+      background: rgba(56, 189, 248, 0.22);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+
+    .weapon-action.equipped {
+      background: rgba(75, 227, 172, 0.22);
+      color: #4be3ac;
+      border: 1px solid rgba(75, 227, 172, 0.45);
+      cursor: default;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      flex-shrink: 0;
     }
   </style>
 </head>
 <body>
-  <canvas id="gameCanvas"></canvas>
+  <div class="phone-stage" id="phoneStage">
+    <canvas id="gameCanvas"></canvas>
 
-  <div class="hud">
-    <div class="hud-group">
-      <div class="pill">
-        <span class="label">波次</span>
-        <span id="waveText">1</span>
+    <div class="hud">
+      <div class="hud-row">
+        <div class="hud-group">
+          <div class="pill">
+            <span class="label">波次</span>
+            <span id="waveText">1</span>
+          </div>
+          <div class="pill">
+            <span class="label">金钱</span>
+            <span class="money-val" id="moneyText">0</span>
+          </div>
+          <div class="pill">
+            <span class="label">连击</span>
+            <span id="comboText">0</span>
+          </div>
+        </div>
+
+        <div class="hud-group">
+          <button class="btn-icon btn-shop" id="shopBtn" type="button">商店</button>
+          <button class="btn-icon" id="soundBtn" type="button">音效: 开</button>
+          <button class="btn-icon" id="pauseBtn" type="button">暂停</button>
+        </div>
       </div>
-      <div class="pill">
-        <span class="label">得分</span>
-        <span id="scoreText">0</span>
-      </div>
-      <div class="pill">
-        <span class="label">连击</span>
-        <span id="comboText">0</span>
+
+      <div class="bars-row">
+        <div class="pill bar-pill">
+          <span class="label">护盾</span>
+          <div class="hp-bar-wrap">
+            <div class="hp-bar" id="hpBar"></div>
+          </div>
+          <span id="hpText">100</span>
+        </div>
+
+        <div class="pill bar-pill">
+          <span class="label">能量</span>
+          <div class="energy-bar-wrap">
+            <div class="energy-bar" id="energyBar"></div>
+          </div>
+          <span id="energyText">12</span>
+        </div>
       </div>
     </div>
 
-    <div class="hud-group">
-      <div class="pill">
-        <span class="label">护盾</span>
-        <div class="hp-bar-wrap">
-          <div class="hp-bar" id="hpBar"></div>
+    <div class="overlay" id="startOverlay">
+      <div class="card">
+        <h1>水果战士</h1>
+        <p>按住鼠标或手指在屏幕上<strong>快速划动</strong>劈开怪物赚取金钱，清完本波才会刷下一波！</p>
+        <div class="legend">
+          <div class="legend-item">
+            <span class="dot" style="background:#ff6b6b;"></span>
+            <span><strong>史莱姆果</strong><br/>基础群怪</span>
+          </div>
+          <div class="legend-item">
+            <span class="dot" style="background:#ffd166;"></span>
+            <span><strong>装甲核桃怪</strong><br/>中量护甲</span>
+          </div>
+          <div class="legend-item">
+            <span class="dot" style="background:#4be3ac;"></span>
+            <span><strong>疾风蘑菇</strong><br/>高速冲刺</span>
+          </div>
+          <div class="legend-item">
+            <span class="dot" style="background:#ff922b;"></span>
+            <span><strong>铁壳榴莲</strong><br/>高血重甲</span>
+          </div>
+          <div class="legend-item">
+            <span class="dot" style="background:#748ffc;"></span>
+            <span><strong>石肤巨瓜</strong><br/>超厚血量</span>
+          </div>
+          <div class="legend-item">
+            <span class="dot" style="background:#c77dff;"></span>
+            <span><strong>果王首领</strong><br/>每5波登场</span>
+          </div>
         </div>
-        <span id="hpText">100</span>
+        <button class="btn-primary" id="startBtn" type="button">开始战斗</button>
       </div>
-      <button class="btn-icon" id="soundBtn" type="button">音效: 开</button>
-      <button class="btn-icon" id="pauseBtn" type="button">暂停</button>
     </div>
-  </div>
 
-  <div class="overlay" id="startOverlay">
-    <div class="card">
-      <h1>水果战士</h1>
-      <p>按住鼠标或手指在屏幕上<strong>快速划动</strong>，用刀光劈开一波又一波袭来的怪物！</p>
-      <div class="legend">
-        <div class="legend-item">
-          <span class="dot" style="background:#ff6b6b;"></span>
-          <span><strong>史莱姆果</strong><br/>1刀秒杀</span>
+    <div class="overlay hidden" id="shopOverlay">
+      <div class="card">
+        <div class="shop-header">
+          <h2>武器商店</h2>
+          <div class="shop-balance">金钱: <span id="shopMoneyText">0</span></div>
         </div>
-        <div class="legend-item">
-          <span class="dot" style="background:#ffd166;"></span>
-          <span><strong>装甲核桃怪</strong><br/>需划砍3刀</span>
-        </div>
-        <div class="legend-item">
-          <span class="dot" style="background:#4be3ac;"></span>
-          <span><strong>疾风蘑菇</strong><br/>高速冲刺</span>
-        </div>
+        <div class="weapon-list" id="weaponList"></div>
+        <button class="btn-secondary" id="closeShopBtn" type="button">返回游戏</button>
       </div>
-      <button class="btn-primary" id="startBtn" type="button">开始战斗</button>
     </div>
-  </div>
 
-  <div class="overlay hidden" id="endOverlay">
-    <div class="card">
-      <h1 id="endTitle">防线失守</h1>
-      <p id="endSubtitle">你的刀光依然锋利，再战一局突破更高波次！</p>
-      <div class="stats-grid">
-        <div class="stat-box">
-          <div class="val" id="finalScore">0</div>
-          <div class="lbl">最终得分</div>
+    <div class="overlay hidden" id="endOverlay">
+      <div class="card">
+        <h1 id="endTitle">防线失守</h1>
+        <p id="endSubtitle">你的刀光依然锋利，再战一局突破更高波次！</p>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="val" id="finalMoney">0</div>
+            <div class="lbl">剩余金钱</div>
+          </div>
+          <div class="stat-box">
+            <div class="val" id="finalWave">1</div>
+            <div class="lbl">最高波次</div>
+          </div>
+          <div class="stat-box">
+            <div class="val" id="finalMaxCombo">0</div>
+            <div class="lbl">最大连击</div>
+          </div>
         </div>
-        <div class="stat-box">
-          <div class="val" id="finalWave">1</div>
-          <div class="lbl">最高波次</div>
-        </div>
-        <div class="stat-box">
-          <div class="val" id="finalMaxCombo">0</div>
-          <div class="lbl">最大连击</div>
-        </div>
+        <button class="btn-primary" id="restartBtn" type="button">再来一局</button>
       </div>
-      <button class="btn-primary" id="restartBtn" type="button">再来一局</button>
     </div>
   </div>
 
   <script>
     (() => {
+      const stage = document.getElementById('phoneStage');
       const canvas = document.getElementById('gameCanvas');
       const ctx = canvas.getContext('2d');
 
       const ui = {
         wave: document.getElementById('waveText'),
-        score: document.getElementById('scoreText'),
+        money: document.getElementById('moneyText'),
         combo: document.getElementById('comboText'),
         hpBar: document.getElementById('hpBar'),
         hpText: document.getElementById('hpText'),
+        energyBar: document.getElementById('energyBar'),
+        energyText: document.getElementById('energyText'),
+        shopBtn: document.getElementById('shopBtn'),
         soundBtn: document.getElementById('soundBtn'),
         pauseBtn: document.getElementById('pauseBtn'),
         startOverlay: document.getElementById('startOverlay'),
+        shopOverlay: document.getElementById('shopOverlay'),
         endOverlay: document.getElementById('endOverlay'),
+        shopMoneyText: document.getElementById('shopMoneyText'),
+        weaponList: document.getElementById('weaponList'),
+        closeShopBtn: document.getElementById('closeShopBtn'),
         startBtn: document.getElementById('startBtn'),
         restartBtn: document.getElementById('restartBtn'),
-        finalScore: document.getElementById('finalScore'),
+        finalMoney: document.getElementById('finalMoney'),
         finalWave: document.getElementById('finalWave'),
         finalMaxCombo: document.getElementById('finalMaxCombo'),
       };
 
-      let width = 0;
-      let height = 0;
+      // 逻辑坐标锁定为 9:19.5 手机竖屏基准，保证各设备刷怪密度与手感一致
+      const LOGICAL_WIDTH = 450;
+      const LOGICAL_HEIGHT = 975;
+      let width = LOGICAL_WIDTH;
+      let height = LOGICAL_HEIGHT;
       let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
+      // 武器配置：攻击力 2..9，能量值 12..26（showInShop: false 的为初始武器，不在商店展示）
+      const WEAPONS = [
+        {
+          id: 'blade_starter',
+          name: '木柄短刃',
+          attack: 2,
+          energy: 12,
+          price: 0,
+          showInShop: false,
+          trailCore: 'rgba(75, 227, 172, 0.92)',
+          trailGlow: 'rgba(75, 227, 172, 0.55)',
+          swatch: '#4be3ac',
+        },
+        {
+          id: 'blade_2',
+          name: '双刃斩刀',
+          attack: 2,
+          energy: 12,
+          price: 80,
+          showInShop: true,
+          trailCore: 'rgba(75, 227, 172, 0.92)',
+          trailGlow: 'rgba(75, 227, 172, 0.55)',
+          swatch: '#4be3ac',
+        },
+        {
+          id: 'blade_3',
+          name: '烈焰长刀',
+          attack: 3,
+          energy: 14,
+          price: 180,
+          showInShop: true,
+          trailCore: 'rgba(255, 209, 102, 0.95)',
+          trailGlow: 'rgba(255, 138, 76, 0.60)',
+          swatch: '#ffd166',
+        },
+        {
+          id: 'blade_4',
+          name: '星耀巨刃',
+          attack: 4,
+          energy: 16,
+          price: 340,
+          showInShop: true,
+          trailCore: 'rgba(243, 217, 250, 0.95)',
+          trailGlow: 'rgba(199, 125, 255, 0.65)',
+          swatch: '#c77dff',
+        },
+        {
+          id: 'blade_5',
+          name: '霜影弯刀',
+          attack: 5,
+          energy: 18,
+          price: 560,
+          showInShop: true,
+          trailCore: 'rgba(186, 230, 253, 0.95)',
+          trailGlow: 'rgba(56, 189, 248, 0.65)',
+          swatch: '#38bdf8',
+        },
+        {
+          id: 'blade_6',
+          name: '雷鸣战戟',
+          attack: 6,
+          energy: 20,
+          price: 860,
+          showInShop: true,
+          trailCore: 'rgba(254, 240, 138, 0.96)',
+          trailGlow: 'rgba(250, 204, 21, 0.68)',
+          swatch: '#facc15',
+        },
+        {
+          id: 'blade_7',
+          name: '赤霄断岳',
+          attack: 7,
+          energy: 22,
+          price: 1250,
+          showInShop: true,
+          trailCore: 'rgba(254, 205, 211, 0.96)',
+          trailGlow: 'rgba(251, 113, 133, 0.70)',
+          swatch: '#fb7185',
+        },
+        {
+          id: 'blade_8',
+          name: '虚空裂刃',
+          attack: 8,
+          energy: 24,
+          price: 1750,
+          showInShop: true,
+          trailCore: 'rgba(196, 181, 253, 0.96)',
+          trailGlow: 'rgba(139, 92, 246, 0.72)',
+          swatch: '#8b5cf6',
+        },
+        {
+          id: 'blade_9',
+          name: '极光神锋',
+          attack: 9,
+          energy: 26,
+          price: 2400,
+          showInShop: true,
+          trailCore: 'rgba(255, 255, 255, 0.98)',
+          trailGlow: 'rgba(45, 212, 191, 0.78)',
+          swatch: '#2dd4bf',
+        },
+      ];
+
+      // 保留短促划屏手感
+      const ENERGY_CONFIG = {
+        drainPerSec: 45,
+        minSlashSpeed: 3.5,
+      };
+
       function resize() {
-        width = window.innerWidth;
-        height = window.innerHeight;
+        const rect = stage.getBoundingClientRect();
+        const viewW = Math.max(1, rect.width);
+        const viewH = Math.max(1, rect.height);
         dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.floor(width * dpr);
-        canvas.height = Math.floor(height * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        canvas.width = Math.floor(viewW * dpr);
+        canvas.height = Math.floor(viewH * dpr);
+        const scaleX = (viewW * dpr) / LOGICAL_WIDTH;
+        const scaleY = (viewH * dpr) / LOGICAL_HEIGHT;
+        ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+      }
+
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(resize).observe(stage);
       }
       window.addEventListener('resize', resize);
       resize();
@@ -392,12 +761,20 @@
       const state = {
         running: false,
         paused: false,
-        score: 0,
+        shopOpen: false,
+        money: 0,
+        ownedWeapons: new Set(['blade_starter']),
+        equippedWeaponId: 'blade_starter',
         hp: 100,
         maxHp: 100,
+        energy: WEAPONS[0].energy,
+        maxEnergy: WEAPONS[0].energy,
+        isSlashing: false,
         wave: 1,
-        waveKills: 0,
-        waveTarget: 10,
+        waveSpawnTotal: 0,
+        waveRemainingToSpawn: 0,
+        waveClearPending: false,
+        waveClearDelay: 0,
         combo: 0,
         maxCombo: 0,
         comboTimer: 0,
@@ -415,51 +792,182 @@
         slashCooldowns: new Map(),
       };
 
+      function getEquippedWeapon() {
+        return WEAPONS.find((w) => w.id === state.equippedWeaponId) || WEAPONS[0];
+      }
+
+      // 怪物池：随波次解锁更多高血量重甲怪
       const MONSTER_TYPES = {
         slime: {
           name: '史莱姆果',
-          hp: 1,
-          radius: 28,
-          speed: 72,
+          baseHp: 2,
+          hpPerWave: 0.45,
+          radius: 27,
+          speed: 74,
           color: '#ff6b6b',
           inner: '#ffa8a8',
-          score: 10,
-          damage: 12,
-        },
-        armor: {
-          name: '装甲核桃怪',
-          hp: 3,
-          radius: 35,
-          speed: 52,
-          color: '#ffd166',
-          inner: '#fff3bf',
-          score: 30,
-          damage: 18,
+          reward: 12,
+          damage: 11,
+          minWave: 1,
         },
         dasher: {
           name: '疾风蘑菇',
-          hp: 1,
-          radius: 24,
-          speed: 132,
+          baseHp: 2,
+          hpPerWave: 0.5,
+          radius: 23,
+          speed: 130,
           color: '#4be3ac',
           inner: '#c3fae8',
-          score: 20,
-          damage: 14,
+          reward: 20,
+          damage: 13,
+          minWave: 2,
+        },
+        armor: {
+          name: '装甲核桃怪',
+          baseHp: 6,
+          hpPerWave: 1.35,
+          radius: 34,
+          speed: 54,
+          color: '#ffd166',
+          inner: '#fff3bf',
+          reward: 34,
+          damage: 17,
+          minWave: 2,
+        },
+        durian: {
+          name: '铁壳榴莲',
+          baseHp: 11,
+          hpPerWave: 2.4,
+          radius: 40,
+          speed: 44,
+          color: '#ff922b',
+          inner: '#ffe8cc',
+          reward: 55,
+          damage: 22,
+          minWave: 3,
+        },
+        titan: {
+          name: '石肤巨瓜',
+          baseHp: 18,
+          hpPerWave: 3.8,
+          radius: 47,
+          speed: 35,
+          color: '#748ffc',
+          inner: '#dbe4ff',
+          reward: 85,
+          damage: 28,
+          minWave: 4,
         },
       };
 
+      function refillEnergyInstant() {
+        const weapon = getEquippedWeapon();
+        state.maxEnergy = weapon.energy;
+        state.energy = weapon.energy;
+        state.isSlashing = false;
+        syncHud();
+      }
+
+      function renderShop() {
+        ui.shopMoneyText.textContent = state.money;
+        ui.weaponList.innerHTML = '';
+
+        const shopWeapons = WEAPONS.filter((w) => w.showInShop !== false);
+        for (const w of shopWeapons) {
+          const owned = state.ownedWeapons.has(w.id);
+          const equipped = state.equippedWeaponId === w.id;
+          const canAfford = state.money >= w.price;
+
+          const item = document.createElement('div');
+          item.className = `weapon-item${equipped ? ' equipped' : ''}`;
+
+          const info = document.createElement('div');
+          info.innerHTML = `
+            <div class="weapon-name">
+              <span class="weapon-swatch" style="background:${w.swatch}"></span>
+              <span>${w.name}</span>
+            </div>
+            <div class="weapon-stats">攻击力: <strong>${w.attack}</strong> · 能量值: <strong>${w.energy}</strong> · 价格: ${w.price} 金钱</div>
+          `;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          if (equipped) {
+            btn.className = 'weapon-action equipped';
+            btn.textContent = '已装备';
+          } else if (owned) {
+            btn.className = 'weapon-action equip';
+            btn.textContent = '装备';
+            btn.addEventListener('click', () => {
+              state.equippedWeaponId = w.id;
+              refillEnergyInstant();
+              renderShop();
+            });
+          } else {
+            btn.className = 'weapon-action buy';
+            btn.textContent = `购买 (${w.price})`;
+            btn.disabled = !canAfford;
+            btn.addEventListener('click', () => {
+              if (state.money < w.price) return;
+              state.money -= w.price;
+              state.ownedWeapons.add(w.id);
+              state.equippedWeaponId = w.id;
+              refillEnergyInstant();
+              renderShop();
+            });
+          }
+
+          item.appendChild(info);
+          item.appendChild(btn);
+          ui.weaponList.appendChild(item);
+        }
+      }
+
+      function openShop() {
+        if (state.shopOpen) return;
+        state.shopOpen = true;
+        stopSlashAndRefill();
+        renderShop();
+        ui.shopOverlay.classList.remove('hidden');
+      }
+
+      function closeShop() {
+        if (!state.shopOpen) return;
+        state.shopOpen = false;
+        ui.shopOverlay.classList.add('hidden');
+        refillEnergyInstant();
+      }
+
+      function getWaveTotalCount(wave) {
+        // 每波数量缓慢提升，上限控制在 16 只避免单波过长
+        return Math.min(4 + Math.floor((wave - 1) * 1.35), 16);
+      }
+
+      function startWave(waveNum) {
+        state.wave = waveNum;
+        state.waveSpawnTotal = getWaveTotalCount(waveNum);
+        state.waveRemainingToSpawn = state.waveSpawnTotal;
+        state.waveClearPending = false;
+        state.waveClearDelay = 0;
+        state.spawnTimer = 0.25;
+        showBanner(`第 ${state.wave} 波 · 共 ${state.waveSpawnTotal} 只`);
+        syncHud();
+      }
+
       function resetGame() {
+        const weapon = getEquippedWeapon();
         state.running = true;
         state.paused = false;
-        state.score = 0;
+        state.shopOpen = false;
+        ui.pauseBtn.textContent = '暂停';
+        state.money = 0;
         state.hp = 100;
-        state.wave = 1;
-        state.waveKills = 0;
-        state.waveTarget = 10;
+        state.maxEnergy = weapon.energy;
+        state.energy = weapon.energy;
+        state.isSlashing = false;
         state.combo = 0;
         state.maxCombo = 0;
         state.comboTimer = 0;
-        state.spawnTimer = 0.35;
         state.shake = 0;
         state.hitstop = 0;
         state.trail = [];
@@ -468,8 +976,7 @@
         state.particles = [];
         state.popups = [];
         state.slashCooldowns.clear();
-        showBanner('第 1 波 · 准备迎敌！');
-        syncHud();
+        startWave(1);
       }
 
       function showBanner(text) {
@@ -479,51 +986,87 @@
 
       function syncHud() {
         ui.wave.textContent = state.wave;
-        ui.score.textContent = state.score;
+        ui.money.textContent = state.money;
         ui.combo.textContent = state.combo;
-        const pct = Math.max(0, (state.hp / state.maxHp) * 100);
-        ui.hpBar.style.width = pct + '%';
+
+        const hpPct = Math.max(0, (state.hp / state.maxHp) * 100);
+        ui.hpBar.style.width = hpPct + '%';
         ui.hpText.textContent = Math.max(0, Math.round(state.hp));
+
+        const energyPct = Math.max(0, (state.energy / Math.max(1, state.maxEnergy)) * 100);
+        ui.energyBar.style.width = energyPct + '%';
+        ui.energyBar.classList.toggle('depleted', state.energy <= 0.01);
+        ui.energyText.textContent = Math.max(0, Math.ceil(state.energy));
       }
 
-      function spawnWaveGroup() {
-        const count = Math.min(2 + Math.floor(state.wave * 0.7), 7);
-        const edgeMode = state.wave >= 3 && Math.random() < 0.45;
+      function pickMonsterTypeForWave(wave) {
+        const pool = [];
+        const add = (key, weight) => {
+          const spec = MONSTER_TYPES[key];
+          if (wave >= spec.minWave) pool.push({ key, weight });
+        };
 
-        for (let i = 0; i < count; i++) {
-          let typeKey = 'slime';
-          const r = Math.random();
+        // 随波次推进，逐步降低纯低血怪权重，提高重甲怪出现率
+        add('slime', Math.max(1.2, 4.2 - wave * 0.25));
+        add('dasher', Math.min(2.6, 1.0 + wave * 0.14));
+        add('armor', Math.min(3.4, 1.2 + wave * 0.24));
+        add('durian', Math.min(3.2, 0.8 + (wave - 2) * 0.32));
+        add('titan', Math.min(2.8, 0.6 + (wave - 3) * 0.35));
 
-          if (state.wave >= 2 && r < 0.32) {
-            typeKey = 'armor';
-          } else if (state.wave >= 2 && r < 0.65) {
-            typeKey = 'dasher';
-          }
+        const total = pool.reduce((sum, item) => sum + item.weight, 0);
+        let roll = Math.random() * total;
+        for (const item of pool) {
+          roll -= item.weight;
+          if (roll <= 0) return item.key;
+        }
+        return 'slime';
+      }
 
+      function spawnNextBatch() {
+        if (state.waveRemainingToSpawn <= 0) return;
+
+        // 每批投放 1~3 只，既保留波次感又不至于屏幕瞬间爆满
+        const batchCount = Math.min(
+          state.waveRemainingToSpawn,
+          Math.min(3, 1 + Math.floor(state.wave / 4))
+        );
+        const edgeMode = state.wave >= 3 && Math.random() < 0.35;
+
+        for (let i = 0; i < batchCount; i++) {
+          const isBossSlot =
+            state.wave % 5 === 0 &&
+            state.waveRemainingToSpawn === state.waveSpawnTotal &&
+            i === 0;
+
+          const typeKey = pickMonsterTypeForWave(state.wave);
           const spec = MONSTER_TYPES[typeKey];
-          const margin = 48;
+          const margin = 46;
           let x = margin + Math.random() * Math.max(40, width - margin * 2);
-          let y = -spec.radius - 16 - i * 36;
-          let vx = (Math.random() - 0.5) * 45;
-          let vy = spec.speed * (0.85 + Math.random() * 0.35 + state.wave * 0.04);
+          let y = -spec.radius - 16 - i * 48;
+          let vx = (Math.random() - 0.5) * 34;
+          let vy = spec.speed * (0.86 + Math.random() * 0.26 + Math.min(state.wave * 0.025, 0.45));
 
-          if (edgeMode && i % 2 === 0) {
+          if (edgeMode && i % 2 === 0 && !isBossSlot) {
             const fromLeft = Math.random() < 0.5;
             x = fromLeft ? -spec.radius : width + spec.radius;
-            y = 110 + Math.random() * (height * 0.45);
-            vx = (fromLeft ? 1 : -1) * (spec.speed * 1.15);
-            vy = 26 + Math.random() * 35;
+            y = 175 + Math.random() * (height * 0.38);
+            vx = (fromLeft ? 1 : -1) * (spec.speed * 0.85);
+            vy = 30 + Math.random() * 32;
           }
 
-          // 波次首领：每 5 波出现一只巨型果王
-          const isBoss = i === 0 && state.wave % 5 === 0 && state.waveKills === 0;
-          const hp = isBoss ? 8 + state.wave * 2 : spec.hp;
-          const radius = isBoss ? 58 : spec.radius;
+          const waveHpScale = 1 + (state.wave - 1) * 0.14;
+          const baseScaledHp = Math.round(
+            (spec.baseHp + (state.wave - 1) * spec.hpPerWave) * (0.9 + Math.random() * 0.22)
+          );
+          const hp = isBossSlot
+            ? Math.round((26 + state.wave * 8) * waveHpScale)
+            : Math.max(1, baseScaledHp);
+          const radius = isBossSlot ? 56 : spec.radius;
 
           state.monsters.push({
             id: Math.random().toString(36).slice(2),
             type: typeKey,
-            isBoss,
+            isBoss: isBossSlot,
             hp,
             maxHp: hp,
             radius,
@@ -532,13 +1075,17 @@
             vx,
             vy,
             angle: Math.random() * Math.PI * 2,
-            spin: (Math.random() - 0.5) * 3.2,
+            spin: (Math.random() - 0.5) * 3.0,
             flash: 0,
-            color: isBoss ? '#c77dff' : spec.color,
-            inner: isBoss ? '#f3d9fa' : spec.inner,
-            score: isBoss ? 150 : spec.score,
-            damage: isBoss ? 30 : spec.damage,
+            color: isBossSlot ? '#c77dff' : spec.color,
+            inner: isBossSlot ? '#f3d9fa' : spec.inner,
+            reward: isBossSlot
+              ? 180 + state.wave * 20
+              : Math.round(spec.reward * (1 + (state.wave - 1) * 0.08)),
+            damage: isBossSlot ? 32 : spec.damage,
           });
+
+          state.waveRemainingToSpawn -= 1;
         }
       }
 
@@ -578,7 +1125,7 @@
       }
 
       function spawnPopup(x, y, text, color = '#ffd166') {
-        state.popups.push({ x, y, text, color, life: 0.85, vy: -58 });
+        state.popups.push({ x, y, text, color, life: 0.85, vy: -64 });
       }
 
       function spawnHalves(m, slashAngle) {
@@ -587,8 +1134,8 @@
           state.halves.push({
             x: m.x + Math.cos(perp) * 6,
             y: m.y + Math.sin(perp) * 6,
-            vx: m.vx * 0.4 + Math.cos(perp) * 130,
-            vy: m.vy * 0.4 + Math.sin(perp) * 130 - 90,
+            vx: m.vx * 0.4 + Math.cos(perp) * 120,
+            vy: m.vy * 0.4 + Math.sin(perp) * 120 - 110,
             radius: m.radius,
             color: m.color,
             inner: m.inner,
@@ -602,10 +1149,16 @@
       }
 
       function checkSlashSegment(x1, y1, x2, y2) {
-        if (!state.running || state.paused) return;
+        if (!state.running || state.paused || state.shopOpen) return;
         const speed = Math.hypot(x2 - x1, y2 - y1);
-        if (speed < 4) return;
+        if (speed < ENERGY_CONFIG.minSlashSpeed) return;
 
+        state.isSlashing = true;
+
+        // 能量条耗尽后停止造成伤害
+        if (state.energy <= 0) return;
+
+        const weapon = getEquippedWeapon();
         const slashAngle = Math.atan2(y2 - y1, x2 - x1);
         const now = performance.now();
 
@@ -614,11 +1167,11 @@
           const cd = state.slashCooldowns.get(m.id) || 0;
           if (now < cd) continue;
 
-          const hitR = m.radius + 14;
+          const hitR = m.radius + 16;
           if (distToSegmentSq(m.x, m.y, x1, y1, x2, y2) <= hitR * hitR) {
             state.slashCooldowns.set(m.id, now + 150);
 
-            m.hp -= 1;
+            m.hp -= weapon.attack;
             m.flash = 0.14;
             m.x += Math.cos(slashAngle) * 10;
             m.y += Math.sin(slashAngle) * 10;
@@ -626,7 +1179,7 @@
             if (m.hp > 0) {
               audio.playArmorHit();
               spawnParticles(m.x, m.y, '#fff3bf', 7, 160);
-              spawnPopup(m.x, m.y - 12, `破甲! 剩${m.hp}`, '#ffd166');
+              spawnPopup(m.x, m.y - 12, `-${weapon.attack} · 剩${m.hp}`, '#ffd166');
             } else {
               state.monsters.splice(i, 1);
               state.combo += 1;
@@ -634,9 +1187,8 @@
               state.comboTimer = 1.05;
 
               const bonus = Math.floor(state.combo / 3) * 5;
-              const gained = m.score + bonus;
-              state.score += gained;
-              state.waveKills += 1;
+              const gained = m.reward + bonus;
+              state.money += gained;
               state.shake = m.isBoss ? 14 : 4;
               state.hitstop = m.isBoss ? 0.05 : 0.015;
 
@@ -646,17 +1198,9 @@
               spawnPopup(
                 m.x,
                 m.y,
-                state.combo >= 3 ? `+${gained} (${state.combo}连击!)` : `+${gained}`,
-                m.isBoss ? '#f3d9fa' : '#4be3ac'
+                state.combo >= 3 ? `+${gained}金 (${state.combo}连击!)` : `+${gained}金`,
+                m.isBoss ? '#f3d9fa' : '#ffd166'
               );
-
-              if (state.waveKills >= state.waveTarget) {
-                state.wave += 1;
-                state.waveKills = 0;
-                state.waveTarget = Math.round(10 + state.wave * 4.5);
-                state.hp = Math.min(state.maxHp, state.hp + 10);
-                showBanner(`第 ${state.wave} 波 · 护盾 +10`);
-              }
               syncHud();
             }
           }
@@ -665,7 +1209,8 @@
 
       function finishGame() {
         state.running = false;
-        ui.finalScore.textContent = state.score;
+        state.isSlashing = false;
+        ui.finalMoney.textContent = state.money;
         ui.finalWave.textContent = state.wave;
         ui.finalMaxCombo.textContent = state.maxCombo;
         ui.endOverlay.classList.remove('hidden');
@@ -673,31 +1218,39 @@
 
       function getPointerPos(e) {
         const rect = canvas.getBoundingClientRect();
-        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        return {
+          x: ((e.clientX - rect.left) / Math.max(1, rect.width)) * width,
+          y: ((e.clientY - rect.top) / Math.max(1, rect.height)) * height,
+        };
+      }
+
+      function stopSlashAndRefill() {
+        state.pointerDown = false;
+        refillEnergyInstant();
       }
 
       canvas.addEventListener('pointerdown', (e) => {
-        if (!state.running || state.paused) return;
+        if (!state.running || state.paused || state.shopOpen) return;
         audio.ensure();
         state.pointerDown = true;
+        state.isSlashing = false;
         const p = getPointerPos(e);
         state.trail = [{ x: p.x, y: p.y, t: performance.now() }];
       });
 
       canvas.addEventListener('pointermove', (e) => {
-        if (!state.pointerDown || !state.running || state.paused) return;
+        if (!state.pointerDown || !state.running || state.paused || state.shopOpen) return;
         const p = getPointerPos(e);
         const prev = state.trail[state.trail.length - 1];
         addTrailPoint(p.x, p.y);
         if (prev) checkSlashSegment(prev.x, prev.y, p.x, p.y);
       });
 
-      window.addEventListener('pointerup', () => {
-        state.pointerDown = false;
-      });
-      window.addEventListener('pointercancel', () => {
-        state.pointerDown = false;
-      });
+      window.addEventListener('pointerup', stopSlashAndRefill);
+      window.addEventListener('pointercancel', stopSlashAndRefill);
+
+      ui.shopBtn.addEventListener('click', openShop);
+      ui.closeShopBtn.addEventListener('click', closeShop);
 
       ui.startBtn.addEventListener('click', () => {
         ui.startOverlay.classList.add('hidden');
@@ -710,9 +1263,10 @@
       });
 
       ui.pauseBtn.addEventListener('click', () => {
-        if (!state.running) return;
+        if (!state.running || state.shopOpen) return;
         state.paused = !state.paused;
         ui.pauseBtn.textContent = state.paused ? '继续' : '暂停';
+        if (state.paused) stopSlashAndRefill();
       });
 
       ui.soundBtn.addEventListener('click', () => {
@@ -728,7 +1282,6 @@
         ctx.shadowColor = 'rgba(0,0,0,0.35)';
         ctx.shadowBlur = 16;
 
-        // 主体
         ctx.beginPath();
         ctx.arc(0, 0, m.radius, 0, Math.PI * 2);
         ctx.fillStyle = m.flash > 0 ? '#ffffff' : m.color;
@@ -739,13 +1292,11 @@
 
         ctx.shadowBlur = 0;
 
-        // 内核花纹
         ctx.beginPath();
         ctx.arc(0, 0, m.radius * 0.56, 0, Math.PI * 2);
         ctx.fillStyle = m.inner;
         ctx.fill();
 
-        // 表情眼睛
         ctx.fillStyle = '#141926';
         ctx.beginPath();
         ctx.arc(-m.radius * 0.22, -2, 3.2, 0, Math.PI * 2);
@@ -754,16 +1305,21 @@
 
         ctx.restore();
 
-        // 多血量怪物血条
+        // 血条与数值显示，方便感知高血量重甲怪
         if (m.maxHp > 1) {
-          const bw = m.radius * 1.6;
-          const bh = 6;
+          const bw = Math.max(46, m.radius * 1.65);
+          const bh = 7;
           const bx = m.x - bw / 2;
-          const by = m.y - m.radius - 14;
-          ctx.fillStyle = 'rgba(0,0,0,0.5)';
+          const by = m.y - m.radius - 16;
+          ctx.fillStyle = 'rgba(0,0,0,0.58)';
           ctx.fillRect(bx, by, bw, bh);
-          ctx.fillStyle = m.isBoss ? '#e599f7' : '#ffd166';
+          ctx.fillStyle = m.isBoss ? '#e599f7' : m.type === 'titan' ? '#91a7ff' : m.type === 'durian' ? '#ffa94d' : '#ffd166';
           ctx.fillRect(bx, by, bw * Math.max(0, m.hp / m.maxHp), bh);
+
+          ctx.font = '700 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillText(`${Math.max(0, m.hp)}`, m.x, by - 3);
         }
       }
 
@@ -772,6 +1328,8 @@
         state.trail = pts;
         if (pts.length < 2) return;
 
+        const weapon = getEquippedWeapon();
+        const outOfEnergy = state.energy <= 0.01;
         ctx.save();
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
@@ -782,13 +1340,19 @@
           ctx.beginPath();
           ctx.moveTo(p0.x, p0.y);
           ctx.lineTo(p1.x, p1.y);
-          ctx.strokeStyle = `rgba(255, 255, 255, ${ratio * 0.92})`;
-          ctx.lineWidth = ratio * 11;
+          ctx.strokeStyle = outOfEnergy
+            ? `rgba(148, 163, 184, ${ratio * 0.45})`
+            : weapon.trailCore;
+          ctx.globalAlpha = outOfEnergy ? 1 : ratio * 0.92;
+          ctx.lineWidth = ratio * (outOfEnergy ? 6 : 11);
           ctx.stroke();
 
-          ctx.strokeStyle = `rgba(75, 227, 172, ${ratio * 0.55})`;
-          ctx.lineWidth = ratio * 19;
-          ctx.stroke();
+          if (!outOfEnergy) {
+            ctx.strokeStyle = weapon.trailGlow;
+            ctx.globalAlpha = ratio * 0.65;
+            ctx.lineWidth = ratio * 19;
+            ctx.stroke();
+          }
         }
         ctx.restore();
       }
@@ -798,13 +1362,23 @@
         const rawDt = Math.min((now - lastTime) / 1000, 0.05);
         lastTime = now;
 
-        if (state.running && !state.paused) {
+        if (state.running && !state.paused && !state.shopOpen) {
           if (state.hitstop > 0) {
             state.hitstop -= rawDt;
           } else {
             const dt = rawDt;
 
-            // 连击衰减
+            if (state.pointerDown && state.isSlashing) {
+              const prevEnergy = state.energy;
+              state.energy = Math.max(0, state.energy - ENERGY_CONFIG.drainPerSec * dt);
+              if (prevEnergy > 0 && state.energy === 0) {
+                spawnPopup(width / 2, height * 0.36, '能量耗尽 · 松手回满', '#94a3b8');
+              }
+              syncHud();
+            } else if (!state.pointerDown && state.energy < state.maxEnergy) {
+              refillEnergyInstant();
+            }
+
             if (state.combo > 0) {
               state.comboTimer -= dt;
               if (state.comboTimer <= 0) {
@@ -813,14 +1387,28 @@
               }
             }
 
-            // 波次刷怪
-            state.spawnTimer -= dt;
-            if (state.spawnTimer <= 0) {
-              spawnWaveGroup();
-              state.spawnTimer = Math.max(0.85, 2.1 - state.wave * 0.08);
+            // 波次刷怪状态机：本波全部刷出且场上清空后，才进入下一波
+            if (state.waveRemainingToSpawn > 0) {
+              state.spawnTimer -= dt;
+              if (state.spawnTimer <= 0) {
+                spawnNextBatch();
+                state.spawnTimer = Math.max(0.85, 1.55 - state.wave * 0.04);
+              }
+            } else if (state.monsters.length === 0) {
+              if (!state.waveClearPending) {
+                state.waveClearPending = true;
+                state.waveClearDelay = 1.1;
+                state.hp = Math.min(state.maxHp, state.hp + 10);
+                showBanner(`第 ${state.wave} 波清完 · 护盾 +10`);
+                syncHud();
+              } else {
+                state.waveClearDelay -= dt;
+                if (state.waveClearDelay <= 0) {
+                  startWave(state.wave + 1);
+                }
+              }
             }
 
-            // 更新怪物
             for (let i = state.monsters.length - 1; i >= 0; i--) {
               const m = state.monsters[i];
               m.x += m.vx * dt;
@@ -828,26 +1416,23 @@
               m.angle += m.spin * dt;
               if (m.flash > 0) m.flash -= dt;
 
-              // 侧向反弹
               if (m.x < m.radius + 10 && m.vx < 0) m.vx *= -1;
               if (m.x > width - m.radius - 10 && m.vx > 0) m.vx *= -1;
 
-              // 突破底线扣护盾
               if (m.y - m.radius > height + 20) {
                 state.monsters.splice(i, 1);
                 state.hp -= m.damage;
                 state.combo = 0;
                 state.shake = 10;
-                spawnPopup(Math.min(Math.max(m.x, 60), width - 60), height - 36, `漏怪 -${m.damage}`, '#ff8787');
+                spawnPopup(Math.min(Math.max(m.x, 70), width - 70), height - 48, `漏怪 -${m.damage}`, '#ff8787');
                 syncHud();
                 if (state.hp <= 0) finishGame();
               }
             }
 
-            // 更新半截残骸
             for (let i = state.halves.length - 1; i >= 0; i--) {
               const h = state.halves[i];
-              h.vy += 420 * dt;
+              h.vy += 440 * dt;
               h.x += h.vx * dt;
               h.y += h.vy * dt;
               h.angle += h.spin * dt;
@@ -855,17 +1440,15 @@
               if (h.life <= 0) state.halves.splice(i, 1);
             }
 
-            // 更新粒子
             for (let i = state.particles.length - 1; i >= 0; i--) {
               const p = state.particles[i];
-              p.vy += 320 * dt;
+              p.vy += 340 * dt;
               p.x += p.vx * dt;
               p.y += p.vy * dt;
               p.life -= dt;
               if (p.life <= 0) state.particles.splice(i, 1);
             }
 
-            // 更新飘字
             for (let i = state.popups.length - 1; i >= 0; i--) {
               const pop = state.popups[i];
               pop.y += pop.vy * dt;
@@ -878,7 +1461,6 @@
           }
         }
 
-        // 渲染
         ctx.save();
         ctx.clearRect(0, 0, width, height);
 
@@ -888,16 +1470,14 @@
           ctx.translate(sx, sy);
         }
 
-        // 底部防线提示线
-        ctx.strokeStyle = 'rgba(255, 77, 109, 0.25)';
+        ctx.strokeStyle = 'rgba(255, 77, 109, 0.28)';
         ctx.setLineDash([8, 8]);
         ctx.beginPath();
-        ctx.moveTo(0, height - 18);
-        ctx.lineTo(width, height - 18);
+        ctx.moveTo(0, height - 24);
+        ctx.lineTo(width, height - 24);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // 半截残骸
         for (const h of state.halves) {
           ctx.save();
           ctx.globalAlpha = Math.max(0, h.life / 0.75);
@@ -915,10 +1495,8 @@
           ctx.restore();
         }
 
-        // 怪物
         for (const m of state.monsters) drawMonster(m);
 
-        // 粒子
         for (const p of state.particles) {
           ctx.save();
           ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
@@ -929,10 +1507,8 @@
           ctx.restore();
         }
 
-        // 刀光轨迹
         drawTrail(now);
 
-        // 飘字
         for (const pop of state.popups) {
           ctx.save();
           ctx.globalAlpha = Math.min(1, pop.life * 1.4);
@@ -943,16 +1519,15 @@
           ctx.restore();
         }
 
-        // 波次横幅
         if (state.bannerTimer > 0 && state.bannerText) {
           ctx.save();
           ctx.globalAlpha = Math.min(1, state.bannerTimer);
-          ctx.font = '900 28px sans-serif';
+          ctx.font = '900 26px sans-serif';
           ctx.textAlign = 'center';
           ctx.fillStyle = '#ffffff';
           ctx.shadowColor = 'rgba(0,0,0,0.6)';
           ctx.shadowBlur = 14;
-          ctx.fillText(state.bannerText, width / 2, height * 0.24);
+          ctx.fillText(state.bannerText, width / 2, height * 0.23);
           ctx.restore();
         }
 
@@ -960,6 +1535,8 @@
         requestAnimationFrame(loop);
       }
 
+      renderShop();
+      syncHud();
       requestAnimationFrame(loop);
     })();
   </script>
