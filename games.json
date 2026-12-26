@@ -68,6 +68,10 @@
     "url": "./pinball/"
   },
   {
+    "name": "riemann-jump",
+    "url": "./riemann-jump/"
+  },
+  {
     "name": "rpg-infinit",
     "url": "./rpg-infinit/"
   },
