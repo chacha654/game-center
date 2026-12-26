@@ -5,7 +5,7 @@ class CabalGame {
     this.ctx = canvas.getContext('2d');
     this.input = new InputManager(canvas);
 
-    this.state = 'TITLE'; // TITLE | PLAYING | STAGE_CLEAR | VICTORY | GAMEOVER
+    this.state = 'TITLE'; // TITLE | PLAYING | PAUSED | STAGE_CLEAR | VICTORY | GAMEOVER
     this.levelIndex = 0;
     this.score = 0;
     this.highScore = 10000;
@@ -194,6 +194,13 @@ class CabalGame {
       return;
     }
 
+    if (this.state === 'PAUSED') {
+      if (this.input.justPressed.enter) {
+        this.state = 'PLAYING';
+      }
+      return;
+    }
+
     // 过关庆祝动画阶段（经典背影欢呼跑向下一关）
     if (this.state === 'STAGE_CLEAR') {
       this.celebrationTimer -= dt;
@@ -225,6 +232,15 @@ class CabalGame {
     // Debug 快捷键 P：直接清空当前关卡进度测试过关
     if (this.input.justPressed.skipStage) {
       this.advanceProgress(this.stageTarget);
+      return;
+    }
+
+    // 在 PLAYING 分支（正常战斗更新之前）加入：
+    if (this.input.justPressed.enter) {
+      this.state = 'PAUSED';
+      this.input.keys.fire = false;
+      this.input.keys.roll = false;
+      this.input.keys.grenade = false;
       return;
     }
 
@@ -1762,7 +1778,16 @@ class CabalGame {
       ctx.fillStyle = '#38bdf8';
       ctx.font = 'bold 16px sans-serif';
       ctx.fillText('按 [射击 / J / 空格] 投币续关', CONFIG.CANVAS_WIDTH / 2, 345);
+    } else if (this.state === 'PAUSED') {
+      ctx.fillStyle = '#facc15';
+      ctx.font = '900 42px sans-serif';
+      ctx.fillText('PAUSED', CONFIG.CANVAS_WIDTH / 2, 235);
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.fillText('按 [Enter] 继续战斗', CONFIG.CANVAS_WIDTH / 2, 295);
     }
+
 
     ctx.restore();
   }
