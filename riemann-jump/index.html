@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>质数跳一跳 · 10000数轴完整版</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #161b26;
+        color: #eef3ff;
+        font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+          sans-serif;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+      .hud {
+        position: fixed;
+        top: 16px;
+        left: 16px;
+        right: 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        pointer-events: none;
+        gap: 12px;
+      }
+      .panel {
+        background: rgba(22, 27, 38, 0.84);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 12px;
+        padding: 10px 14px;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .score {
+        font-size: 26px;
+        font-weight: 800;
+        color: #7dd3fc;
+        letter-spacing: 0.5px;
+      }
+      .muted {
+        color: #9fb0cc;
+        font-size: 12px;
+      }
+      .controls {
+        pointer-events: auto;
+        display: inline-flex;
+        gap: 6px;
+        margin-top: 6px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+      .controls button,
+      .shop-btn {
+        background: rgba(56, 189, 248, 0.18);
+        color: #bae6fd;
+        border: 1px solid rgba(125, 211, 252, 0.35);
+        border-radius: 8px;
+        padding: 4px 10px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .shop-btn {
+        pointer-events: auto;
+        margin-top: 8px;
+        background: rgba(52, 211, 153, 0.2);
+        color: #6ee7b7;
+        border-color: rgba(52, 211, 153, 0.45);
+      }
+      .overlay {
+        position: fixed;
+        inset: 0;
+        display: none;
+        place-items: center;
+        background: rgba(10, 14, 22, 0.72);
+        backdrop-filter: blur(4px);
+        z-index: 20;
+      }
+      .overlay.show {
+        display: grid;
+      }
+      .card {
+        background: #1e2636;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 16px;
+        padding: 22px 26px;
+        text-align: center;
+        width: min(440px, 92vw);
+      }
+      .card h2 {
+        font-size: 21px;
+        margin-bottom: 8px;
+      }
+      .card p {
+        color: #b7c6de;
+        font-size: 13px;
+        margin-bottom: 14px;
+      }
+      .btn-row {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+      .gear-list {
+        display: grid;
+        gap: 8px;
+        text-align: left;
+        margin-bottom: 14px;
+      }
+      .gear-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        background: rgba(15, 23, 42, 0.65);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 13px;
+      }
+      .gear-item button {
+        background: #34d399;
+        color: #062016;
+        border: none;
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 800;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .gear-item button.equipped {
+        background: #f59e0b;
+        color: #1b1203;
+      }
+      .gear-item button:disabled {
+        background: #334155;
+        color: #94a3b8;
+        cursor: default;
+      }
+      .primary-btn {
+        background: #38bdf8;
+        color: #09131d;
+        border: none;
+        border-radius: 10px;
+        padding: 10px 20px;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .ad-btn {
+        background: #f59e0b;
+        color: #1b1203;
+        border: none;
+        border-radius: 10px;
+        padding: 10px 20px;
+        font-size: 14px;
+        font-weight: 800;
+        cursor: pointer;
+      }
+      .ghost-btn {
+        background: rgba(148, 163, 184, 0.2);
+        color: #e2e8f0;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 10px;
+        padding: 10px 16px;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .ad-box {
+        background: #0d1320;
+        border: 1px dashed rgba(245, 158, 11, 0.55);
+        border-radius: 12px;
+        padding: 24px 16px;
+        margin-bottom: 14px;
+      }
+      .ad-timer {
+        font-size: 28px;
+        font-weight: 900;
+        color: #fbbf24;
+        margin: 6px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+
+    <div class="hud">
+      <div class="panel">
+        <div class="muted">
+          得分 / 连击 · 金币 <span id="coins">0</span> · 复活
+          <span id="reviveHud">200:1/1 · 2000:1/1</span>
+        </div>
+        <div class="score">
+          <span id="score">0</span> <span class="muted" id="combo">x1</span>
+        </div>
+        <div class="muted" id="primeInfo">当前坐标: 2 (粗度 26px)</div>
+        <div class="muted" id="gearStatusInfo">
+          当前装备: 未穿戴 · 跨度: 1~10 · 蓄力: 0.26/s
+        </div>
+        <div class="muted" id="saveInfo">存档: 无 (1000/5000 自动保存)</div>
+        <button class="shop-btn" id="openShopBtn" type="button">
+          装备商店 (B)
+        </button>
+      </div>
+      <div class="panel" style="text-align: right">
+        <div class="muted">按住 空格 / 鼠标 / 触屏 蓄力 · 滚轮缩放</div>
+        <div class="muted" id="zoomInfo">
+          视野质数: 10 · 缩放: 1.00x · P 暂停 · R 重开
+        </div>
+        <div class="controls">
+          <button id="zoomOutBtn" type="button">-</button>
+          <button id="zoomAutoBtn" type="button">自动(10)</button>
+          <button id="zoomInBtn" type="button">+</button>
+          <button id="clearSaveBtn" type="button">清档重开</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="shopOverlay">
+      <div class="card">
+        <h2>跨度装备商店</h2>
+        <p>
+          当前可用金币：<strong id="shopCoins">0</strong> ·
+          同时只能穿戴 1 件（不叠加，可随时切换或卸下）
+        </p>
+        <div class="gear-list" id="gearList"></div>
+        <button class="primary-btn" id="closeShopBtn" type="button">
+          返回游戏
+        </button>
+      </div>
+    </div>
+
+    <div class="overlay" id="adOverlay">
+      <div class="card">
+        <h2 id="adTitle">激励视频广告（模拟）</h2>
+        <div class="ad-box">
+          <div class="muted" id="adSub">质数跃迁赞助 · 看完即可复活一次</div>
+          <div class="ad-timer" id="adCountdown">5s</div>
+          <div class="muted">请勿关闭窗口，倒计时结束发放复活奖励</div>
+        </div>
+        <div class="btn-row">
+          <button class="ad-btn" id="claimAdBtn" type="button" disabled>
+            领取复活奖励
+          </button>
+          <button class="ghost-btn" id="cancelAdBtn" type="button">放弃</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlay">
+      <div class="card">
+        <h2 id="overlayTitle">跌出质数数轴</h2>
+        <p id="overlayDesc">最终得分 0，当前停留在质数 2。</p>
+        <div class="btn-row">
+          <button class="ad-btn" id="reviveBtn" type="button">
+            看广告复活
+          </button>
+          <button class="primary-btn" id="restartBtn" type="button">
+            继续/重开
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
+      const CONFIG = {
+        primeLimit: 10000,
+        unitsPerPrime: 26,
+        minZoom: 0.04,
+        maxZoom: 6.0,
+        initialVisiblePrimes: 10,
+        minVisiblePrimes: 5,
+        maxVisiblePrimes: 12,
+        autoZoomCooldownSec: 2.0,
+        baseChargeRate: 0.26,
+        minPrimeSpan: 1,
+        baseMaxSpan: 10,
+        baseHitToleranceUnits: 0.72,
+        centerBonusUnits: 0.2,
+        flightDurationBase: 0.34,
+        flightDurationPerUnit: 0.004,
+        arcHeightBase: 85,
+        arcHeightPerUnit: 0.85,
+        postHeight: 120,
+        adDurationSec: 5,
+        reviveTiers: [
+          { id: 'tier_2000', minCoord: 2000, label: '2000档' },
+          { id: 'tier_200', minCoord: 200, label: '200档' }
+        ],
+        colors: {
+          skyTop: '#161b26',
+          skyBottom: '#233047',
+          axisLine: 'rgba(148, 163, 184, 0.35)',
+          woodTop: '#d99b66',
+          woodSide: '#8c5832',
+          woodRing: '#f3c693',
+          player: '#fde047',
+          playerAccent: '#0f172a',
+          targetGlow: '#38bdf8',
+          leapGlow: '#34d399'
+        }
+      }
+
+      const STORAGE_KEY = 'prime_jump_10000_save_v2'
+      const CHECKPOINT_TARGETS = [100,200,500,1000,2000,4000,7000]
+
+      const GEARS = [
+        {
+          id: 'spring_shoe',
+          name: '轻羽弹簧鞋',
+          maxSpan: 15,
+          cost: 20,
+          desc: '装备后最大跨度: 15'
+        },
+        {
+          id: 'flux_ring',
+          name: '磁力跳环',
+          maxSpan: 20,
+          cost: 80,
+          desc: '装备后最大跨度: 20'
+        },
+        {
+          id: 'glide_cape',
+          name: '风行滑翔披',
+          maxSpan: 30,
+          cost: 200,
+          desc: '装备后最大跨度: 30'
+        },
+        {
+          id: 'turbo_core',
+          name: '超导助推器',
+          maxSpan: 50,
+          cost: 500,
+          desc: '装备后最大跨度: 50'
+        },
+        {
+          id: 'star_anchor',
+          name: '星轨跃迁锚',
+          maxSpan: 70,
+          cost: 1300,
+          desc: '装备后最大跨度: 70'
+        },
+        {
+          id: 'prime_boots',
+          name: '质数神行靴',
+          maxSpan: 100,
+          cost: 2000,
+          desc: '装备后最大跨度: 100'
+        }
+      ]
+
+      function sievePrimes(limit) {
+        const isPrime = new Uint8Array(limit)
+        isPrime.fill(1)
+        isPrime[0] = isPrime[1] = 0
+        for (let i = 2; i * i < limit; i++) {
+          if (isPrime[i]) {
+            for (let j = i * i; j < limit; j += i) isPrime[j] = 0
+          }
+        }
+        const primes = []
+        for (let i = 2; i < limit; i++) if (isPrime[i]) primes.push(i)
+        return primes
+      }
+
+      const PRIMES = sievePrimes(CONFIG.primeLimit)
+      const SPECIAL_AXIS_COORDS = new Set([200, 2000, ...CHECKPOINT_TARGETS])
+
+      class SoundEngine {
+        constructor() {
+          this.ctx = null
+        }
+        ensure() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext
+            if (AC) this.ctx = new AC()
+          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume()
+        }
+        tone(freq, duration = 0.08, type = 'triangle', gainVal = 0.08) {
+          this.ensure()
+          if (!this.ctx) return
+          const now = this.ctx.currentTime
+          const osc = this.ctx.createOscillator()
+          const gain = this.ctx.createGain()
+          osc.type = type
+          osc.frequency.setValueAtTime(freq, now)
+          gain.gain.setValueAtTime(gainVal, now)
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration)
+          osc.connect(gain).connect(this.ctx.destination)
+          osc.start(now)
+          osc.stop(now + duration)
+        }
+        land(combo, skipped) {
+          this.tone(
+            320 + Math.min(combo, 8) * 55 + skipped * 70,
+            0.14,
+            'sine',
+            0.12
+          )
+        }
+        buy() {
+          this.tone(540, 0.08, 'triangle', 0.1)
+          setTimeout(() => this.tone(810, 0.12, 'sine', 0.1), 70)
+        }
+        revive() {
+          this.tone(440, 0.09, 'sine', 0.11)
+          setTimeout(() => this.tone(660, 0.1, 'sine', 0.11), 80)
+          setTimeout(() => this.tone(880, 0.16, 'triangle', 0.12), 160)
+        }
+        save() {
+          this.tone(600, 0.07, 'sine', 0.09)
+          setTimeout(() => this.tone(900, 0.11, 'triangle', 0.09), 65)
+        }
+        fail() {
+          this.tone(190, 0.25, 'sawtooth', 0.09)
+        }
+      }
+
+      class AdBridge {
+        constructor(uiRefs) {
+          this.ui = uiRefs
+          this.timerId = null
+          this.onComplete = null
+          this.onCancel = null
+        }
+        showRewardedVideo(tierLabel, onComplete, onCancel) {
+          this.clearTimer()
+          this.onComplete = onComplete
+          this.onCancel = onCancel
+          let remaining = CONFIG.adDurationSec
+          this.ui.adTitle.textContent = `激励视频广告 · ${tierLabel}`
+          this.ui.adSub.textContent = `质数跃迁赞助 · 看完即可使用 ${tierLabel} 复活一次`
+          this.ui.adCountdown.textContent = `${remaining}s`
+          this.ui.claimAdBtn.disabled = true
+          this.ui.adOverlay.classList.add('show')
+
+          this.timerId = setInterval(() => {
+            remaining -= 1
+            if (remaining <= 0) {
+              this.clearTimer()
+              this.ui.adCountdown.textContent = '已完成'
+              this.ui.claimAdBtn.disabled = false
+            } else {
+              this.ui.adCountdown.textContent = `${remaining}s`
+            }
+          }, 1000)
+        }
+        claim() {
+          this.clearTimer()
+          this.ui.adOverlay.classList.remove('show')
+          if (this.onComplete) this.onComplete()
+        }
+        cancel() {
+          this.clearTimer()
+          this.ui.adOverlay.classList.remove('show')
+          if (this.onCancel) this.onCancel()
+        }
+        clearTimer() {
+          if (this.timerId) {
+            clearInterval(this.timerId)
+            this.timerId = null
+          }
+        }
+      }
+
+      const audio = new SoundEngine()
+      const canvas = document.getElementById('game')
+      const ctx = canvas.getContext('2d')
+
+      const ui = {
+        score: document.getElementById('score'),
+        coins: document.getElementById('coins'),
+        shopCoins: document.getElementById('shopCoins'),
+        reviveHud: document.getElementById('reviveHud'),
+        combo: document.getElementById('combo'),
+        primeInfo: document.getElementById('primeInfo'),
+        gearStatusInfo: document.getElementById('gearStatusInfo'),
+        saveInfo: document.getElementById('saveInfo'),
+        zoomInfo: document.getElementById('zoomInfo'),
+        gearList: document.getElementById('gearList'),
+        shopOverlay: document.getElementById('shopOverlay'),
+        openShopBtn: document.getElementById('openShopBtn'),
+        closeShopBtn: document.getElementById('closeShopBtn'),
+        adOverlay: document.getElementById('adOverlay'),
+        adTitle: document.getElementById('adTitle'),
+        adSub: document.getElementById('adSub'),
+        adCountdown: document.getElementById('adCountdown'),
+        claimAdBtn: document.getElementById('claimAdBtn'),
+        cancelAdBtn: document.getElementById('cancelAdBtn'),
+        overlay: document.getElementById('overlay'),
+        overlayTitle: document.getElementById('overlayTitle'),
+        overlayDesc: document.getElementById('overlayDesc'),
+        reviveBtn: document.getElementById('reviveBtn'),
+        restartBtn: document.getElementById('restartBtn'),
+        zoomInBtn: document.getElementById('zoomInBtn'),
+        zoomOutBtn: document.getElementById('zoomOutBtn'),
+        zoomAutoBtn: document.getElementById('zoomAutoBtn'),
+        clearSaveBtn: document.getElementById('clearSaveBtn')
+      }
+
+      const adBridge = new AdBridge(ui)
+
+      function getPostThickness(index, prime) {
+        const progress = index / Math.max(1, PRIMES.length - 1)
+        return 18 + progress * 90 + Math.sqrt(prime) * 0.45
+      }
+
+      function buildPosts() {
+        return PRIMES.map((prime, index) => ({
+          index,
+          prime,
+          worldX: prime * CONFIG.unitsPerPrime,
+          thickness: getPostThickness(index, prime)
+        }))
+      }
+
+      const state = {
+        posts: buildPosts(),
+        currentIdx: 0,
+        score: 0,
+        coins: 0,
+        ownedGears: new Set(),
+        equippedGearId: null,
+        reviveUsedMap: { tier_200: false, tier_2000: false },
+        pendingReviveTier: null,
+        savedCheckpoints: new Set(),
+        lastSavedPrime: null,
+        combo: 0,
+        zoom: 1,
+        targetZoom: 1,
+        manualZoomCooldown: 0,
+        visiblePrimesCount: CONFIG.initialVisiblePrimes,
+        paused: false,
+        shopOpen: false,
+        adPlaying: false,
+        gameOver: false,
+        charging: false,
+        charge: 0,
+        jumping: false,
+        jumpElapsed: 0,
+        jumpDuration: 0.4,
+        jumpArcHeight: 100,
+        jumpStartX: 0,
+        jumpTargetX: 0,
+        playerX: 0,
+        playerYOffset: 0,
+        cameraX: 0,
+        particles: [],
+        floatingTexts: [],
+        lastTime: performance.now()
+      }
+
+      function getEquippedGear() {
+        if (!state.equippedGearId) return null
+        return GEARS.find(g => g.id === state.equippedGearId) || null
+      }
+
+      function getChargeRate() {
+        return CONFIG.baseChargeRate
+      }
+
+      function getMaxAllowedSpan() {
+        const gear = getEquippedGear()
+        return gear ? gear.maxSpan : CONFIG.baseMaxSpan
+      }
+
+      function saveCheckpoint(post, targetLabel) {
+        const payload = {
+          checkpointTarget: targetLabel,
+          checkpointPrime: post.prime,
+          currentIdx: post.index,
+          score: state.score,
+          coins: state.coins,
+          ownedGears: Array.from(state.ownedGears),
+          equippedGearId: state.equippedGearId,
+          reviveUsedMap: { ...state.reviveUsedMap },
+          savedCheckpoints: Array.from(state.savedCheckpoints),
+          combo: state.combo,
+          savedAt: Date.now()
+        }
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
+        } catch (_) {}
+      }
+
+      function loadCheckpoint() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY)
+          if (!raw) return null
+          const data = JSON.parse(raw)
+          if (
+            typeof data.currentIdx !== 'number' ||
+            data.currentIdx < 0 ||
+            data.currentIdx >= state.posts.length
+          ) {
+            return null
+          }
+          return data
+        } catch (_) {
+          return null
+        }
+      }
+
+      function clearCheckpoint() {
+        try {
+          localStorage.removeItem(STORAGE_KEY)
+        } catch (_) {}
+      }
+
+      function getAvailableReviveTier() {
+        const currentCoord = state.posts[state.currentIdx].prime
+        for (const tier of CONFIG.reviveTiers) {
+          if (currentCoord > tier.minCoord && !state.reviveUsedMap[tier.id]) {
+            return tier
+          }
+        }
+        return null
+      }
+
+      function getJumpMetrics(charge) {
+        const minSpan = CONFIG.minPrimeSpan
+        const maxSpan = getMaxAllowedSpan()
+        const spanUnits = minSpan + charge * (maxSpan - minSpan)
+        const distWorld = spanUnits * CONFIG.unitsPerPrime
+        const duration =
+          CONFIG.flightDurationBase + spanUnits * CONFIG.flightDurationPerUnit
+        const arcHeight = Math.min(
+          280,
+          CONFIG.arcHeightBase + spanUnits * CONFIG.arcHeightPerUnit
+        )
+        return { spanUnits, minSpan, maxSpan, distWorld, duration, arcHeight }
+      }
+
+      function findPostAtWorldX(worldX) {
+        let best = null
+        let bestDist = Infinity
+        for (const post of state.posts) {
+          const tolWorld = Math.max(
+            CONFIG.baseHitToleranceUnits * CONFIG.unitsPerPrime,
+            post.thickness * 0.56
+          )
+          const d = Math.abs(worldX - post.worldX)
+          if (d <= tolWorld && d < bestDist) {
+            best = post
+            bestDist = d
+          }
+        }
+        return best
+      }
+
+      function computeZoomForPrimeCount(startIdx, targetCount) {
+        const w = Math.max(320, window.innerWidth)
+        const originScreenX = w * 0.25
+        const availableWorldSpanPx = (w - originScreenX) * 0.92
+        const endIdx = Math.min(
+          state.posts.length - 1,
+          startIdx + targetCount - 1
+        )
+        const worldSpan = Math.max(
+          CONFIG.unitsPerPrime * 4,
+          state.posts[endIdx].worldX - state.posts[startIdx].worldX
+        )
+        return Math.max(
+          CONFIG.minZoom,
+          Math.min(CONFIG.maxZoom, availableWorldSpanPx / worldSpan)
+        )
+      }
+
+      function countVisiblePrimes(zoomVal = state.zoom) {
+        const w = window.innerWidth
+        const originScreenX = w * 0.25
+        const minWorldX = state.cameraX - originScreenX / zoomVal
+        const maxWorldX = state.cameraX + (w - originScreenX) / zoomVal
+        let count = 0
+        for (const post of state.posts) {
+          if (post.worldX >= minWorldX && post.worldX <= maxWorldX) count++
+          else if (post.worldX > maxWorldX) break
+        }
+        return count
+      }
+
+      function renderShop() {
+        ui.shopCoins.textContent = String(state.coins)
+        ui.gearList.innerHTML = ''
+        for (const gear of GEARS) {
+          const owned = state.ownedGears.has(gear.id)
+          const equipped = state.equippedGearId === gear.id
+          const btnText = equipped ? '卸下' : owned ? '装备' : '购买'
+          const disabled = !owned && state.coins < gear.cost
+
+          const row = document.createElement('div')
+          row.className = 'gear-item'
+          row.innerHTML = `
+            <div>
+              <div><strong>${gear.name}</strong> · <span class="muted">${gear.desc}</span></div>
+              <div class="muted">${
+                owned
+                  ? equipped
+                    ? '当前穿戴中'
+                    : '已拥有'
+                  : `价格: ${gear.cost} 金币`
+              }</div>
+            </div>
+            <button type="button" class="${equipped ? 'equipped' : ''}" ${
+            disabled ? 'disabled' : ''
+          }>
+              ${btnText}
+            </button>
+          `
+          const btn = row.querySelector('button')
+          btn.addEventListener('click', () => {
+            if (equipped) {
+              state.equippedGearId = null
+            } else if (owned) {
+              state.equippedGearId = gear.id
+            } else {
+              if (state.coins < gear.cost) return
+              state.coins -= gear.cost
+              state.ownedGears.add(gear.id)
+              state.equippedGearId = gear.id
+              audio.buy()
+            }
+            syncHud()
+            renderShop()
+          })
+          ui.gearList.appendChild(row)
+        }
+      }
+
+      function setShopOpen(open) {
+        state.shopOpen = open
+        state.charging = false
+        state.charge = 0
+        ui.shopOverlay.classList.toggle('show', open)
+        if (open) renderShop()
+      }
+
+      function setManualZoom(nextZoom) {
+        state.targetZoom = Math.max(
+          CONFIG.minZoom,
+          Math.min(CONFIG.maxZoom, nextZoom)
+        )
+        state.zoom = state.targetZoom
+        state.manualZoomCooldown = CONFIG.autoZoomCooldownSec
+        state.visiblePrimesCount = countVisiblePrimes(state.zoom)
+        syncHud()
+      }
+
+      function resetAutoZoomTo10() {
+        state.manualZoomCooldown = 0
+        const z = computeZoomForPrimeCount(
+          state.currentIdx,
+          CONFIG.initialVisiblePrimes
+        )
+        state.targetZoom = z
+        state.zoom = z
+        state.visiblePrimesCount = countVisiblePrimes(state.zoom)
+        syncHud()
+      }
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2)
+        canvas.width = Math.floor(window.innerWidth * dpr)
+        canvas.height = Math.floor(window.innerHeight * dpr)
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      }
+      window.addEventListener('resize', resize)
+      resize()
+
+      function spawnParticles(wx, y, color, count = 12) {
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4
+          const speed = 60 + Math.random() * 140
+          state.particles.push({
+            wx,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 60,
+            life: 0.45 + Math.random() * 0.25,
+            color
+          })
+        }
+      }
+
+      function addFloatingText(wx, y, text, color = '#fde047') {
+        state.floatingTexts.push({ wx, y, text, color, life: 1.15 })
+      }
+
+      function syncHud() {
+        ui.score.textContent = String(state.score)
+        ui.coins.textContent = String(state.coins)
+        const r200 = state.reviveUsedMap.tier_200 ? '0/1' : '1/1'
+        const r2000 = state.reviveUsedMap.tier_2000 ? '0/1' : '1/1'
+        ui.reviveHud.textContent = `200:${r200} · 2000:${r2000}`
+        ui.combo.textContent = `x${Math.max(1, state.combo)}`
+        const cur = state.posts[state.currentIdx]
+        const next = state.posts[state.currentIdx + 1]
+        const equipped = getEquippedGear()
+        const gearName = equipped ? equipped.name : '未穿戴'
+        ui.primeInfo.textContent = next
+          ? `当前坐标: ${cur.prime} (粗度 ${cur.thickness.toFixed(
+              0
+            )}px · 下一质数 ${next.prime})`
+          : `已抵达最大质数 ${cur.prime}`
+        ui.gearStatusInfo.textContent = `当前装备: ${gearName} · 跨度: ${
+          CONFIG.minPrimeSpan
+        }~${getMaxAllowedSpan()} · 蓄力: ${getChargeRate().toFixed(2)}/s`
+        ui.saveInfo.textContent = state.lastSavedPrime
+          ? `存档: 已保存 P=${state.lastSavedPrime}`
+          : `存档: 无 (${CHECKPOINT_TARGETS.join('/')} 自动保存)`
+        ui.zoomInfo.textContent = `视野质数: ${
+          state.visiblePrimesCount
+        } · 缩放: ${state.zoom.toFixed(2)}x · P 暂停 · R 重开`
+      }
+
+      function resetGame(useSave = true) {
+        adBridge.clearTimer()
+        const saved = useSave ? loadCheckpoint() : null
+
+        state.currentIdx = saved ? saved.currentIdx : 0
+        state.score = saved ? saved.score || 0 : 0
+        state.coins = saved ? saved.coins || 0 : 0
+        state.ownedGears = new Set(saved?.ownedGears || [])
+        state.equippedGearId =
+          saved?.equippedGearId && state.ownedGears.has(saved.equippedGearId)
+            ? saved.equippedGearId
+            : null
+        state.reviveUsedMap = {
+          tier_200: Boolean(saved?.reviveUsedMap?.tier_200),
+          tier_2000: Boolean(saved?.reviveUsedMap?.tier_2000)
+        }
+        const restoredPrime = state.posts[state.currentIdx].prime
+        state.savedCheckpoints = new Set(saved?.savedCheckpoints || [])
+        for (const target of CHECKPOINT_TARGETS) {
+          if (restoredPrime >= target) state.savedCheckpoints.add(target)
+        }
+        state.lastSavedPrime = saved?.checkpointPrime || null
+        state.pendingReviveTier = null
+        state.combo = saved ? saved.combo || 0 : 0
+        state.paused = false
+        state.shopOpen = false
+        state.adPlaying = false
+        state.gameOver = false
+        state.charging = false
+        state.charge = 0
+        state.jumping = false
+        state.playerX = state.posts[state.currentIdx].worldX
+        state.cameraX = state.posts[state.currentIdx].worldX
+        state.playerYOffset = 0
+        state.particles = []
+        state.floatingTexts = []
+        resetAutoZoomTo10()
+
+        if (saved) {
+          addFloatingText(
+            state.playerX,
+            -96,
+            `已恢复存档 P=${state.posts[state.currentIdx].prime}`,
+            '#38bdf8'
+          )
+        }
+        ui.overlay.classList.remove('show')
+        ui.shopOverlay.classList.remove('show')
+        ui.adOverlay.classList.remove('show')
+        syncHud()
+      }
+
+      function reviveOnCurrentPost(tier) {
+        if (!tier || state.reviveUsedMap[tier.id]) return
+        state.reviveUsedMap[tier.id] = true
+        state.pendingReviveTier = null
+        state.gameOver = false
+        state.adPlaying = false
+        state.charging = false
+        state.charge = 0
+        state.jumping = false
+        state.playerYOffset = 0
+        const safePost = state.posts[state.currentIdx]
+        state.playerX = safePost.worldX
+        state.cameraX = safePost.worldX
+        ui.overlay.classList.remove('show')
+        spawnParticles(safePost.worldX, 0, '#fbbf24', 22)
+        addFloatingText(
+          safePost.worldX,
+          -82,
+          `${tier.label}复活 · P=${safePost.prime}`,
+          '#fbbf24'
+        )
+        audio.revive()
+        syncHud()
+      }
+
+      function startCharge() {
+        if (
+          state.paused ||
+          state.shopOpen ||
+          state.adPlaying ||
+          state.gameOver ||
+          state.jumping
+        )
+          return
+        state.charging = true
+        state.charge = 0
+      }
+
+      function releaseJump() {
+        if (
+          !state.charging ||
+          state.paused ||
+          state.shopOpen ||
+          state.adPlaying ||
+          state.gameOver ||
+          state.jumping
+        )
+          return
+        state.charging = false
+        const { distWorld, duration, arcHeight } = getJumpMetrics(state.charge)
+        state.jumping = true
+        state.jumpElapsed = 0
+        state.jumpDuration = duration
+        state.jumpArcHeight = arcHeight
+        state.jumpStartX = state.playerX
+        state.jumpTargetX = state.playerX + distWorld
+        state.charge = 0
+        audio.tone(260, 0.09, 'triangle', 0.07)
+      }
+
+      function debugSkip() {
+        if (state.gameOver || state.jumping) return
+        const nextIdx = Math.min(state.posts.length - 1, state.currentIdx + 1)
+        state.currentIdx = nextIdx
+        state.playerX = state.posts[nextIdx].worldX
+        syncHud()
+      }
+
+      function triggerGameOver(title, desc) {
+        state.gameOver = true
+        audio.fail()
+        const currentCoord = state.posts[state.currentIdx].prime
+        const tier = getAvailableReviveTier()
+        state.pendingReviveTier = tier
+        ui.overlayTitle.textContent = title
+        ui.overlayDesc.textContent = tier
+          ? `${desc}（当前木桩坐标 ${currentCoord}，可触发 ${tier.label} 复活）`
+          : `${desc}（当前木桩坐标 ${currentCoord}，未满足新的复活档位或已用完）`
+        ui.reviveBtn.style.display = tier ? 'inline-block' : 'none'
+        if (tier) ui.reviveBtn.textContent = `看广告复活 (${tier.label} 1/1)`
+        ui.overlay.classList.add('show')
+      }
+
+      function resolveLanding() {
+        const landingX = state.playerX
+        const prevIdx = state.currentIdx
+        const hitPost = findPostAtWorldX(landingX)
+
+        if (!hitPost) {
+          const landedCoord = (landingX / CONFIG.unitsPerPrime).toFixed(1)
+          triggerGameOver(
+            '跌出质数数轴',
+            `落点坐标 ${landedCoord} 无质数木桩 · 得分 ${state.score}`
+          )
+          return
+        }
+
+        const centerDist = Math.abs(landingX - hitPost.worldX)
+        const isCenter =
+          centerDist <= CONFIG.centerBonusUnits * CONFIG.unitsPerPrime
+        const deltaIdx = hitPost.index - prevIdx
+        const skipped = Math.max(0, deltaIdx - 1)
+
+        state.currentIdx = hitPost.index
+        state.playerX = isCenter ? hitPost.worldX : landingX
+
+        if (deltaIdx > 0) {
+          // 金币基数 = 跳过的数轴距离（例如从 11 跳到 29 则为 18）
+          const jumpDistUnits = Math.max(
+            1,
+            hitPost.prime - state.posts[prevIdx].prime
+          )
+          const tolWorld = Math.max(
+            CONFIG.baseHitToleranceUnits * CONFIG.unitsPerPrime,
+            hitPost.thickness * 0.56
+          )
+          const slightOffsetLimit = tolWorld * 0.55
+
+          let coinMultiplier = 1.0
+          let accuracyLabel = '偏歪'
+          if (isCenter) {
+            coinMultiplier = 1.2
+            accuracyLabel = '跳得正 +20%'
+          } else if (centerDist <= slightOffsetLimit) {
+            coinMultiplier = 1.1
+            accuracyLabel = '微偏 +10%'
+          }
+
+          const coinGain = Math.max(
+            1,
+            Math.round(jumpDistUnits * coinMultiplier)
+          )
+
+          state.combo = isCenter ? state.combo + 1 : 0
+          state.coins += coinGain
+
+          spawnParticles(
+            hitPost.worldX,
+            0,
+            isCenter ? '#fde047' : '#38bdf8',
+            14
+          )
+          addFloatingText(
+            hitPost.worldX,
+            -78,
+            `${accuracyLabel} (+${coinGain}币)`,
+            isCenter ? '#fde047' : '#bae6fd'
+          )
+          audio.land(state.combo, skipped)
+        } else {
+          state.combo = 0
+          addFloatingText(
+            hitPost.worldX,
+            -62,
+            `落回 ${hitPost.prime}`,
+            '#9fb0cc'
+          )
+        }
+
+        const prevPrime = state.posts[prevIdx].prime
+        for (const target of CHECKPOINT_TARGETS) {
+          if (
+            !state.savedCheckpoints.has(target) &&
+            prevPrime < target &&
+            hitPost.prime >= target
+          ) {
+            state.savedCheckpoints.add(target)
+            state.lastSavedPrime = hitPost.prime
+            saveCheckpoint(hitPost, target)
+            audio.save()
+            addFloatingText(
+              hitPost.worldX,
+              -112,
+              `跨桩自动存档 (${target}区 · P=${hitPost.prime})`,
+              '#38bdf8'
+            )
+          }
+        }
+
+        syncHud()
+        if (state.currentIdx === state.posts.length - 1) {
+          triggerGameOver(
+            '制霸 10000 质数数轴！',
+            `抵达最大质数 ${hitPost.prime}，总分 ${state.score}。`
+          )
+        }
+      }
+
+      function update(dt) {
+        if (state.paused || state.shopOpen || state.adPlaying || state.gameOver)
+          return
+
+        if (state.charging) {
+          state.charge = Math.min(1, state.charge + dt * getChargeRate())
+          if (Math.random() < 0.35)
+            audio.tone(220 + state.charge * 460, 0.03, 'sine', 0.02)
+        }
+
+        if (state.jumping) {
+          state.jumpElapsed += dt
+          const t = Math.min(1, state.jumpElapsed / state.jumpDuration)
+          state.playerX =
+            state.jumpStartX + (state.jumpTargetX - state.jumpStartX) * t
+          state.playerYOffset = 4 * state.jumpArcHeight * t * (1 - t)
+          if (t >= 1) {
+            state.jumping = false
+            state.playerYOffset = 0
+            resolveLanding()
+          }
+        }
+
+        const anchor = state.posts[state.currentIdx].worldX
+        const desiredCam = state.jumping
+          ? (state.playerX + anchor) * 0.5
+          : anchor
+        state.cameraX += (desiredCam - state.cameraX) * Math.min(1, dt * 6.5)
+
+        if (state.manualZoomCooldown > 0) {
+          state.manualZoomCooldown = Math.max(0, state.manualZoomCooldown - dt)
+        } else if (!state.jumping && !state.charging) {
+          const count = countVisiblePrimes(state.zoom)
+          if (
+            count < CONFIG.minVisiblePrimes ||
+            count > CONFIG.maxVisiblePrimes
+          ) {
+            const fitted = computeZoomForPrimeCount(
+              state.currentIdx,
+              CONFIG.initialVisiblePrimes
+            )
+            const clamped = Math.max(
+              state.zoom * 0.85,
+              Math.min(state.zoom * 1.15, fitted)
+            )
+            state.targetZoom = Math.max(
+              CONFIG.minZoom,
+              Math.min(CONFIG.maxZoom, clamped)
+            )
+            state.manualZoomCooldown = 1.5
+          }
+        }
+        state.zoom += (state.targetZoom - state.zoom) * Math.min(1, dt * 4.5)
+
+        const newCount = countVisiblePrimes(state.zoom)
+        if (newCount !== state.visiblePrimesCount) {
+          state.visiblePrimesCount = newCount
+          syncHud()
+        }
+
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i]
+          p.life -= dt
+          p.vy += 420 * dt
+          p.wx += (p.vx * dt) / Math.max(0.15, state.zoom)
+          p.y += p.vy * dt
+          if (p.life <= 0) state.particles.splice(i, 1)
+        }
+        for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = state.floatingTexts[i]
+          ft.life -= dt
+          ft.y -= 36 * dt
+          if (ft.life <= 0) state.floatingTexts.splice(i, 1)
+        }
+      }
+
+      function draw() {
+        const w = window.innerWidth
+        const h = window.innerHeight
+        const groundY = h * 0.72
+        const originScreenX = w * 0.25
+        const scale = CONFIG.unitsPerPrime * state.zoom
+
+        const grad = ctx.createLinearGradient(0, 0, 0, h)
+        grad.addColorStop(0, CONFIG.colors.skyTop)
+        grad.addColorStop(1, CONFIG.colors.skyBottom)
+        ctx.fillStyle = grad
+        ctx.fillRect(0, 0, w, h)
+
+        const toScreenX = wx =>
+          originScreenX + (wx - state.cameraX) * state.zoom
+
+        const minCoord = Math.max(
+          0,
+          Math.floor(
+            state.cameraX / CONFIG.unitsPerPrime - (w / scale) * 0.5 - 50
+          )
+        )
+        const maxCoord = Math.min(
+          CONFIG.primeLimit,
+          Math.ceil(
+            state.cameraX / CONFIG.unitsPerPrime + (w / scale) * 1.2 + 50
+          )
+        )
+        const minorStep = scale >= 12 ? 10 : scale >= 3 ? 50 : 250
+        const majorStep = minorStep * 5
+
+        ctx.strokeStyle = CONFIG.colors.axisLine
+        ctx.lineWidth = 1
+        ctx.beginPath()
+        ctx.moveTo(0, groundY + 58)
+        ctx.lineTo(w, groundY + 58)
+        ctx.stroke()
+
+        ctx.font = '600 11px ui-monospace, Menlo, monospace'
+        ctx.textAlign = 'center'
+        for (
+          let c = Math.floor(minCoord / minorStep) * minorStep;
+          c <= maxCoord;
+          c += minorStep
+        ) {
+          const sx = toScreenX(c * CONFIG.unitsPerPrime)
+          const major = c % majorStep === 0
+          const isSpecial = SPECIAL_AXIS_COORDS.has(c)
+          ctx.strokeStyle = isSpecial
+            ? 'rgba(251, 191, 36, 0.85)'
+            : major
+            ? 'rgba(148, 163, 184, 0.55)'
+            : 'rgba(148, 163, 184, 0.2)'
+          ctx.beginPath()
+          ctx.moveTo(sx, groundY + 58)
+          ctx.lineTo(sx, groundY + (major ? 72 : 65))
+          ctx.stroke()
+          if (major) {
+            ctx.fillStyle = isSpecial ? '#fbbf24' : '#94a3b8'
+            ctx.fillText(String(c), sx, groundY + 86)
+          }
+        }
+
+        const previewMetrics = state.charging
+          ? getJumpMetrics(state.charge)
+          : null
+        const previewTargetX = previewMetrics
+          ? state.playerX + previewMetrics.distWorld
+          : null
+        const previewPost =
+          previewTargetX !== null ? findPostAtWorldX(previewTargetX) : null
+
+        for (const post of state.posts) {
+          const sx = toScreenX(post.worldX)
+          if (sx < -180 || sx > w + 180) continue
+
+          const postVisualWidth = Math.max(
+            8,
+            post.thickness * Math.min(1.6, 0.45 + state.zoom * 0.65)
+          )
+          const half = postVisualWidth * 0.5
+          const isCurrent = post.index === state.currentIdx
+          const isPreviewHit = previewPost && previewPost.index === post.index
+
+          ctx.fillStyle = CONFIG.colors.woodSide
+          ctx.fillRect(sx - half, groundY, postVisualWidth, CONFIG.postHeight)
+
+          ctx.fillStyle = CONFIG.colors.woodTop
+          ctx.beginPath()
+          ctx.ellipse(
+            sx,
+            groundY,
+            half,
+            Math.min(14, postVisualWidth * 0.24),
+            0,
+            0,
+            Math.PI * 2
+          )
+          ctx.fill()
+
+          ctx.strokeStyle = isPreviewHit
+            ? post.index > state.currentIdx + 1
+              ? CONFIG.colors.leapGlow
+              : CONFIG.colors.targetGlow
+            : CONFIG.colors.woodRing
+          ctx.lineWidth = isPreviewHit ? 2.5 : 1.2
+          ctx.beginPath()
+          ctx.ellipse(
+            sx,
+            groundY,
+            half * 0.4,
+            Math.min(6, postVisualWidth * 0.1),
+            0,
+            0,
+            Math.PI * 2
+          )
+          ctx.stroke()
+
+          const prevPost = state.posts[post.index - 1]
+          const pxGap = prevPost
+            ? (post.worldX - prevPost.worldX) * state.zoom
+            : 999
+          if (isCurrent || isPreviewHit || pxGap >= 34) {
+            ctx.fillStyle = isCurrent
+              ? '#fde047'
+              : isPreviewHit
+              ? '#34d399'
+              : '#cbd5e1'
+            ctx.font = '700 12px ui-monospace, Menlo, monospace'
+            ctx.fillText(String(post.prime), sx, groundY + 30)
+          }
+        }
+
+        if (state.charging && previewMetrics) {
+          ctx.save()
+          ctx.strokeStyle =
+            previewPost && previewPost.index > state.currentIdx + 1
+              ? 'rgba(52, 211, 153, 0.8)'
+              : 'rgba(125, 211, 252, 0.7)'
+          ctx.setLineDash([6, 6])
+          ctx.lineWidth = 2.2
+          ctx.beginPath()
+          for (let s = 0; s <= 32; s++) {
+            const t = s / 32
+            const px = toScreenX(state.playerX + previewMetrics.distWorld * t)
+            const py = groundY - 24 - 4 * previewMetrics.arcHeight * t * (1 - t)
+            if (s === 0) ctx.moveTo(px, py)
+            else ctx.lineTo(px, py)
+          }
+          ctx.stroke()
+
+          const endSx = toScreenX(previewTargetX)
+          const targetCoord = (previewTargetX / CONFIG.unitsPerPrime).toFixed(1)
+          ctx.setLineDash([])
+          ctx.fillStyle = previewPost ? '#34d399' : '#f87171'
+          ctx.beginPath()
+          ctx.arc(endSx, groundY, 5, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.font = '700 12px sans-serif'
+          ctx.fillText(
+            previewPost ? `落点 ${previewPost.prime}` : `坐标 ${targetCoord}`,
+            endSx,
+            groundY - 18
+          )
+          ctx.restore()
+        }
+
+        const px = toScreenX(state.playerX)
+        const squash = state.charging ? 1 - state.charge * 0.35 : 1
+        const stretch = state.charging ? 1 + state.charge * 0.22 : 1
+        const py = groundY - state.playerYOffset
+
+        ctx.save()
+        ctx.translate(px, py)
+        ctx.scale(stretch, squash)
+        ctx.fillStyle = CONFIG.colors.player
+        ctx.beginPath()
+        ctx.arc(0, -24, 15, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.fillStyle = CONFIG.colors.playerAccent
+        ctx.beginPath()
+        ctx.arc(5, -26, 3, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+
+        for (const p of state.particles) {
+          ctx.globalAlpha = Math.max(0, p.life * 1.5)
+          ctx.fillStyle = p.color
+          ctx.fillRect(toScreenX(p.wx) - 3, groundY + p.y - 3, 6, 6)
+        }
+        ctx.globalAlpha = 1
+
+        for (const ft of state.floatingTexts) {
+          ctx.globalAlpha = Math.min(1, ft.life * 1.2)
+          ctx.fillStyle = ft.color
+          ctx.font = '800 16px sans-serif'
+          ctx.textAlign = 'center'
+          ctx.fillText(ft.text, toScreenX(ft.wx), groundY + ft.y)
+        }
+        ctx.globalAlpha = 1
+      }
+
+      function loop(now) {
+        const dt = Math.min(0.05, (now - state.lastTime) / 1000)
+        state.lastTime = now
+        update(dt)
+        draw()
+        requestAnimationFrame(loop)
+      }
+
+      window.addEventListener('keydown', e => {
+        if (e.repeat) return
+        if (e.code === 'Space') {
+          e.preventDefault()
+          startCharge()
+        } else if (e.key === 'b' || e.key === 'B') setShopOpen(!state.shopOpen)
+        else if (e.key === 'p' || e.key === 'P') state.paused = !state.paused
+        else if (e.key === 'r' || e.key === 'R') resetGame(true)
+        else if (e.key === 'd' || e.key === 'D') debugSkip()
+        else if (e.key === '=' || e.key === '+')
+          setManualZoom(state.zoom * 1.25)
+        else if (e.key === '-') setManualZoom(state.zoom / 1.25)
+      })
+      window.addEventListener('keyup', e => {
+        if (e.code === 'Space') releaseJump()
+      })
+      canvas.addEventListener(
+        'wheel',
+        e => {
+          e.preventDefault()
+          setManualZoom(state.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15))
+        },
+        { passive: false }
+      )
+      ui.openShopBtn.addEventListener('click', () => setShopOpen(true))
+      ui.closeShopBtn.addEventListener('click', () => setShopOpen(false))
+      ui.reviveBtn.addEventListener('click', () => {
+        const tier = state.pendingReviveTier || getAvailableReviveTier()
+        if (!tier || state.adPlaying) return
+        state.adPlaying = true
+        ui.overlay.classList.remove('show')
+        adBridge.showRewardedVideo(
+          tier.label,
+          () => reviveOnCurrentPost(tier),
+          () => {
+            state.adPlaying = false
+            ui.overlay.classList.add('show')
+          }
+        )
+      })
+      ui.claimAdBtn.addEventListener('click', () => adBridge.claim())
+      ui.cancelAdBtn.addEventListener('click', () => adBridge.cancel())
+      ui.zoomInBtn.addEventListener('click', () =>
+        setManualZoom(state.zoom * 1.25)
+      )
+      ui.zoomOutBtn.addEventListener('click', () =>
+        setManualZoom(state.zoom / 1.25)
+      )
+      ui.zoomAutoBtn.addEventListener('click', resetAutoZoomTo10)
+      ui.clearSaveBtn.addEventListener('click', () => {
+        clearCheckpoint()
+        resetGame(false)
+      })
+      canvas.addEventListener('pointerdown', startCharge)
+      window.addEventListener('pointerup', releaseJump)
+      ui.restartBtn.addEventListener('click', () => resetGame(true))
+
+      resetGame(true)
+      requestAnimationFrame(loop)
+    </script>
+  </body>
+</html>
