@@ -27,7 +27,7 @@
       "controls": {
         "keyboardMouse": true,
         "touch": false,
-        "gamepad": false
+        "gamepad": true
       }
     },
     "cabal": {
