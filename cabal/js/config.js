@@ -48,9 +48,12 @@ const CONFIG = {
       theme: 'desert',
       targetProgress: 130,
       spawnInterval: 1.85,
-      maxEnemies: 7,
+      maxEnemies: 5,
       enemyWeights: { rifleman: 0.52, grenadier: 0.25, rusher: 0.23 },
-      bossType: 'jeep',
+      // spawnAt 为绝对关卡进度；也可使用 spawnAtRatio（0~1）按关卡进度比例触发
+      bosses: [
+        { type: 'jeep', spawnAt: 58 }
+      ],
       covers: [
         { faction: 0, type: 'roadblock', x: 55,  y: 456, w: 80, h: 50, hp: 220 },
         { faction: 0, type: 'roadblock', x: 140, y: 456, w: 80, h: 50, hp: 220 },
@@ -76,9 +79,11 @@ const CONFIG = {
       theme: 'fortress',
       targetProgress: 180,
       spawnInterval: 1.6,
-      maxEnemies: 8,
+      maxEnemies: 6,
       enemyWeights: { rifleman: 0.40, grenadier: 0.34, rusher: 0.26 },
-      bossType: 'chopper',
+      bosses: [
+        { type: 'chopper', spawnAt: 81 }
+      ],
       covers: [
         { faction: 0, type: 'roadblock', x: 55,  y: 456, w: 80,  h: 50, hp: 220 },
         { faction: 0, type: 'roadblock', x: 140, y: 456, w: 80,  h: 50, hp: 220 },
@@ -104,9 +109,12 @@ const CONFIG = {
       theme: 'canyon',
       targetProgress: 230,
       spawnInterval: 1.42,
-      maxEnemies: 9,
+      maxEnemies: 7,
       enemyWeights: { rifleman: 0.30, grenadier: 0.35, rusher: 0.35 },
-      bossType: 'jeep',
+      bosses: [
+        { type: 'jeep', spawnAt: 104 },
+        { type: 'jeep', spawnAt: 180 }
+      ],
       covers: [
         { faction: 0, type: 'roadblock', x: 65,  y: 456, w: 85, h: 50, hp: 240 },
         { faction: 0, type: 'roadblock', x: 165, y: 456, w: 85, h: 50, hp: 240 },
@@ -131,9 +139,11 @@ const CONFIG = {
       theme: 'fortress',
       targetProgress: 280,
       spawnInterval: 1.28,
-      maxEnemies: 10,
+      maxEnemies: 8,
       enemyWeights: { rifleman: 0.25, grenadier: 0.35, rusher: 0.40 },
-      bossType: 'chopper',
+      bosses: [
+        { type: 'chopper', spawnAt: 126 }
+      ],
       covers: [
         { faction: 0, type: 'roadblock', x: 55,  y: 456, w: 80,  h: 50, hp: 240 },
         { faction: 0, type: 'roadblock', x: 210, y: 456, w: 80,  h: 50, hp: 240 },
@@ -158,9 +168,12 @@ const CONFIG = {
       theme: 'night',
       targetProgress: 330,
       spawnInterval: 1.15,
-      maxEnemies: 11,
+      maxEnemies: 9,
       enemyWeights: { rifleman: 0.20, grenadier: 0.40, rusher: 0.40 },
-      bossType: 'chopper',
+      bosses: [
+        { type: 'jeep', spawnAt: 149 },
+        { type: 'chopper', spawnAt: 240 }
+      ],
       covers: [
         { faction: 0, type: 'roadblock', x: 75,  y: 456, w: 85,  h: 50, hp: 260 },
         { faction: 0, type: 'roadblock', x: 240, y: 456, w: 85,  h: 50, hp: 260 },
