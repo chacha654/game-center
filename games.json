@@ -72,6 +72,10 @@
     "url": "./riemann-jump/"
   },
   {
+    "name": "riemann-jump-phone",
+    "url": "./riemann-jump-phone/"
+  },
+  {
     "name": "rpg-infinit",
     "url": "./rpg-infinit/"
   },
