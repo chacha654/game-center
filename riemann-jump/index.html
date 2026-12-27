@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
     />
-    <title>质数跳一跳 · 10000数轴完整版</title>
+    <title>质数跳一跳 · 100000数轴完整版</title>
     <style>
       * {
         box-sizing: border-box;
@@ -71,7 +71,8 @@
       }
       .controls button,
       .shop-btn,
-      .rocket-btn {
+      .rocket-btn,
+      .cruise-btn {
         background: rgba(56, 189, 248, 0.18);
         color: #bae6fd;
         border: 1px solid rgba(125, 211, 252, 0.35);
@@ -99,7 +100,13 @@
         color: #fdba74;
         border-color: rgba(251, 146, 60, 0.5);
       }
-      .rocket-btn:disabled {
+      .cruise-btn {
+        background: rgba(45, 212, 191, 0.2);
+        color: #5eead4;
+        border-color: rgba(45, 212, 191, 0.5);
+      }
+      .rocket-btn:disabled,
+      .cruise-btn:disabled {
         opacity: 0.45;
         cursor: default;
       }
@@ -178,6 +185,10 @@
         background: #fb923c;
         color: #1f0e03;
       }
+      .gear-item button.cruise-buy {
+        background: #2dd4bf;
+        color: #042f2e;
+      }
       .gear-item button.equipped {
         background: #f59e0b;
         color: #1b1203;
@@ -249,7 +260,7 @@
           当前装备: 未穿戴 · 跨度: 1~10 · 蓄力: 0.26/s
         </div>
         <div class="muted" id="rocketStatusInfo">
-          跃迁火箭: Lv.1 x0 · Lv.2 x0
+          跃迁火箭: Lv.1 x0 · Lv.2 x0 | 游览火箭: Lv.1 x0 · Lv.2 x0
         </div>
         <div class="muted" id="saveInfo">存档: 无 (1000/5000 自动保存)</div>
         <div class="action-row">
@@ -257,16 +268,22 @@
             装备商店 (B)
           </button>
           <button class="rocket-btn" id="fireRocket1Btn" type="button">
-            火箭Lv1 (0) [1]
+            跃迁Lv1 (0) [1]
           </button>
           <button class="rocket-btn" id="fireRocket2Btn" type="button">
-            火箭Lv2 (0) [2]
+            跃迁Lv2 (0) [2]
+          </button>
+          <button class="cruise-btn" id="fireCruise1Btn" type="button">
+            游览Lv1 (0) [3]
+          </button>
+          <button class="cruise-btn" id="fireCruise2Btn" type="button">
+            游览Lv2 (0) [4]
           </button>
         </div>
       </div>
       <div class="panel" style="text-align: right">
         <div class="muted">
-          按住 空格/鼠标 蓄力（超时放弃）· 1/2 跃迁火箭 · 滚轮缩放
+          按住 空格/鼠标 蓄力（超时放弃）· 1/2 跃迁 · 3/4 游览 · 滚轮缩放
         </div>
         <div class="muted" id="zoomInfo">
           视野质数: 10 · 缩放: 1.00x · P 暂停 · R 重开
@@ -285,11 +302,11 @@
         <h2>跨度装备与消耗商店</h2>
         <p>
           当前可用金币：<strong id="shopCoins">0</strong> · 装备限穿戴 1
-          件；跃迁火箭为一次性消耗品，发射后附带反推锁定最近质数
+          件；跃迁/游览火箭均为一次性消耗品，发射后附带反推锁定最近质数
         </p>
         <h3>跨度装备</h3>
         <div class="gear-list" id="gearList"></div>
-        <h3>一次性跃迁火箭</h3>
+        <h3>一次性跃迁 / 游览火箭</h3>
         <div class="gear-list" id="rocketList"></div>
         <button class="primary-btn" id="closeShopBtn" type="button">
           返回游戏
@@ -370,12 +387,13 @@
           targetGlow: '#38bdf8',
           leapGlow: '#34d399',
           rocketBurn: '#fb923c',
-          rocketRetro: '#22d3ee'
+          rocketRetro: '#22d3ee',
+          cruiseTrail: '#5eead4'
         }
       }
 
       const STORAGE_KEY = 'prime_jump_10000_save_v3'
-      const CHECKPOINT_TARGETS = [100, 200, 500, 1000, 2000, 4000, 7000]
+      const CHECKPOINT_TARGETS = [100, 200, 500, 1000, 2000, 4000, 7000 ,10000, 15000, 22000, 30000,40000,50000,60000,70000,80000,90000]
 
       const GEARS = [
         {
@@ -431,6 +449,7 @@
           cost: 120,
           burnDuration: 5,
           retroDuration: 3,
+          isCruise: false,
           desc: '一次性消耗 · 飞行 500 距离并反推落入最近质数'
         },
         {
@@ -441,7 +460,34 @@
           cost: 450,
           burnDuration: 10,
           retroDuration: 4,
+          isCruise: false,
           desc: '一次性消耗 · 飞行 2000 距离并反推落入最近质数'
+        },
+        {
+          id: 'cruise_lv1',
+          level: 1,
+          name: '游览火箭 Lv.1',
+          distance: 2000,
+          cost: 300,
+          burnDuration: 28,
+          retroDuration: 4,
+          peakHeight: 165,
+          cruiseZoom: 0.42,
+          isCruise: true,
+          desc: '观景慢飞 · 匀速飞跃 2000 距离欣赏沿途风景并反推降落'
+        },
+        {
+          id: 'cruise_lv2',
+          level: 2,
+          name: '游览火箭 Lv.2',
+          distance: 20000,
+          cost: 800,
+          burnDuration: 70,
+          retroDuration: 5,
+          peakHeight: 195,
+          cruiseZoom: 0.25,
+          isCruise: true,
+          desc: '远途观景 · 匀速飞跃 20000 距离欣赏沿途风景并反推降落'
         }
       ]
 
@@ -502,6 +548,10 @@
         rocketLaunch() {
           this.tone(180, 0.16, 'sawtooth', 0.09)
           setTimeout(() => this.tone(320, 0.2, 'triangle', 0.1), 90)
+        }
+        cruiseLaunch() {
+          this.tone(260, 0.18, 'sine', 0.08)
+          setTimeout(() => this.tone(390, 0.24, 'triangle', 0.08), 110)
         }
         rocketRetro() {
           this.tone(720, 0.12, 'sine', 0.09)
@@ -593,6 +643,8 @@
         closeShopBtn: document.getElementById('closeShopBtn'),
         fireRocket1Btn: document.getElementById('fireRocket1Btn'),
         fireRocket2Btn: document.getElementById('fireRocket2Btn'),
+        fireCruise1Btn: document.getElementById('fireCruise1Btn'),
+        fireCruise2Btn: document.getElementById('fireCruise2Btn'),
         adOverlay: document.getElementById('adOverlay'),
         adTitle: document.getElementById('adTitle'),
         adSub: document.getElementById('adSub'),
@@ -647,7 +699,12 @@
         coins: 0,
         ownedGears: new Set(),
         equippedGearId: null,
-        rocketCounts: { rocket_lv1: 0, rocket_lv2: 0 },
+        rocketCounts: {
+          rocket_lv1: 0,
+          rocket_lv2: 0,
+          cruise_lv1: 0,
+          cruise_lv2: 0
+        },
         reviveUsedMap: { tier_200: false, tier_2000: false },
         pendingReviveTier: null,
         savedCheckpoints: new Set(),
@@ -883,6 +940,7 @@
         for (const rocket of ROCKETS) {
           const count = state.rocketCounts[rocket.id] || 0
           const disabled = state.coins < rocket.cost
+          const btnClass = rocket.isCruise ? 'cruise-buy' : 'rocket-buy'
           const row = document.createElement('div')
           row.className = 'gear-item'
           row.innerHTML = `
@@ -894,7 +952,7 @@
             rocket.cost
           } 金币</div>
             </div>
-            <button type="button" class="rocket-buy" ${
+            <button type="button" class="${btnClass}" ${
               disabled ? 'disabled' : ''
             }>购买 +1</button>
           `
@@ -941,10 +999,12 @@
         state.chargeElapsed = 0
         state.rocketFlight = {
           rocket,
+          isCruise: Boolean(rocket.isCruise),
           phase: 'burn',
           elapsed: 0,
           burnDuration: rocket.burnDuration ?? CONFIG.rocketBurnDuration,
           retroDuration: rocket.retroDuration ?? CONFIG.rocketRetroDuration,
+          peakHeight: rocket.peakHeight ?? CONFIG.rocketPeakHeight,
           startX: state.playerX,
           rawTargetX: rawTargetPrime * CONFIG.unitsPerPrime,
           retroStartX: rawTargetPrime * CONFIG.unitsPerPrime,
@@ -952,13 +1012,30 @@
           targetPost,
           retroAnnounced: false
         }
-        audio.rocketLaunch()
-        addFloatingText(
-          startPost.worldX,
-          -90,
-          `${rocket.name} 点火 (+${rocket.distance})`,
-          '#fdba74'
-        )
+        if (rocket.isCruise) {
+          if (rocket.cruiseZoom) {
+            state.targetZoom = Math.max(
+              CONFIG.minZoom,
+              Math.min(CONFIG.maxZoom, rocket.cruiseZoom)
+            )
+            state.manualZoomCooldown = rocket.burnDuration + rocket.retroDuration
+          }
+          audio.cruiseLaunch()
+          addFloatingText(
+            startPost.worldX,
+            -90,
+            `${rocket.name} 启航 (+${rocket.distance})`,
+            '#5eead4'
+          )
+        } else {
+          audio.rocketLaunch()
+          addFloatingText(
+            startPost.worldX,
+            -90,
+            `${rocket.name} 点火 (+${rocket.distance})`,
+            '#fdba74'
+          )
+        }
         syncHud()
       }
 
@@ -1026,6 +1103,8 @@
         const gearName = equipped ? equipped.name : '未穿戴'
         const r1 = state.rocketCounts.rocket_lv1 || 0
         const r2 = state.rocketCounts.rocket_lv2 || 0
+        const c1 = state.rocketCounts.cruise_lv1 || 0
+        const c2 = state.rocketCounts.cruise_lv2 || 0
 
         ui.primeInfo.textContent = next
           ? `当前坐标: ${cur.prime} (半径 ${cur.radiusUnits.toFixed(
@@ -1035,11 +1114,16 @@
         ui.gearStatusInfo.textContent = `当前装备: ${gearName} · 跨度: ${
           CONFIG.minPrimeSpan
         }~${getMaxAllowedSpan()} · 蓄力: ${getChargeRate().toFixed(2)}/s`
-        ui.rocketStatusInfo.textContent = `跃迁火箭: Lv.1(500) x${r1} · Lv.2(2000) x${r2}`
-        ui.fireRocket1Btn.textContent = `火箭Lv1 (${r1}) [1]`
-        ui.fireRocket2Btn.textContent = `火箭Lv2 (${r2}) [2]`
-        ui.fireRocket1Btn.disabled = isBusy() || r1 <= 0
-        ui.fireRocket2Btn.disabled = isBusy() || r2 <= 0
+        ui.rocketStatusInfo.textContent = `跃迁: Lv.1 x${r1} · Lv.2 x${r2} | 游览: Lv.1 x${c1} · Lv.2 x${c2}`
+        ui.fireRocket1Btn.textContent = `跃迁Lv1 (${r1}) [1]`
+        ui.fireRocket2Btn.textContent = `跃迁Lv2 (${r2}) [2]`
+        ui.fireCruise1Btn.textContent = `游览Lv1 (${c1}) [3]`
+        ui.fireCruise2Btn.textContent = `游览Lv2 (${c2}) [4]`
+        const busy = isBusy()
+        ui.fireRocket1Btn.disabled = busy || r1 <= 0
+        ui.fireRocket2Btn.disabled = busy || r2 <= 0
+        ui.fireCruise1Btn.disabled = busy || c1 <= 0
+        ui.fireCruise2Btn.disabled = busy || c2 <= 0
         ui.saveInfo.textContent = state.lastSavedPrime
           ? `存档: 已保存 P=${state.lastSavedPrime}`
           : `存档: 无 (${CHECKPOINT_TARGETS.join('/')} 自动保存)`
@@ -1061,7 +1145,9 @@
             : null
         state.rocketCounts = {
           rocket_lv1: Math.max(0, Number(saved?.rocketCounts?.rocket_lv1) || 0),
-          rocket_lv2: Math.max(0, Number(saved?.rocketCounts?.rocket_lv2) || 0)
+          rocket_lv2: Math.max(0, Number(saved?.rocketCounts?.rocket_lv2) || 0),
+          cruise_lv1: Math.max(0, Number(saved?.rocketCounts?.cruise_lv1) || 0),
+          cruise_lv2: Math.max(0, Number(saved?.rocketCounts?.cruise_lv2) || 0)
         }
         state.reviveUsedMap = {
           tier_200: Boolean(saved?.reviveUsedMap?.tier_200),
@@ -1245,7 +1331,7 @@
         syncHud()
         if (state.currentIdx === state.posts.length - 1) {
           triggerGameOver(
-            '制霸 10000 质数数轴！',
+            '制霸 100000 质数数轴！',
             `抵达最大质数 ${hitPost.prime}，总分 ${state.score}。`
           )
         }
@@ -1347,7 +1433,7 @@
         syncHud()
         if (state.currentIdx === state.posts.length - 1) {
           triggerGameOver(
-            '制霸 10000 质数数轴！',
+            '制霸 100000 质数数轴！',
             `抵达最大质数 ${hitPost.prime}，总分 ${state.score}。`
           )
         }
@@ -1373,17 +1459,34 @@
           rf.elapsed += dt
           if (rf.phase === 'burn') {
             const t = Math.min(1, rf.elapsed / rf.burnDuration)
-            const easeOut = 1 - Math.pow(1 - t, 2)
-            state.playerX = rf.startX + (rf.rawTargetX - rf.startX) * easeOut
-            state.playerYOffset =
-              Math.sin(t * Math.PI * 0.72) * CONFIG.rocketPeakHeight
-            if (Math.random() < 0.75) {
-              spawnParticles(
-                state.playerX - 10,
-                -state.playerYOffset - 24,
-                CONFIG.colors.rocketBurn,
-                2
-              )
+            if (rf.isCruise) {
+              // 游览模式：匀速平稳巡航，拉升后保持观景高度
+              state.playerX = rf.startX + (rf.rawTargetX - rf.startX) * t
+              const climb = Math.min(1, t / 0.12)
+              const smoothClimb = climb * climb * (3 - 2 * climb)
+              const wave = Math.sin(t * Math.PI * 8) * 10
+              state.playerYOffset = smoothClimb * rf.peakHeight + wave
+              if (Math.random() < 0.45) {
+                spawnParticles(
+                  state.playerX - 10,
+                  -state.playerYOffset - 24,
+                  CONFIG.colors.cruiseTrail,
+                  1
+                )
+              }
+            } else {
+              const easeOut = 1 - Math.pow(1 - t, 2)
+              state.playerX = rf.startX + (rf.rawTargetX - rf.startX) * easeOut
+              state.playerYOffset =
+                Math.sin(t * Math.PI * 0.72) * rf.peakHeight
+              if (Math.random() < 0.75) {
+                spawnParticles(
+                  state.playerX - 10,
+                  -state.playerYOffset - 24,
+                  CONFIG.colors.rocketBurn,
+                  2
+                )
+              }
             }
             if (t >= 1) {
               rf.phase = 'retro'
@@ -1407,7 +1510,7 @@
             state.playerX =
               rf.retroStartX + (rf.finalTargetX - rf.retroStartX) * smooth
             state.playerYOffset =
-              (rf.retroStartY || CONFIG.rocketPeakHeight * 0.65) * (1 - smooth)
+              (rf.retroStartY || rf.peakHeight * 0.65) * (1 - smooth)
             if (Math.random() < 0.8) {
               spawnParticles(
                 state.playerX,
@@ -1419,9 +1522,10 @@
             if (t >= 1) {
               const prevIdx = state.currentIdx
               const hitPost = rf.targetPost
+              const prefix = rf.isCruise ? '游览反推' : '反推'
               state.rocketFlight = null
               state.playerYOffset = 0
-              settlePostLanding(hitPost, prevIdx, true, '反推')
+              settlePostLanding(hitPost, prevIdx, true, prefix)
             }
           }
         } else if (state.jumping) {
@@ -1703,6 +1807,8 @@
           const isRetro = state.rocketFlight.phase === 'retro'
           ctx.fillStyle = isRetro
             ? CONFIG.colors.rocketRetro
+            : state.rocketFlight.isCruise
+            ? CONFIG.colors.cruiseTrail
             : CONFIG.colors.rocketBurn
           ctx.beginPath()
           if (isRetro) {
@@ -1751,6 +1857,8 @@
           startCharge()
         } else if (e.key === '1') launchRocket('rocket_lv1')
         else if (e.key === '2') launchRocket('rocket_lv2')
+        else if (e.key === '3') launchRocket('cruise_lv1')
+        else if (e.key === '4') launchRocket('cruise_lv2')
         else if (e.key === 'b' || e.key === 'B') setShopOpen(!state.shopOpen)
         else if (e.key === 'p' || e.key === 'P') state.paused = !state.paused
         else if (e.key === 'r' || e.key === 'R') resetGame(true)
@@ -1777,6 +1885,12 @@
       )
       ui.fireRocket2Btn.addEventListener('click', () =>
         launchRocket('rocket_lv2')
+      )
+      ui.fireCruise1Btn.addEventListener('click', () =>
+        launchRocket('cruise_lv1')
+      )
+      ui.fireCruise2Btn.addEventListener('click', () =>
+        launchRocket('cruise_lv2')
       )
       ui.reviveBtn.addEventListener('click', () => {
         const tier = state.pendingReviveTier || getAvailableReviveTier()
