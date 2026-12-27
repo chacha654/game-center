@@ -12,7 +12,6 @@
           width: 92%;
         }
       }
-
       * {
         box-sizing: border-box;
       }
@@ -420,6 +419,7 @@
 
           const games = await gamesResponse.json()
           grid.innerHTML = ''
+          let visibleGamesCount = 0
 
           for (const game of games) {
             const info = gameInfos[game.name] || {
@@ -428,6 +428,8 @@
               color: 'blue',
               controls: {}
             }
+
+            if (info.hidden === true) continue
 
             const card = document.createElement('div')
             card.className = 'game-card'
@@ -466,9 +468,10 @@
             content.append(textArea, link)
             card.append(content)
             grid.appendChild(card)
+            visibleGamesCount++
           }
 
-          if (games.length === 0) {
+          if (visibleGamesCount === 0) {
             grid.textContent = '暂时没有发现游戏'
           }
         } catch (error) {
