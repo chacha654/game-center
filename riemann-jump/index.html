@@ -70,7 +70,8 @@
         justify-content: flex-end;
       }
       .controls button,
-      .shop-btn {
+      .shop-btn,
+      .rocket-btn {
         background: rgba(56, 189, 248, 0.18);
         color: #bae6fd;
         border: 1px solid rgba(125, 211, 252, 0.35);
@@ -80,12 +81,27 @@
         font-weight: 700;
         cursor: pointer;
       }
-      .shop-btn {
+      .action-row {
         pointer-events: auto;
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
         margin-top: 8px;
+      }
+      .shop-btn {
+        margin-top: 0;
         background: rgba(52, 211, 153, 0.2);
         color: #6ee7b7;
         border-color: rgba(52, 211, 153, 0.45);
+      }
+      .rocket-btn {
+        background: rgba(251, 146, 60, 0.2);
+        color: #fdba74;
+        border-color: rgba(251, 146, 60, 0.5);
+      }
+      .rocket-btn:disabled {
+        opacity: 0.45;
+        cursor: default;
       }
       .overlay {
         position: fixed;
@@ -105,11 +121,19 @@
         border-radius: 16px;
         padding: 22px 26px;
         text-align: center;
-        width: min(440px, 92vw);
+        width: min(460px, 92vw);
+        max-height: 88vh;
+        overflow-y: auto;
       }
       .card h2 {
         font-size: 21px;
         margin-bottom: 8px;
+      }
+      .card h3 {
+        font-size: 14px;
+        color: #fdba74;
+        text-align: left;
+        margin: 10px 0 6px;
       }
       .card p {
         color: #b7c6de;
@@ -149,6 +173,10 @@
         font-weight: 800;
         cursor: pointer;
         white-space: nowrap;
+      }
+      .gear-item button.rocket-buy {
+        background: #fb923c;
+        color: #1f0e03;
       }
       .gear-item button.equipped {
         background: #f59e0b;
@@ -216,17 +244,30 @@
         <div class="score">
           <span id="score">0</span> <span class="muted" id="combo">x1</span>
         </div>
-        <div class="muted" id="primeInfo">当前坐标: 2 (粗度 26px)</div>
+        <div class="muted" id="primeInfo">当前坐标: 2 (半径 1.00u)</div>
         <div class="muted" id="gearStatusInfo">
           当前装备: 未穿戴 · 跨度: 1~10 · 蓄力: 0.26/s
         </div>
+        <div class="muted" id="rocketStatusInfo">
+          跃迁火箭: Lv.1 x0 · Lv.2 x0
+        </div>
         <div class="muted" id="saveInfo">存档: 无 (1000/5000 自动保存)</div>
-        <button class="shop-btn" id="openShopBtn" type="button">
-          装备商店 (B)
-        </button>
+        <div class="action-row">
+          <button class="shop-btn" id="openShopBtn" type="button">
+            装备商店 (B)
+          </button>
+          <button class="rocket-btn" id="fireRocket1Btn" type="button">
+            火箭Lv1 (0) [1]
+          </button>
+          <button class="rocket-btn" id="fireRocket2Btn" type="button">
+            火箭Lv2 (0) [2]
+          </button>
+        </div>
       </div>
       <div class="panel" style="text-align: right">
-        <div class="muted">按住 空格 / 鼠标 / 触屏 蓄力 · 滚轮缩放</div>
+        <div class="muted">
+          按住 空格/鼠标 蓄力（超时放弃）· 1/2 跃迁火箭 · 滚轮缩放
+        </div>
         <div class="muted" id="zoomInfo">
           视野质数: 10 · 缩放: 1.00x · P 暂停 · R 重开
         </div>
@@ -241,12 +282,15 @@
 
     <div class="overlay" id="shopOverlay">
       <div class="card">
-        <h2>跨度装备商店</h2>
+        <h2>跨度装备与消耗商店</h2>
         <p>
-          当前可用金币：<strong id="shopCoins">0</strong> ·
-          同时只能穿戴 1 件（不叠加，可随时切换或卸下）
+          当前可用金币：<strong id="shopCoins">0</strong> · 装备限穿戴 1
+          件；跃迁火箭为一次性消耗品，发射后附带反推锁定最近质数
         </p>
+        <h3>跨度装备</h3>
         <div class="gear-list" id="gearList"></div>
+        <h3>一次性跃迁火箭</h3>
+        <div class="gear-list" id="rocketList"></div>
         <button class="primary-btn" id="closeShopBtn" type="button">
           返回游戏
         </button>
@@ -287,7 +331,7 @@
 
     <script type="module">
       const CONFIG = {
-        primeLimit: 10000,
+        primeLimit: 100000,
         unitsPerPrime: 26,
         minZoom: 0.04,
         maxZoom: 6.0,
@@ -296,6 +340,7 @@
         maxVisiblePrimes: 12,
         autoZoomCooldownSec: 2.0,
         baseChargeRate: 0.26,
+        maxChargeHoldSec: 5.0,
         minPrimeSpan: 1,
         baseMaxSpan: 10,
         baseHitToleranceUnits: 0.72,
@@ -304,6 +349,9 @@
         flightDurationPerUnit: 0.004,
         arcHeightBase: 85,
         arcHeightPerUnit: 0.85,
+        rocketBurnDuration: 5,
+        rocketRetroDuration: 3,
+        rocketPeakHeight: 240,
         postHeight: 120,
         adDurationSec: 5,
         reviveTiers: [
@@ -320,12 +368,14 @@
           player: '#fde047',
           playerAccent: '#0f172a',
           targetGlow: '#38bdf8',
-          leapGlow: '#34d399'
+          leapGlow: '#34d399',
+          rocketBurn: '#fb923c',
+          rocketRetro: '#22d3ee'
         }
       }
 
-      const STORAGE_KEY = 'prime_jump_10000_save_v2'
-      const CHECKPOINT_TARGETS = [100,200,500,1000,2000,4000,7000]
+      const STORAGE_KEY = 'prime_jump_10000_save_v3'
+      const CHECKPOINT_TARGETS = [100, 200, 500, 1000, 2000, 4000, 7000]
 
       const GEARS = [
         {
@@ -369,6 +419,29 @@
           maxSpan: 100,
           cost: 2000,
           desc: '装备后最大跨度: 100'
+        }
+      ]
+
+      const ROCKETS = [
+        {
+          id: 'rocket_lv1',
+          level: 1,
+          name: '跃迁火箭 Lv.1',
+          distance: 500,
+          cost: 120,
+          burnDuration: 5,
+          retroDuration: 3,
+          desc: '一次性消耗 · 飞行 500 距离并反推落入最近质数'
+        },
+        {
+          id: 'rocket_lv2',
+          level: 2,
+          name: '跃迁火箭 Lv.2',
+          distance: 2000,
+          cost: 450,
+          burnDuration: 10,
+          retroDuration: 4,
+          desc: '一次性消耗 · 飞行 2000 距离并反推落入最近质数'
         }
       ]
 
@@ -426,6 +499,14 @@
           this.tone(540, 0.08, 'triangle', 0.1)
           setTimeout(() => this.tone(810, 0.12, 'sine', 0.1), 70)
         }
+        rocketLaunch() {
+          this.tone(180, 0.16, 'sawtooth', 0.09)
+          setTimeout(() => this.tone(320, 0.2, 'triangle', 0.1), 90)
+        }
+        rocketRetro() {
+          this.tone(720, 0.12, 'sine', 0.09)
+          setTimeout(() => this.tone(520, 0.14, 'triangle', 0.09), 80)
+        }
         revive() {
           this.tone(440, 0.09, 'sine', 0.11)
           setTimeout(() => this.tone(660, 0.1, 'sine', 0.11), 80)
@@ -434,6 +515,10 @@
         save() {
           this.tone(600, 0.07, 'sine', 0.09)
           setTimeout(() => this.tone(900, 0.11, 'triangle', 0.09), 65)
+        }
+        cancel() {
+          this.tone(240, 0.08, 'sine', 0.06)
+          setTimeout(() => this.tone(165, 0.12, 'triangle', 0.06), 60)
         }
         fail() {
           this.tone(190, 0.25, 'sawtooth', 0.09)
@@ -457,7 +542,6 @@
           this.ui.adCountdown.textContent = `${remaining}s`
           this.ui.claimAdBtn.disabled = true
           this.ui.adOverlay.classList.add('show')
-
           this.timerId = setInterval(() => {
             remaining -= 1
             if (remaining <= 0) {
@@ -499,12 +583,16 @@
         combo: document.getElementById('combo'),
         primeInfo: document.getElementById('primeInfo'),
         gearStatusInfo: document.getElementById('gearStatusInfo'),
+        rocketStatusInfo: document.getElementById('rocketStatusInfo'),
         saveInfo: document.getElementById('saveInfo'),
         zoomInfo: document.getElementById('zoomInfo'),
         gearList: document.getElementById('gearList'),
+        rocketList: document.getElementById('rocketList'),
         shopOverlay: document.getElementById('shopOverlay'),
         openShopBtn: document.getElementById('openShopBtn'),
         closeShopBtn: document.getElementById('closeShopBtn'),
+        fireRocket1Btn: document.getElementById('fireRocket1Btn'),
+        fireRocket2Btn: document.getElementById('fireRocket2Btn'),
         adOverlay: document.getElementById('adOverlay'),
         adTitle: document.getElementById('adTitle'),
         adSub: document.getElementById('adSub'),
@@ -524,18 +612,32 @@
 
       const adBridge = new AdBridge(ui)
 
-      function getPostThickness(index, prime) {
-        const progress = index / Math.max(1, PRIMES.length - 1)
-        return 18 + progress * 90 + Math.sqrt(prime) * 0.45
+      function getPostRadiusUnits(index, primes = PRIMES) {
+        const prime = primes[index]
+        const leftGap = index > 0 ? prime - primes[index - 1] : Infinity
+        const rightGap =
+          index < primes.length - 1 ? primes[index + 1] - prime : Infinity
+        const neighborGap = Math.min(leftGap, rightGap)
+        const averageGap = (leftGap + rightGap) / 2
+        const extraRadius = Math.min(
+          (neighborGap - 1) / 2,
+          Math.max(0, (averageGap - 2) * 0.05)
+        )
+        if (!Number.isFinite(neighborGap)) return 1.0
+        return 0.5 + extraRadius
       }
 
       function buildPosts() {
-        return PRIMES.map((prime, index) => ({
-          index,
-          prime,
-          worldX: prime * CONFIG.unitsPerPrime,
-          thickness: getPostThickness(index, prime)
-        }))
+        return PRIMES.map((prime, index) => {
+          const radiusUnits = getPostRadiusUnits(index, PRIMES)
+          return {
+            index,
+            prime,
+            worldX: prime * CONFIG.unitsPerPrime,
+            radiusUnits,
+            thickness: radiusUnits * 2 * CONFIG.unitsPerPrime
+          }
+        })
       }
 
       const state = {
@@ -545,6 +647,7 @@
         coins: 0,
         ownedGears: new Set(),
         equippedGearId: null,
+        rocketCounts: { rocket_lv1: 0, rocket_lv2: 0 },
         reviveUsedMap: { tier_200: false, tier_2000: false },
         pendingReviveTier: null,
         savedCheckpoints: new Set(),
@@ -560,12 +663,14 @@
         gameOver: false,
         charging: false,
         charge: 0,
+        chargeElapsed: 0,
         jumping: false,
         jumpElapsed: 0,
         jumpDuration: 0.4,
         jumpArcHeight: 100,
         jumpStartX: 0,
         jumpTargetX: 0,
+        rocketFlight: null,
         playerX: 0,
         playerYOffset: 0,
         cameraX: 0,
@@ -574,18 +679,45 @@
         lastTime: performance.now()
       }
 
+      function isBusy() {
+        return (
+          state.paused ||
+          state.shopOpen ||
+          state.adPlaying ||
+          state.gameOver ||
+          state.jumping ||
+          Boolean(state.rocketFlight)
+        )
+      }
+
       function getEquippedGear() {
         if (!state.equippedGearId) return null
         return GEARS.find(g => g.id === state.equippedGearId) || null
       }
-
       function getChargeRate() {
         return CONFIG.baseChargeRate
       }
-
       function getMaxAllowedSpan() {
         const gear = getEquippedGear()
         return gear ? gear.maxSpan : CONFIG.baseMaxSpan
+      }
+
+      function findNearestPostByPrime(targetPrime) {
+        const posts = state.posts
+        let lo = 0
+        let hi = posts.length - 1
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1
+          if (posts[mid].prime < targetPrime) lo = mid + 1
+          else hi = mid
+        }
+        const candRight = posts[lo]
+        const candLeft = lo > 0 ? posts[lo - 1] : null
+        if (!candLeft) return candRight
+        return Math.abs(candLeft.prime - targetPrime) <=
+          Math.abs(candRight.prime - targetPrime)
+          ? candLeft
+          : candRight
       }
 
       function saveCheckpoint(post, targetLabel) {
@@ -597,6 +729,7 @@
           coins: state.coins,
           ownedGears: Array.from(state.ownedGears),
           equippedGearId: state.equippedGearId,
+          rocketCounts: { ...state.rocketCounts },
           reviveUsedMap: { ...state.reviveUsedMap },
           savedCheckpoints: Array.from(state.savedCheckpoints),
           combo: state.combo,
@@ -616,9 +749,8 @@
             typeof data.currentIdx !== 'number' ||
             data.currentIdx < 0 ||
             data.currentIdx >= state.posts.length
-          ) {
+          )
             return null
-          }
           return data
         } catch (_) {
           return null
@@ -661,7 +793,7 @@
         for (const post of state.posts) {
           const tolWorld = Math.max(
             CONFIG.baseHitToleranceUnits * CONFIG.unitsPerPrime,
-            post.thickness * 0.56
+            post.thickness * 0.5
           )
           const d = Math.abs(worldX - post.worldX)
           if (d <= tolWorld && d < bestDist) {
@@ -711,12 +843,13 @@
           const equipped = state.equippedGearId === gear.id
           const btnText = equipped ? '卸下' : owned ? '装备' : '购买'
           const disabled = !owned && state.coins < gear.cost
-
           const row = document.createElement('div')
           row.className = 'gear-item'
           row.innerHTML = `
             <div>
-              <div><strong>${gear.name}</strong> · <span class="muted">${gear.desc}</span></div>
+              <div><strong>${gear.name}</strong> · <span class="muted">${
+            gear.desc
+          }</span></div>
               <div class="muted">${
                 owned
                   ? equipped
@@ -727,17 +860,13 @@
             </div>
             <button type="button" class="${equipped ? 'equipped' : ''}" ${
             disabled ? 'disabled' : ''
-          }>
-              ${btnText}
-            </button>
+          }>${btnText}</button>
           `
           const btn = row.querySelector('button')
           btn.addEventListener('click', () => {
-            if (equipped) {
-              state.equippedGearId = null
-            } else if (owned) {
-              state.equippedGearId = gear.id
-            } else {
+            if (equipped) state.equippedGearId = null
+            else if (owned) state.equippedGearId = gear.id
+            else {
               if (state.coins < gear.cost) return
               state.coins -= gear.cost
               state.ownedGears.add(gear.id)
@@ -749,14 +878,88 @@
           })
           ui.gearList.appendChild(row)
         }
+
+        ui.rocketList.innerHTML = ''
+        for (const rocket of ROCKETS) {
+          const count = state.rocketCounts[rocket.id] || 0
+          const disabled = state.coins < rocket.cost
+          const row = document.createElement('div')
+          row.className = 'gear-item'
+          row.innerHTML = `
+            <div>
+              <div><strong>${
+                rocket.name
+              }</strong> · <span class="muted">库存 x${count}</span></div>
+              <div class="muted">${rocket.desc} · 价格: ${
+            rocket.cost
+          } 金币</div>
+            </div>
+            <button type="button" class="rocket-buy" ${
+              disabled ? 'disabled' : ''
+            }>购买 +1</button>
+          `
+          const btn = row.querySelector('button')
+          btn.addEventListener('click', () => {
+            if (state.coins < rocket.cost) return
+            state.coins -= rocket.cost
+            state.rocketCounts[rocket.id] =
+              (state.rocketCounts[rocket.id] || 0) + 1
+            audio.buy()
+            syncHud()
+            renderShop()
+          })
+          ui.rocketList.appendChild(row)
+        }
       }
 
       function setShopOpen(open) {
         state.shopOpen = open
         state.charging = false
         state.charge = 0
+        state.chargeElapsed = 0
         ui.shopOverlay.classList.toggle('show', open)
         if (open) renderShop()
+      }
+
+      function launchRocket(rocketId) {
+        if (isBusy()) return
+        const count = state.rocketCounts[rocketId] || 0
+        if (count <= 0) return
+        const rocket = ROCKETS.find(r => r.id === rocketId)
+        if (!rocket) return
+
+        const startPost = state.posts[state.currentIdx]
+        const rawTargetPrime = Math.min(
+          CONFIG.primeLimit,
+          startPost.prime + rocket.distance
+        )
+        const targetPost = findNearestPostByPrime(rawTargetPrime)
+
+        state.rocketCounts[rocketId] = count - 1
+        state.charging = false
+        state.charge = 0
+        state.chargeElapsed = 0
+        state.rocketFlight = {
+          rocket,
+          phase: 'burn',
+          elapsed: 0,
+          burnDuration: rocket.burnDuration ?? CONFIG.rocketBurnDuration,
+          retroDuration: rocket.retroDuration ?? CONFIG.rocketRetroDuration,
+          startX: state.playerX,
+          rawTargetX: rawTargetPrime * CONFIG.unitsPerPrime,
+          retroStartX: rawTargetPrime * CONFIG.unitsPerPrime,
+          finalTargetX: targetPost.worldX,
+          targetPost,
+          retroAnnounced: false
+        }
+        audio.rocketLaunch()
+        addFloatingText(
+          startPost.worldX,
+          -90,
+          `${rocket.name} 点火 (+${rocket.distance})`,
+          '#fdba74'
+        )
+        syncHud()
       }
 
       function setManualZoom(nextZoom) {
@@ -821,14 +1024,22 @@
         const next = state.posts[state.currentIdx + 1]
         const equipped = getEquippedGear()
         const gearName = equipped ? equipped.name : '未穿戴'
+        const r1 = state.rocketCounts.rocket_lv1 || 0
+        const r2 = state.rocketCounts.rocket_lv2 || 0
+
         ui.primeInfo.textContent = next
-          ? `当前坐标: ${cur.prime} (粗度 ${cur.thickness.toFixed(
-              0
-            )}px · 下一质数 ${next.prime})`
+          ? `当前坐标: ${cur.prime} (半径 ${cur.radiusUnits.toFixed(
+              2
+            )}u · 下一质数 ${next.prime})`
           : `已抵达最大质数 ${cur.prime}`
         ui.gearStatusInfo.textContent = `当前装备: ${gearName} · 跨度: ${
           CONFIG.minPrimeSpan
         }~${getMaxAllowedSpan()} · 蓄力: ${getChargeRate().toFixed(2)}/s`
+        ui.rocketStatusInfo.textContent = `跃迁火箭: Lv.1(500) x${r1} · Lv.2(2000) x${r2}`
+        ui.fireRocket1Btn.textContent = `火箭Lv1 (${r1}) [1]`
+        ui.fireRocket2Btn.textContent = `火箭Lv2 (${r2}) [2]`
+        ui.fireRocket1Btn.disabled = isBusy() || r1 <= 0
+        ui.fireRocket2Btn.disabled = isBusy() || r2 <= 0
         ui.saveInfo.textContent = state.lastSavedPrime
           ? `存档: 已保存 P=${state.lastSavedPrime}`
           : `存档: 无 (${CHECKPOINT_TARGETS.join('/')} 自动保存)`
@@ -840,15 +1051,18 @@
       function resetGame(useSave = true) {
         adBridge.clearTimer()
         const saved = useSave ? loadCheckpoint() : null
-
         state.currentIdx = saved ? saved.currentIdx : 0
         state.score = saved ? saved.score || 0 : 0
-        state.coins = saved ? saved.coins || 0 : 0
+        state.coins = saved ? saved.coins || 0 : 500
         state.ownedGears = new Set(saved?.ownedGears || [])
         state.equippedGearId =
           saved?.equippedGearId && state.ownedGears.has(saved.equippedGearId)
             ? saved.equippedGearId
             : null
+        state.rocketCounts = {
+          rocket_lv1: Math.max(0, Number(saved?.rocketCounts?.rocket_lv1) || 0),
+          rocket_lv2: Math.max(0, Number(saved?.rocketCounts?.rocket_lv2) || 0)
+        }
         state.reviveUsedMap = {
           tier_200: Boolean(saved?.reviveUsedMap?.tier_200),
           tier_2000: Boolean(saved?.reviveUsedMap?.tier_2000)
@@ -867,14 +1081,15 @@
         state.gameOver = false
         state.charging = false
         state.charge = 0
+        state.chargeElapsed = 0
         state.jumping = false
+        state.rocketFlight = null
         state.playerX = state.posts[state.currentIdx].worldX
         state.cameraX = state.posts[state.currentIdx].worldX
         state.playerYOffset = 0
         state.particles = []
         state.floatingTexts = []
         resetAutoZoomTo10()
-
         if (saved) {
           addFloatingText(
             state.playerX,
@@ -897,7 +1112,9 @@
         state.adPlaying = false
         state.charging = false
         state.charge = 0
+        state.chargeElapsed = 0
         state.jumping = false
+        state.rocketFlight = null
         state.playerYOffset = 0
         const safePost = state.posts[state.currentIdx]
         state.playerX = safePost.worldX
@@ -915,29 +1132,25 @@
       }
 
       function startCharge() {
-        if (
-          state.paused ||
-          state.shopOpen ||
-          state.adPlaying ||
-          state.gameOver ||
-          state.jumping
-        )
-          return
+        if (isBusy()) return
         state.charging = true
         state.charge = 0
+        state.chargeElapsed = 0
+      }
+
+      function cancelCharge(reason = '蓄力超时 · 已放弃') {
+        if (!state.charging) return
+        state.charging = false
+        state.charge = 0
+        state.chargeElapsed = 0
+        addFloatingText(state.playerX, -76, reason, '#f87171')
+        audio.cancel()
       }
 
       function releaseJump() {
-        if (
-          !state.charging ||
-          state.paused ||
-          state.shopOpen ||
-          state.adPlaying ||
-          state.gameOver ||
-          state.jumping
-        )
-          return
+        if (!state.charging || isBusy()) return
         state.charging = false
+        state.chargeElapsed = 0
         const { distWorld, duration, arcHeight } = getJumpMetrics(state.charge)
         state.jumping = true
         state.jumpElapsed = 0
@@ -950,7 +1163,7 @@
       }
 
       function debugSkip() {
-        if (state.gameOver || state.jumping) return
+        if (state.gameOver || state.jumping || state.rocketFlight) return
         const nextIdx = Math.min(state.posts.length - 1, state.currentIdx + 1)
         state.currentIdx = nextIdx
         state.playerX = state.posts[nextIdx].worldX
@@ -970,6 +1183,72 @@
         ui.reviveBtn.style.display = tier ? 'inline-block' : 'none'
         if (tier) ui.reviveBtn.textContent = `看广告复活 (${tier.label} 1/1)`
         ui.overlay.classList.add('show')
+      }
+
+      function settlePostLanding(
+        hitPost,
+        prevIdx,
+        exactCenter,
+        labelPrefix = ''
+      ) {
+        const deltaIdx = hitPost.index - prevIdx
+        const skipped = Math.max(0, deltaIdx - 1)
+        state.currentIdx = hitPost.index
+        state.playerX = exactCenter ? hitPost.worldX : state.playerX
+
+        if (deltaIdx > 0) {
+          const jumpDistUnits = Math.max(
+            1,
+            hitPost.prime - state.posts[prevIdx].prime
+          )
+          const coinGain = Math.max(1, Math.round(jumpDistUnits * 1.2))
+          state.combo += 1
+          state.coins += coinGain
+          spawnParticles(hitPost.worldX, 0, '#34d399', 18)
+          addFloatingText(
+            hitPost.worldX,
+            -84,
+            `${labelPrefix}落定 P=${hitPost.prime} (+${coinGain}币)`,
+            '#34d399'
+          )
+          audio.land(state.combo, skipped)
+        } else {
+          state.combo = 0
+          addFloatingText(
+            hitPost.worldX,
+            -62,
+            `落回 ${hitPost.prime}`,
+            '#9fb0cc'
+          )
+        }
+
+        const prevPrime = state.posts[prevIdx].prime
+        for (const target of CHECKPOINT_TARGETS) {
+          if (
+            !state.savedCheckpoints.has(target) &&
+            prevPrime < target &&
+            hitPost.prime >= target
+          ) {
+            state.savedCheckpoints.add(target)
+            state.lastSavedPrime = hitPost.prime
+            saveCheckpoint(hitPost, target)
+            audio.save()
+            addFloatingText(
+              hitPost.worldX,
+              -116,
+              `跨桩自动存档 (${target}区 · P=${hitPost.prime})`,
+              '#38bdf8'
+            )
+          }
+        }
+
+        syncHud()
+        if (state.currentIdx === state.posts.length - 1) {
+          triggerGameOver(
+            '制霸 10000 质数数轴！',
+            `抵达最大质数 ${hitPost.prime}，总分 ${state.score}。`
+          )
+        }
       }
 
       function resolveLanding() {
@@ -996,14 +1275,13 @@
         state.playerX = isCenter ? hitPost.worldX : landingX
 
         if (deltaIdx > 0) {
-          // 金币基数 = 跳过的数轴距离（例如从 11 跳到 29 则为 18）
           const jumpDistUnits = Math.max(
             1,
             hitPost.prime - state.posts[prevIdx].prime
           )
           const tolWorld = Math.max(
             CONFIG.baseHitToleranceUnits * CONFIG.unitsPerPrime,
-            hitPost.thickness * 0.56
+            hitPost.thickness * 0.5
           )
           const slightOffsetLimit = tolWorld * 0.55
 
@@ -1021,10 +1299,8 @@
             1,
             Math.round(jumpDistUnits * coinMultiplier)
           )
-
           state.combo = isCenter ? state.combo + 1 : 0
           state.coins += coinGain
-
           spawnParticles(
             hitPost.worldX,
             0,
@@ -1082,12 +1358,73 @@
           return
 
         if (state.charging) {
-          state.charge = Math.min(1, state.charge + dt * getChargeRate())
-          if (Math.random() < 0.35)
-            audio.tone(220 + state.charge * 460, 0.03, 'sine', 0.02)
+          state.chargeElapsed += dt
+          if (state.chargeElapsed >= CONFIG.maxChargeHoldSec) {
+            cancelCharge()
+          } else {
+            state.charge = Math.min(1, state.charge + dt * getChargeRate())
+            if (Math.random() < 0.35)
+              audio.tone(220 + state.charge * 460, 0.03, 'sine', 0.02)
+          }
         }
 
-        if (state.jumping) {
+        if (state.rocketFlight) {
+          const rf = state.rocketFlight
+          rf.elapsed += dt
+          if (rf.phase === 'burn') {
+            const t = Math.min(1, rf.elapsed / rf.burnDuration)
+            const easeOut = 1 - Math.pow(1 - t, 2)
+            state.playerX = rf.startX + (rf.rawTargetX - rf.startX) * easeOut
+            state.playerYOffset =
+              Math.sin(t * Math.PI * 0.72) * CONFIG.rocketPeakHeight
+            if (Math.random() < 0.75) {
+              spawnParticles(
+                state.playerX - 10,
+                -state.playerYOffset - 24,
+                CONFIG.colors.rocketBurn,
+                2
+              )
+            }
+            if (t >= 1) {
+              rf.phase = 'retro'
+              rf.elapsed = 0
+              rf.retroStartX = state.playerX
+              rf.retroStartY = state.playerYOffset
+              if (!rf.retroAnnounced) {
+                rf.retroAnnounced = true
+                audio.rocketRetro()
+                addFloatingText(
+                  state.playerX,
+                  -state.playerYOffset - 45,
+                  `反推制导 → P=${rf.targetPost.prime}`,
+                  CONFIG.colors.rocketRetro
+                )
+              }
+            }
+          } else {
+            const t = Math.min(1, rf.elapsed / rf.retroDuration)
+            const smooth = t * t * (3 - 2 * t)
+            state.playerX =
+              rf.retroStartX + (rf.finalTargetX - rf.retroStartX) * smooth
+            state.playerYOffset =
+              (rf.retroStartY || CONFIG.rocketPeakHeight * 0.65) * (1 - smooth)
+            if (Math.random() < 0.8) {
+              spawnParticles(
+                state.playerX,
+                -state.playerYOffset - 18,
+                CONFIG.colors.rocketRetro,
+                2
+              )
+            }
+            if (t >= 1) {
+              const prevIdx = state.currentIdx
+              const hitPost = rf.targetPost
+              state.rocketFlight = null
+              state.playerYOffset = 0
+              settlePostLanding(hitPost, prevIdx, true, '反推')
+            }
+          }
+        } else if (state.jumping) {
           state.jumpElapsed += dt
           const t = Math.min(1, state.jumpElapsed / state.jumpDuration)
           state.playerX =
@@ -1101,14 +1438,16 @@
         }
 
         const anchor = state.posts[state.currentIdx].worldX
-        const desiredCam = state.jumping
+        const desiredCam = state.rocketFlight
+          ? state.playerX
+          : state.jumping
           ? (state.playerX + anchor) * 0.5
           : anchor
         state.cameraX += (desiredCam - state.cameraX) * Math.min(1, dt * 6.5)
 
         if (state.manualZoomCooldown > 0) {
           state.manualZoomCooldown = Math.max(0, state.manualZoomCooldown - dt)
-        } else if (!state.jumping && !state.charging) {
+        } else if (!state.jumping && !state.charging && !state.rocketFlight) {
           const count = countVisiblePrimes(state.zoom)
           if (
             count < CONFIG.minVisiblePrimes ||
@@ -1229,13 +1568,13 @@
           const sx = toScreenX(post.worldX)
           if (sx < -180 || sx > w + 180) continue
 
-          const postVisualWidth = Math.max(
-            8,
-            post.thickness * Math.min(1.6, 0.45 + state.zoom * 0.65)
-          )
+          const postVisualWidth = Math.max(8, post.thickness * state.zoom)
           const half = postVisualWidth * 0.5
           const isCurrent = post.index === state.currentIdx
-          const isPreviewHit = previewPost && previewPost.index === post.index
+          const isPreviewHit =
+            (previewPost && previewPost.index === post.index) ||
+            (state.rocketFlight &&
+              state.rocketFlight.targetPost.index === post.index)
 
           ctx.fillStyle = CONFIG.colors.woodSide
           ctx.fillRect(sx - half, groundY, postVisualWidth, CONFIG.postHeight)
@@ -1325,6 +1664,29 @@
         const stretch = state.charging ? 1 + state.charge * 0.22 : 1
         const py = groundY - state.playerYOffset
 
+        if (state.charging) {
+          const remainRatio = Math.max(
+            0,
+            1 - state.chargeElapsed / CONFIG.maxChargeHoldSec
+          )
+          ctx.save()
+          ctx.strokeStyle =
+            remainRatio < 0.3
+              ? 'rgba(248, 113, 113, 0.9)'
+              : 'rgba(251, 191, 36, 0.75)'
+          ctx.lineWidth = 3
+          ctx.beginPath()
+          ctx.arc(
+            px,
+            py - 24,
+            23,
+            -Math.PI / 2,
+            -Math.PI / 2 + Math.PI * 2 * remainRatio
+          )
+          ctx.stroke()
+          ctx.restore()
+        }
+
         ctx.save()
         ctx.translate(px, py)
         ctx.scale(stretch, squash)
@@ -1336,6 +1698,25 @@
         ctx.beginPath()
         ctx.arc(5, -26, 3, 0, Math.PI * 2)
         ctx.fill()
+
+        if (state.rocketFlight) {
+          const isRetro = state.rocketFlight.phase === 'retro'
+          ctx.fillStyle = isRetro
+            ? CONFIG.colors.rocketRetro
+            : CONFIG.colors.rocketBurn
+          ctx.beginPath()
+          if (isRetro) {
+            ctx.moveTo(16, -24)
+            ctx.lineTo(34, -30)
+            ctx.lineTo(34, -18)
+          } else {
+            ctx.moveTo(-16, -24)
+            ctx.lineTo(-36, -31)
+            ctx.lineTo(-36, -17)
+          }
+          ctx.closePath()
+          ctx.fill()
+        }
         ctx.restore()
 
         for (const p of state.particles) {
@@ -1368,7 +1749,9 @@
         if (e.code === 'Space') {
           e.preventDefault()
           startCharge()
-        } else if (e.key === 'b' || e.key === 'B') setShopOpen(!state.shopOpen)
+        } else if (e.key === '1') launchRocket('rocket_lv1')
+        else if (e.key === '2') launchRocket('rocket_lv2')
+        else if (e.key === 'b' || e.key === 'B') setShopOpen(!state.shopOpen)
         else if (e.key === 'p' || e.key === 'P') state.paused = !state.paused
         else if (e.key === 'r' || e.key === 'R') resetGame(true)
         else if (e.key === 'd' || e.key === 'D') debugSkip()
@@ -1389,6 +1772,12 @@
       )
       ui.openShopBtn.addEventListener('click', () => setShopOpen(true))
       ui.closeShopBtn.addEventListener('click', () => setShopOpen(false))
+      ui.fireRocket1Btn.addEventListener('click', () =>
+        launchRocket('rocket_lv1')
+      )
+      ui.fireRocket2Btn.addEventListener('click', () =>
+        launchRocket('rocket_lv2')
+      )
       ui.reviveBtn.addEventListener('click', () => {
         const tier = state.pendingReviveTier || getAvailableReviveTier()
         if (!tier || state.adPlaying) return
