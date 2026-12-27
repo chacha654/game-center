@@ -205,8 +205,19 @@
       "hidden": true,
       "controls": {
         "keyboardMouse": true,
-        "touch": true,
-        "gamepad": true
+        "touch": false,
+        "gamepad": false
+      }
+    },
+    "riemann-jump-phone": {
+      "title": "黎曼跳一跳-手机",
+      "icon": "🦘",
+      "color": "green",
+      "hidden": true,
+      "controls": {
+        "keyboardMouse": true,
+        "touch": false,
+        "gamepad": false
       }
     },
     "space-invader": {
