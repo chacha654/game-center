@@ -143,7 +143,7 @@
     }
 
     .hp-bar-wrap,
-    .energy-bar-wrap {
+    .cd-bar-wrap {
       flex: 1;
       min-width: 48px;
       height: 9px;
@@ -160,15 +160,15 @@
       transition: width 0.12s ease-out;
     }
 
-    .energy-bar {
+    .cd-bar {
       height: 100%;
       width: 100%;
       background: linear-gradient(90deg, #38bdf8, #4be3ac);
-      transition: width 0.05s linear;
+      transition: width 0.04s linear;
     }
 
-    .energy-bar.depleted {
-      background: linear-gradient(90deg, #64748b, #94a3b8);
+    .cd-bar.cooling {
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
     }
 
     .btn-icon {
@@ -470,11 +470,11 @@
         </div>
 
         <div class="pill bar-pill">
-          <span class="label">能量</span>
-          <div class="energy-bar-wrap">
-            <div class="energy-bar" id="energyBar"></div>
+          <span class="label">挥砍CD</span>
+          <div class="cd-bar-wrap">
+            <div class="cd-bar" id="cdBar"></div>
           </div>
-          <span id="energyText">12</span>
+          <span id="cdText">就绪</span>
         </div>
       </div>
     </div>
@@ -482,7 +482,7 @@
     <div class="overlay" id="startOverlay">
       <div class="card">
         <h1>水果战士</h1>
-        <p>按住鼠标或手指在屏幕上<strong>快速划动</strong>劈开怪物赚取金钱，清完本波才会刷下一波！</p>
+        <p>按住鼠标或手指<strong>划动</strong>，刀气会沿手势延长线<strong>贯穿全屏</strong>斩击敌人！每把武器拥有独立挥砍CD。</p>
         <div class="legend">
           <div class="legend-item">
             <span class="dot" style="background:#ff6b6b;"></span>
@@ -559,8 +559,8 @@
         combo: document.getElementById('comboText'),
         hpBar: document.getElementById('hpBar'),
         hpText: document.getElementById('hpText'),
-        energyBar: document.getElementById('energyBar'),
-        energyText: document.getElementById('energyText'),
+        cdBar: document.getElementById('cdBar'),
+        cdText: document.getElementById('cdText'),
         shopBtn: document.getElementById('shopBtn'),
         soundBtn: document.getElementById('soundBtn'),
         pauseBtn: document.getElementById('pauseBtn'),
@@ -584,13 +584,13 @@
       let height = LOGICAL_HEIGHT;
       let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-      // 武器配置：攻击力 2..9，能量值 12..26（showInShop: false 的为初始武器，不在商店展示）
+      // 武器配置：每把武器拥有独立攻击力与挥砍CD（单位：帧），初始武器为 20 帧
       const WEAPONS = [
         {
           id: 'blade_starter',
           name: '木柄短刃',
           attack: 2,
-          energy: 12,
+          slashCdFrames: 20,
           price: 0,
           showInShop: false,
           trailCore: 'rgba(75, 227, 172, 0.92)',
@@ -601,7 +601,7 @@
           id: 'blade_2',
           name: '双刃斩刀',
           attack: 2,
-          energy: 12,
+          slashCdFrames: 20,
           price: 80,
           showInShop: true,
           trailCore: 'rgba(75, 227, 172, 0.92)',
@@ -612,7 +612,7 @@
           id: 'blade_3',
           name: '烈焰长刀',
           attack: 3,
-          energy: 14,
+          slashCdFrames: 18,
           price: 180,
           showInShop: true,
           trailCore: 'rgba(255, 209, 102, 0.95)',
@@ -623,7 +623,7 @@
           id: 'blade_4',
           name: '星耀巨刃',
           attack: 4,
-          energy: 16,
+          slashCdFrames: 16,
           price: 340,
           showInShop: true,
           trailCore: 'rgba(243, 217, 250, 0.95)',
@@ -634,7 +634,7 @@
           id: 'blade_5',
           name: '霜影弯刀',
           attack: 5,
-          energy: 18,
+          slashCdFrames: 14,
           price: 560,
           showInShop: true,
           trailCore: 'rgba(186, 230, 253, 0.95)',
@@ -645,7 +645,7 @@
           id: 'blade_6',
           name: '雷鸣战戟',
           attack: 6,
-          energy: 20,
+          slashCdFrames: 12,
           price: 860,
           showInShop: true,
           trailCore: 'rgba(254, 240, 138, 0.96)',
@@ -656,7 +656,7 @@
           id: 'blade_7',
           name: '赤霄断岳',
           attack: 7,
-          energy: 22,
+          slashCdFrames: 10,
           price: 1250,
           showInShop: true,
           trailCore: 'rgba(254, 205, 211, 0.96)',
@@ -667,7 +667,7 @@
           id: 'blade_8',
           name: '虚空裂刃',
           attack: 8,
-          energy: 24,
+          slashCdFrames: 8,
           price: 1750,
           showInShop: true,
           trailCore: 'rgba(196, 181, 253, 0.96)',
@@ -678,7 +678,7 @@
           id: 'blade_9',
           name: '极光神锋',
           attack: 9,
-          energy: 26,
+          slashCdFrames: 6,
           price: 2400,
           showInShop: true,
           trailCore: 'rgba(255, 255, 255, 0.98)',
@@ -687,10 +687,12 @@
         },
       ];
 
-      // 保留短促划屏手感
-      const ENERGY_CONFIG = {
-        drainPerSec: 45,
-        minSlashSpeed: 3.5,
+      // 全屏刀气延长线参数
+      const SLASH_CONFIG = {
+        sampleCount: 5,     // 取最近几个触摸点拟合方向
+        minSpan: 50,        // 最小采样跨度，过滤原地抖动
+        halfWidth: 18,      // 刀气判定半宽（逻辑像素）
+        beamLife: 0.24,     // 刀光保留秒数
       };
 
       function resize() {
@@ -767,9 +769,7 @@
         equippedWeaponId: 'blade_starter',
         hp: 100,
         maxHp: 100,
-        energy: WEAPONS[0].energy,
-        maxEnergy: WEAPONS[0].energy,
-        isSlashing: false,
+        slashCdFramesRemaining: 0, // 剩余挥砍CD（帧）
         wave: 1,
         waveSpawnTotal: 0,
         waveRemainingToSpawn: 0,
@@ -785,11 +785,11 @@
         bannerTimer: 0,
         pointerDown: false,
         trail: [],
+        beams: [],
         monsters: [],
         halves: [],
         particles: [],
         popups: [],
-        slashCooldowns: new Map(),
       };
 
       function getEquippedWeapon() {
@@ -860,14 +860,6 @@
         },
       };
 
-      function refillEnergyInstant() {
-        const weapon = getEquippedWeapon();
-        state.maxEnergy = weapon.energy;
-        state.energy = weapon.energy;
-        state.isSlashing = false;
-        syncHud();
-      }
-
       function renderShop() {
         ui.shopMoneyText.textContent = state.money;
         ui.weaponList.innerHTML = '';
@@ -887,7 +879,7 @@
               <span class="weapon-swatch" style="background:${w.swatch}"></span>
               <span>${w.name}</span>
             </div>
-            <div class="weapon-stats">攻击力: <strong>${w.attack}</strong> · 能量值: <strong>${w.energy}</strong> · 价格: ${w.price} 金钱</div>
+            <div class="weapon-stats">攻击力: <strong>${w.attack}</strong> · 挥砍CD: <strong>${w.slashCdFrames}帧</strong> · 价格: ${w.price} 金钱</div>
           `;
 
           const btn = document.createElement('button');
@@ -900,8 +892,9 @@
             btn.textContent = '装备';
             btn.addEventListener('click', () => {
               state.equippedWeaponId = w.id;
-              refillEnergyInstant();
+              state.slashCdFramesRemaining = 0;
               renderShop();
+              syncHud();
             });
           } else {
             btn.className = 'weapon-action buy';
@@ -912,8 +905,9 @@
               state.money -= w.price;
               state.ownedWeapons.add(w.id);
               state.equippedWeaponId = w.id;
-              refillEnergyInstant();
+              state.slashCdFramesRemaining = 0;
               renderShop();
+              syncHud();
             });
           }
 
@@ -926,7 +920,7 @@
       function openShop() {
         if (state.shopOpen) return;
         state.shopOpen = true;
-        stopSlashAndRefill();
+        state.pointerDown = false;
         renderShop();
         ui.shopOverlay.classList.remove('hidden');
       }
@@ -935,11 +929,10 @@
         if (!state.shopOpen) return;
         state.shopOpen = false;
         ui.shopOverlay.classList.add('hidden');
-        refillEnergyInstant();
+        syncHud();
       }
 
       function getWaveTotalCount(wave) {
-        // 每波数量缓慢提升，上限控制在 16 只避免单波过长
         return Math.min(4 + Math.floor((wave - 1) * 1.35), 16);
       }
 
@@ -955,27 +948,24 @@
       }
 
       function resetGame() {
-        const weapon = getEquippedWeapon();
         state.running = true;
         state.paused = false;
         state.shopOpen = false;
         ui.pauseBtn.textContent = '暂停';
         state.money = 0;
         state.hp = 100;
-        state.maxEnergy = weapon.energy;
-        state.energy = weapon.energy;
-        state.isSlashing = false;
+        state.slashCdFramesRemaining = 0;
         state.combo = 0;
         state.maxCombo = 0;
         state.comboTimer = 0;
         state.shake = 0;
         state.hitstop = 0;
         state.trail = [];
+        state.beams = [];
         state.monsters = [];
         state.halves = [];
         state.particles = [];
         state.popups = [];
-        state.slashCooldowns.clear();
         startWave(1);
       }
 
@@ -993,10 +983,13 @@
         ui.hpBar.style.width = hpPct + '%';
         ui.hpText.textContent = Math.max(0, Math.round(state.hp));
 
-        const energyPct = Math.max(0, (state.energy / Math.max(1, state.maxEnergy)) * 100);
-        ui.energyBar.style.width = energyPct + '%';
-        ui.energyBar.classList.toggle('depleted', state.energy <= 0.01);
-        ui.energyText.textContent = Math.max(0, Math.ceil(state.energy));
+        const weapon = getEquippedWeapon();
+        const maxCd = Math.max(1, weapon.slashCdFrames);
+        const rem = Math.max(0, state.slashCdFramesRemaining);
+        const readyRatio = 1 - rem / maxCd;
+        ui.cdBar.style.width = Math.max(0, Math.min(100, readyRatio * 100)) + '%';
+        ui.cdBar.classList.toggle('cooling', rem > 0.01);
+        ui.cdText.textContent = rem > 0.01 ? `${Math.ceil(rem)}帧` : '就绪';
       }
 
       function pickMonsterTypeForWave(wave) {
@@ -1006,7 +999,6 @@
           if (wave >= spec.minWave) pool.push({ key, weight });
         };
 
-        // 随波次推进，逐步降低纯低血怪权重，提高重甲怪出现率
         add('slime', Math.max(1.2, 4.2 - wave * 0.25));
         add('dasher', Math.min(2.6, 1.0 + wave * 0.14));
         add('armor', Math.min(3.4, 1.2 + wave * 0.24));
@@ -1025,7 +1017,6 @@
       function spawnNextBatch() {
         if (state.waveRemainingToSpawn <= 0) return;
 
-        // 每批投放 1~3 只，既保留波次感又不至于屏幕瞬间爆满
         const batchCount = Math.min(
           state.waveRemainingToSpawn,
           Math.min(3, 1 + Math.floor(state.wave / 4))
@@ -1148,36 +1139,69 @@
         }
       }
 
-      function checkSlashSegment(x1, y1, x2, y2) {
+      // 根据最近几个触摸点拟合方向，构造贯穿全屏的直线延长线段
+      function buildFullScreenBeam(points) {
+        const n = points.length;
+        if (n < 2) return null;
+        const slice = points.slice(Math.max(0, n - SLASH_CONFIG.sampleCount));
+        const first = slice[0];
+        const last = slice[slice.length - 1];
+        const dx = last.x - first.x;
+        const dy = last.y - first.y;
+        const span = Math.hypot(dx, dy);
+        if (span < SLASH_CONFIG.minSpan) return null;
+
+        const ux = dx / span;
+        const uy = dy / span;
+        const fullExtent = Math.hypot(width, height) * 1.6;
+
+        return {
+          ax: last.x - ux * fullExtent,
+          ay: last.y - uy * fullExtent,
+          bx: last.x + ux * fullExtent,
+          by: last.y + uy * fullExtent,
+          ux,
+          uy,
+          angle: Math.atan2(dy, dx),
+          life: SLASH_CONFIG.beamLife,
+          maxLife: SLASH_CONFIG.beamLife,
+        };
+      }
+
+      function tryTriggerFullScreenSlash() {
         if (!state.running || state.paused || state.shopOpen) return;
-        const speed = Math.hypot(x2 - x1, y2 - y1);
-        if (speed < ENERGY_CONFIG.minSlashSpeed) return;
+        if (state.slashCdFramesRemaining > 0) return;
 
-        state.isSlashing = true;
-
-        // 能量条耗尽后停止造成伤害
-        if (state.energy <= 0) return;
+        const beam = buildFullScreenBeam(state.trail);
+        if (!beam) return;
 
         const weapon = getEquippedWeapon();
-        const slashAngle = Math.atan2(y2 - y1, x2 - x1);
-        const now = performance.now();
+        beam.core = weapon.trailCore;
+        beam.glow = weapon.trailGlow;
+
+        state.slashCdFramesRemaining = weapon.slashCdFrames;
+        state.beams.push(beam);
+
+        const hitIds = new Set();
+        let hitAny = false;
+        let armorHitPlayed = false;
 
         for (let i = state.monsters.length - 1; i >= 0; i--) {
           const m = state.monsters[i];
-          const cd = state.slashCooldowns.get(m.id) || 0;
-          if (now < cd) continue;
+          if (hitIds.has(m.id)) continue;
 
-          const hitR = m.radius + 16;
-          if (distToSegmentSq(m.x, m.y, x1, y1, x2, y2) <= hitR * hitR) {
-            state.slashCooldowns.set(m.id, now + 150);
+          const hitR = m.radius + SLASH_CONFIG.halfWidth;
+          if (distToSegmentSq(m.x, m.y, beam.ax, beam.ay, beam.bx, beam.by) <= hitR * hitR) {
+            hitIds.add(m.id);
+            hitAny = true;
 
             m.hp -= weapon.attack;
             m.flash = 0.14;
-            m.x += Math.cos(slashAngle) * 10;
-            m.y += Math.sin(slashAngle) * 10;
+            m.x += beam.ux * 10;
+            m.y += beam.uy * 10;
 
             if (m.hp > 0) {
-              audio.playArmorHit();
+              armorHitPlayed = true;
               spawnParticles(m.x, m.y, '#fff3bf', 7, 160);
               spawnPopup(m.x, m.y - 12, `-${weapon.attack} · 剩${m.hp}`, '#ffd166');
             } else {
@@ -1189,11 +1213,11 @@
               const bonus = Math.floor(state.combo / 3) * 5;
               const gained = m.reward + bonus;
               state.money += gained;
-              state.shake = m.isBoss ? 14 : 4;
-              state.hitstop = m.isBoss ? 0.05 : 0.015;
+              state.shake = Math.max(state.shake, m.isBoss ? 14 : 4);
+              state.hitstop = Math.max(state.hitstop, m.isBoss ? 0.05 : 0.015);
 
               audio.playSlash(440 + Math.min(state.combo * 35, 520));
-              spawnHalves(m, slashAngle);
+              spawnHalves(m, beam.angle);
               spawnParticles(m.x, m.y, m.color, m.isBoss ? 36 : 16, 280);
               spawnPopup(
                 m.x,
@@ -1201,15 +1225,22 @@
                 state.combo >= 3 ? `+${gained}金 (${state.combo}连击!)` : `+${gained}金`,
                 m.isBoss ? '#f3d9fa' : '#ffd166'
               );
-              syncHud();
             }
           }
         }
+
+        if (armorHitPlayed) {
+          audio.playArmorHit();
+        } else if (!hitAny) {
+          audio.playSlash(360);
+        }
+
+        syncHud();
       }
 
       function finishGame() {
         state.running = false;
-        state.isSlashing = false;
+        state.pointerDown = false;
         ui.finalMoney.textContent = state.money;
         ui.finalWave.textContent = state.wave;
         ui.finalMaxCombo.textContent = state.maxCombo;
@@ -1224,16 +1255,10 @@
         };
       }
 
-      function stopSlashAndRefill() {
-        state.pointerDown = false;
-        refillEnergyInstant();
-      }
-
       canvas.addEventListener('pointerdown', (e) => {
         if (!state.running || state.paused || state.shopOpen) return;
         audio.ensure();
         state.pointerDown = true;
-        state.isSlashing = false;
         const p = getPointerPos(e);
         state.trail = [{ x: p.x, y: p.y, t: performance.now() }];
       });
@@ -1241,13 +1266,16 @@
       canvas.addEventListener('pointermove', (e) => {
         if (!state.pointerDown || !state.running || state.paused || state.shopOpen) return;
         const p = getPointerPos(e);
-        const prev = state.trail[state.trail.length - 1];
         addTrailPoint(p.x, p.y);
-        if (prev) checkSlashSegment(prev.x, prev.y, p.x, p.y);
+        tryTriggerFullScreenSlash();
       });
 
-      window.addEventListener('pointerup', stopSlashAndRefill);
-      window.addEventListener('pointercancel', stopSlashAndRefill);
+      window.addEventListener('pointerup', () => {
+        state.pointerDown = false;
+      });
+      window.addEventListener('pointercancel', () => {
+        state.pointerDown = false;
+      });
 
       ui.shopBtn.addEventListener('click', openShop);
       ui.closeShopBtn.addEventListener('click', closeShop);
@@ -1266,7 +1294,7 @@
         if (!state.running || state.shopOpen) return;
         state.paused = !state.paused;
         ui.pauseBtn.textContent = state.paused ? '继续' : '暂停';
-        if (state.paused) stopSlashAndRefill();
+        if (state.paused) state.pointerDown = false;
       });
 
       ui.soundBtn.addEventListener('click', () => {
@@ -1305,7 +1333,6 @@
 
         ctx.restore();
 
-        // 血条与数值显示，方便感知高血量重甲怪
         if (m.maxHp > 1) {
           const bw = Math.max(46, m.radius * 1.65);
           const bh = 7;
@@ -1329,7 +1356,6 @@
         if (pts.length < 2) return;
 
         const weapon = getEquippedWeapon();
-        const outOfEnergy = state.energy <= 0.01;
         ctx.save();
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
@@ -1340,21 +1366,40 @@
           ctx.beginPath();
           ctx.moveTo(p0.x, p0.y);
           ctx.lineTo(p1.x, p1.y);
-          ctx.strokeStyle = outOfEnergy
-            ? `rgba(148, 163, 184, ${ratio * 0.45})`
-            : weapon.trailCore;
-          ctx.globalAlpha = outOfEnergy ? 1 : ratio * 0.92;
-          ctx.lineWidth = ratio * (outOfEnergy ? 6 : 11);
+          ctx.strokeStyle = weapon.trailCore;
+          ctx.globalAlpha = ratio * 0.85;
+          ctx.lineWidth = ratio * 9;
           ctx.stroke();
-
-          if (!outOfEnergy) {
-            ctx.strokeStyle = weapon.trailGlow;
-            ctx.globalAlpha = ratio * 0.65;
-            ctx.lineWidth = ratio * 19;
-            ctx.stroke();
-          }
         }
         ctx.restore();
+      }
+
+      function drawBeams() {
+        for (const b of state.beams) {
+          const alpha = Math.max(0, b.life / b.maxLife);
+          ctx.save();
+          ctx.lineCap = 'round';
+
+          // 外层刀气光晕
+          ctx.beginPath();
+          ctx.moveTo(b.ax, b.ay);
+          ctx.lineTo(b.bx, b.by);
+          ctx.strokeStyle = b.glow;
+          ctx.globalAlpha = alpha * 0.72;
+          ctx.lineWidth = 26 * alpha + 4;
+          ctx.stroke();
+
+          // 内层锋利刀刃
+          ctx.beginPath();
+          ctx.moveTo(b.ax, b.ay);
+          ctx.lineTo(b.bx, b.by);
+          ctx.strokeStyle = b.core;
+          ctx.globalAlpha = alpha;
+          ctx.lineWidth = 8 * alpha + 1.5;
+          ctx.stroke();
+
+          ctx.restore();
+        }
       }
 
       let lastTime = performance.now();
@@ -1368,15 +1413,10 @@
           } else {
             const dt = rawDt;
 
-            if (state.pointerDown && state.isSlashing) {
-              const prevEnergy = state.energy;
-              state.energy = Math.max(0, state.energy - ENERGY_CONFIG.drainPerSec * dt);
-              if (prevEnergy > 0 && state.energy === 0) {
-                spawnPopup(width / 2, height * 0.36, '能量耗尽 · 松手回满', '#94a3b8');
-              }
+            // 挥砍CD按帧率基准递减
+            if (state.slashCdFramesRemaining > 0) {
+              state.slashCdFramesRemaining = Math.max(0, state.slashCdFramesRemaining - dt * 60);
               syncHud();
-            } else if (!state.pointerDown && state.energy < state.maxEnergy) {
-              refillEnergyInstant();
             }
 
             if (state.combo > 0) {
@@ -1428,6 +1468,11 @@
                 syncHud();
                 if (state.hp <= 0) finishGame();
               }
+            }
+
+            for (let i = state.beams.length - 1; i >= 0; i--) {
+              state.beams[i].life -= dt;
+              if (state.beams[i].life <= 0) state.beams.splice(i, 1);
             }
 
             for (let i = state.halves.length - 1; i >= 0; i--) {
@@ -1497,6 +1542,9 @@
 
         for (const m of state.monsters) drawMonster(m);
 
+        drawBeams();
+        drawTrail(now);
+
         for (const p of state.particles) {
           ctx.save();
           ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
@@ -1506,8 +1554,6 @@
           ctx.fill();
           ctx.restore();
         }
-
-        drawTrail(now);
 
         for (const pop of state.popups) {
           ctx.save();
