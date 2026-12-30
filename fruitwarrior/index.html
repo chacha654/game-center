@@ -1350,30 +1350,6 @@
         }
       }
 
-      function drawTrail(now) {
-        const pts = state.trail.filter((p) => now - p.t < 150);
-        state.trail = pts;
-        if (pts.length < 2) return;
-
-        const weapon = getEquippedWeapon();
-        ctx.save();
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        for (let i = 1; i < pts.length; i++) {
-          const p0 = pts[i - 1];
-          const p1 = pts[i];
-          const ratio = i / pts.length;
-          ctx.beginPath();
-          ctx.moveTo(p0.x, p0.y);
-          ctx.lineTo(p1.x, p1.y);
-          ctx.strokeStyle = weapon.trailCore;
-          ctx.globalAlpha = ratio * 0.85;
-          ctx.lineWidth = ratio * 9;
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-
       function drawBeams() {
         for (const b of state.beams) {
           const alpha = Math.max(0, b.life / b.maxLife);
@@ -1543,7 +1519,6 @@
         for (const m of state.monsters) drawMonster(m);
 
         drawBeams();
-        drawTrail(now);
 
         for (const p of state.particles) {
           ctx.save();
