@@ -99,6 +99,17 @@
         "gamepad": false
       }
     },
+    "goldbach": {
+      "title": "哥德巴赫",
+      "icon": "🦘",
+      "color": "purple",
+      "hidden": false,
+      "controls": {
+        "keyboardMouse": true,
+        "touch": false,
+        "gamepad": false
+      }
+    },
     "galaga-cute": {
       "title": "萌系大蜜蜂",
       "icon": "🚀",
