@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>哥德巴赫砖块跳一跳 — 1000以内质数和地形可视化</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    :root {
+      --bg-dark: #162238;
+      --panel-bg: rgba(255, 252, 244, 0.92);
+      --panel-border: #2c3e50;
+      --accent-gold: #f59e0b;
+      --accent-gold-dark: #b45309;
+      --accent-teal: #10b981;
+      --accent-blue: #3b82f6;
+      --text-main: #1f2937;
+      --text-sub: #4b5563;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(180deg, #1d3557 0%, #2a4a73 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      overflow: hidden;
+    }
+
+    .game-shell {
+      width: 100%;
+      max-width: 1180px;
+      height: 90dvh;
+      min-height: 480px;
+      background: #7cc6fe;
+      border: 4px solid #1e293b;
+      border-radius: 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.4);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* 顶部栏 */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px;
+      background: rgba(255, 252, 240, 0.94);
+      border-bottom: 3px solid #1e293b;
+      z-index: 10;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge {
+      background: linear-gradient(180deg, #fbbf24, #d97706);
+      color: #fff;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 8px;
+      border: 2px solid #78350f;
+      box-shadow: 0 2px 0 #78350f;
+      letter-spacing: 0.5px;
+    }
+
+    .title-group h1 {
+      font-size: 16px;
+      font-weight: 800;
+      color: #1e293b;
+    }
+
+    .title-group .subtitle {
+      font-size: 12px;
+      color: #475569;
+      display: none;
+    }
+
+    @media (min-width: 720px) {
+      .title-group .subtitle {
+        display: inline;
+      }
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 9px;
+      border: 2px solid #1e293b;
+      background: #ffffff;
+      color: #1e293b;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #1e293b;
+      transition: transform 0.08s, box-shadow 0.08s, background 0.15s;
+    }
+
+    .btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #1e293b;
+    }
+
+    .btn.gold {
+      background: linear-gradient(180deg, #fde68a, #f59e0b);
+      color: #451a03;
+    }
+
+    .btn.active {
+      background: linear-gradient(180deg, #6ee7b7, #10b981);
+      color: #064e3b;
+    }
+
+    .btn.blue {
+      background: linear-gradient(180deg, #bfdbfe, #60a5fa);
+      color: #1e3a8a;
+    }
+
+    /* 主画布区域 */
+    .stage-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      background: #87cefa;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* 实时信息浮窗 HUD */
+    .info-hud {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      background: rgba(255, 253, 245, 0.92);
+      border: 3px solid #1e293b;
+      border-radius: 12px;
+      padding: 8px 12px;
+      box-shadow: 0 4px 0 rgba(30, 41, 59, 0.25);
+      pointer-events: none;
+      max-width: min(340px, calc(100% - 24px));
+      z-index: 5;
+    }
+
+    .info-hud .hud-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .info-hud .even-num {
+      font-size: 20px;
+      font-weight: 900;
+      color: #0f172a;
+      line-height: 1;
+    }
+
+    .info-hud .count-pill {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1.5px solid #0284c7;
+    }
+
+    .info-hud .mult6-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #b45309;
+      border: 1.5px solid #f59e0b;
+    }
+
+    .info-hud .hud-tag {
+      font-size: 11px;
+      color: #64748b;
+      font-weight: 600;
+    }
+
+    .info-hud .examples {
+      font-size: 12px;
+      color: #334155;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      line-height: 1.4;
+      word-break: break-all;
+    }
+
+    /* 图例 */
+    .legend {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      background: rgba(255, 253, 245, 0.88);
+      border: 2px solid #1e293b;
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    @media (min-width: 640px) {
+      .legend {
+        display: flex;
+      }
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: #1e293b;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1.5px solid #1e293b;
+    }
+
+    /* 手机端触屏控制按钮 */
+    .touch-controls {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 8;
+    }
+
+    .touch-group {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .t-btn {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      border: 3px solid #1e293b;
+      background: rgba(255, 252, 240, 0.82);
+      color: #1e293b;
+      font-size: 20px;
+      font-weight: 900;
+      box-shadow: 0 4px 0 rgba(30, 41, 59, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .t-btn:active,
+    .t-btn.pressed {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(30, 41, 59, 0.7);
+      background: #fde68a;
+    }
+
+    .t-btn.jump {
+      width: 68px;
+      background: rgba(167, 243, 208, 0.9);
+      font-size: 16px;
+    }
+
+    /* 底部全景小地图 */
+    .minimap-bar {
+      background: #1e293b;
+      border-top: 3px solid #0f172a;
+      padding: 6px 12px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 10;
+    }
+
+    .minimap-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .minimap-wrap {
+      position: relative;
+      width: 100%;
+      height: 44px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 2px solid #475569;
+      background: #0f172a;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    #minimapCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-shell">
+    <!-- 顶部标题与控制栏 -->
+    <header class="top-bar">
+      <div class="title-group">
+        <span class="badge">哥德巴赫</span>
+        <h1>砖块跳一跳</h1>
+        <span class="subtitle">6 ~ 1000 精确哥德巴赫拆分数 · 498个偶数地形</span>
+      </div>
+      <div class="actions">
+        <button id="btnAuto" class="btn active" title="开启或关闭自动巡航跑酷">🤖 自动巡航: 开</button>
+        <button id="btnStart" class="btn">起点 6</button>
+        <button id="btnMid" class="btn">中段 500</button>
+        <button id="btnPeak" class="btn gold">高峰 990</button>
+        <button id="btnEnd" class="btn blue">终点 1000</button>
+      </div>
+    </header>
+
+    <!-- 主游戏 Canvas 舞台 -->
+    <div class="stage-wrap" id="stageWrap">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- 实时信息浮窗 HUD -->
+      <div class="info-hud" id="infoHud">
+        <div class="hud-head">
+          <span class="even-num" id="hudEven">6</span>
+          <span class="count-pill" id="hudCount">拆法: 1 次</span>
+          <span class="mult6-pill" id="hudMult6">6的倍数</span>
+          <span class="hud-tag" id="hudSource">脚下</span>
+        </div>
+        <div class="examples" id="hudExamples">6 = 3+3</div>
+        <div class="hud-tag" style="margin-top: 3px;">6 ~ 1000 精确哥德巴赫拆分数</div>
+      </div>
+
+      <!-- 配色图例 -->
+      <div class="legend">
+        <div class="legend-item">
+          <span class="swatch" style="background: #f59e0b;"></span>
+          <span>6的倍数（高亮高峰）</span>
+        </div>
+        <div class="legend-item">
+          <span class="swatch" style="background: #14b8a6;"></span>
+          <span>普通偶数</span>
+        </div>
+        <div class="legend-item">
+          <span class="swatch" style="background: #ef4444;"></span>
+          <span>操作: A/D 移动 · 空格跳</span>
+        </div>
+      </div>
+
+      <!-- 手机端触屏按键 -->
+      <div class="touch-controls">
+        <div class="touch-group">
+          <button class="t-btn" id="btnLeft" aria-label="向左">←</button>
+          <button class="t-btn" id="btnRight" aria-label="向右">→</button>
+        </div>
+        <div class="touch-group">
+          <button class="t-btn jump" id="btnJump" aria-label="跳跃">跳</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部全景小地图/进度条 -->
+    <footer class="minimap-bar">
+      <div class="minimap-meta">
+        <span>全景地形（点击或拖动快速传送）</span>
+        <span id="minimapStats">当前偶数: 6 | 范围: 6 ~ 1000 (精确) | 峰值: 990 (52次)</span>
+      </div>
+      <div class="minimap-wrap" id="minimapWrap">
+        <canvas id="minimapCanvas"></canvas>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. 数学数据实时生成：埃氏筛 + 无序质数对 (p <= q, p+q <= 1000) 精确统计
+      // ============================================================
+      const MAX_PRIME_LIMIT = 5000;
+      const MAX_EVEN_SUM = 5000;
+
+      function generatePrimesFrom3(limit) {
+        const isPrime = new Uint8Array(limit + 1);
+        isPrime.fill(1);
+        isPrime[0] = 0;
+        isPrime[1] = 0;
+        for (let i = 2; i * i <= limit; i++) {
+          if (isPrime[i]) {
+            for (let j = i * i; j <= limit; j += i) {
+              isPrime[j] = 0;
+            }
+          }
+        }
+        const primes = [];
+        for (let i = 3; i <= limit; i++) {
+          if (isPrime[i]) primes.push(i);
+        }
+        return primes;
+      }
+
+      const primes = generatePrimesFrom3(MAX_PRIME_LIMIT); // 167 个质数: 3 .. 997
+      const sumMap = new Map();
+
+      for (let i = 0; i < primes.length; i++) {
+        const p = primes[i];
+        if (p + p > MAX_EVEN_SUM) break;
+        for (let j = i; j < primes.length; j++) {
+          const q = primes[j];
+          const s = p + q;
+          if (s > MAX_EVEN_SUM) break;
+          let entry = sumMap.get(s);
+          if (!entry) {
+            entry = { even: s, count: 0, examples: [], isMult6: s % 6 === 0 };
+            sumMap.set(s, entry);
+          }
+          entry.count++;
+          if (entry.examples.length < 3) {
+            entry.examples.push(`${p}+${q}`);
+          }
+        }
+      }
+
+      // 按偶数从小到大排序生成地形列数据
+      const columns = Array.from(sumMap.values()).sort((a, b) => a.even - b.even);
+      const totalCols = columns.length; // 498 列 (6 ~ 1000)
+      let maxCount = 0;
+      let peakIndex = 0;
+      const evenToIndex = new Map();
+
+      for (let i = 0; i < totalCols; i++) {
+        evenToIndex.set(columns[i].even, i);
+        if (columns[i].count > maxCount) {
+          maxCount = columns[i].count;
+          peakIndex = i;
+        }
+      }
+      const midIndex = evenToIndex.get(500) ?? Math.floor(totalCols / 2);
+
+      // ============================================================
+      // 2. Canvas 与世界尺寸配置
+      // ============================================================
+      const gameCanvas = document.getElementById('gameCanvas');
+      const ctx = gameCanvas.getContext('2d');
+      const stageWrap = document.getElementById('stageWrap');
+
+      const minimapCanvas = document.getElementById('minimapCanvas');
+      const mCtx = minimapCanvas.getContext('2d');
+      const minimapWrap = document.getElementById('minimapWrap');
+
+      // DOM 引用
+      const hudEven = document.getElementById('hudEven');
+      const hudCount = document.getElementById('hudCount');
+      const hudMult6 = document.getElementById('hudMult6');
+      const hudSource = document.getElementById('hudSource');
+      const hudExamples = document.getElementById('hudExamples');
+      const minimapStats = document.getElementById('minimapStats');
+
+      const btnAuto = document.getElementById('btnAuto');
+      const btnStart = document.getElementById('btnStart');
+      const btnMid = document.getElementById('btnMid');
+      const btnPeak = document.getElementById('btnPeak');
+      const btnEnd = document.getElementById('btnEnd');
+
+      const btnLeft = document.getElementById('btnLeft');
+      const btnRight = document.getElementById('btnRight');
+      const btnJump = document.getElementById('btnJump');
+
+      // 地形网格尺寸（像素）
+      const COL_WIDTH = 28;        // 每列砖块宽度
+      const BRICK_HEIGHT = 8;      // 单块砖高度（最大 52 * 8 = 416px）
+      const GROUND_PAD = 42;       // 底部基岩高度
+      const WORLD_WIDTH = totalCols * COL_WIDTH;
+
+      let viewW = 800;
+      let viewH = 480;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let groundY = 440; // 世界基准地面 Y 坐标
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = stageWrap.getBoundingClientRect();
+        viewW = Math.max(300, Math.floor(rect.width));
+        viewH = Math.max(260, Math.floor(rect.height));
+
+        gameCanvas.width = Math.floor(viewW * dpr);
+        gameCanvas.height = Math.floor(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        groundY = viewH - GROUND_PAD;
+
+        const mRect = minimapWrap.getBoundingClientRect();
+        minimapCanvas.width = Math.max(100, Math.floor(mRect.width * dpr));
+        minimapCanvas.height = Math.max(24, Math.floor(mRect.height * dpr));
+        mCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+
+      function getColTopY(colIndex) {
+        const safeIdx = Math.max(0, Math.min(totalCols - 1, colIndex));
+        return groundY - columns[safeIdx].count * BRICK_HEIGHT;
+      }
+
+      // ============================================================
+      // 3. 背景视差元素（像素云朵 & 远山）
+      // ============================================================
+      const clouds = Array.from({ length: 14 }, (_, i) => ({
+        x: Math.random() * 1800,
+        y: 36 + (i % 5) * 34 + Math.random() * 18,
+        scale: 0.7 + (i % 3) * 0.35,
+        speed: 8 + Math.random() * 12
+      }));
+
+      // ============================================================
+      // 4. Q版像素小角色与物理状态
+      // ============================================================
+      const player = {
+        x: COL_WIDTH * 0.5,
+        y: 0,
+        w: 22,
+        h: 26,
+        vx: 0,
+        vy: 0,
+        facing: 1,
+        onGround: false,
+        animTime: 0,
+        autoDir: 1,
+        jumpCooldown: 0,
+        runBoostTimer: 0
+      };
+
+      player.y = getColTopY(0) - player.h;
+
+      let cameraX = 0;
+      let autoCruise = true;
+      let hoverColIndex = -1;
+      let mouseInCanvas = false;
+      let lastTapDir = 0;
+      let lastTapTime = 0;
+
+      // 粒子特效（跳跃尘土）
+      const particles = [];
+      function spawnDust(x, y, count = 6, color = '#fff9db') {
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x: x + (Math.random() - 0.5) * 14,
+            y: y,
+            vx: (Math.random() - 0.5) * 90,
+            vy: -20 - Math.random() * 60,
+            size: 3 + Math.random() * 3,
+            life: 0.25 + Math.random() * 0.2,
+            maxLife: 0.45,
+            color
+          });
+        }
+      }
+
+      // 输入控制状态
+      const keys = {
+        left: false,
+        right: false,
+        jump: false
+      };
+
+      function stopAutoIfManual() {
+        if (autoCruise) {
+          setAutoCruise(false);
+        }
+      }
+
+      function setAutoCruise(enabled) {
+        autoCruise = enabled;
+        if (autoCruise) {
+          btnAuto.textContent = '🤖 自动巡航: 开';
+          btnAuto.classList.add('active');
+        } else {
+          btnAuto.textContent = '🤖 自动巡航: 关';
+          btnAuto.classList.remove('active');
+        }
+      }
+
+      function teleportToCol(index) {
+        const clamped = Math.max(0, Math.min(totalCols - 1, index));
+        player.x = clamped * COL_WIDTH + COL_WIDTH / 2;
+        player.y = getColTopY(clamped) - player.h - 12;
+        player.vx = 0;
+        player.vy = 0;
+        player.onGround = false;
+        cameraX = Math.max(0, Math.min(WORLD_WIDTH - viewW, player.x - viewW / 2));
+        spawnDust(player.x, player.y + player.h, 10, '#fde047');
+      }
+
+      // 键盘监听
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+          if (!keys.left) {
+            const now = performance.now();
+            if (lastTapDir === -1 && now - lastTapTime < 260) {
+              player.runBoostTimer = 0.6;
+            }
+            lastTapDir = -1;
+            lastTapTime = now;
+          }
+          keys.left = true;
+          stopAutoIfManual();
+          e.preventDefault();
+        } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+          if (!keys.right) {
+            const now = performance.now();
+            if (lastTapDir === 1 && now - lastTapTime < 260) {
+              player.runBoostTimer = 0.6;
+            }
+            lastTapDir = 1;
+            lastTapTime = now;
+          }
+          keys.right = true;
+          stopAutoIfManual();
+          e.preventDefault();
+        } else if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+          keys.jump = true;
+          stopAutoIfManual();
+          e.preventDefault();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') keys.jump = false;
+      });
+
+      // 按钮绑定
+      btnAuto.addEventListener('click', () => setAutoCruise(!autoCruise));
+      btnStart.addEventListener('click', () => teleportToCol(0));
+      btnMid.addEventListener('click', () => teleportToCol(midIndex));
+      btnPeak.addEventListener('click', () => teleportToCol(peakIndex));
+      btnEnd.addEventListener('click', () => teleportToCol(totalCols - 1));
+
+      // 触屏按键绑定
+      function bindTouchButton(el, keyName) {
+        const down = (e) => {
+          e.preventDefault();
+          keys[keyName] = true;
+          el.classList.add('pressed');
+          stopAutoIfManual();
+        };
+        const up = (e) => {
+          e.preventDefault();
+          keys[keyName] = false;
+          el.classList.remove('pressed');
+        };
+        el.addEventListener('pointerdown', down);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointerleave', up);
+        el.addEventListener('pointercancel', up);
+      }
+
+      bindTouchButton(btnLeft, 'left');
+      bindTouchButton(btnRight, 'right');
+      bindTouchButton(btnJump, 'jump');
+
+      // 鼠标悬停检测某列砖块
+      gameCanvas.addEventListener('mousemove', (e) => {
+        const rect = gameCanvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const worldX = mx + cameraX;
+        const idx = Math.floor(worldX / COL_WIDTH);
+        if (idx >= 0 && idx < totalCols) {
+          hoverColIndex = idx;
+          mouseInCanvas = true;
+        } else {
+          hoverColIndex = -1;
+        }
+      });
+
+      gameCanvas.addEventListener('mouseleave', () => {
+        mouseInCanvas = false;
+        hoverColIndex = -1;
+      });
+
+      // 全景小地图点击/拖动传送
+      let isDraggingMinimap = false;
+      function seekFromMinimap(clientX) {
+        const rect = minimapWrap.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const targetIdx = Math.round(ratio * (totalCols - 1));
+        teleportToCol(targetIdx);
+      }
+
+      minimapWrap.addEventListener('pointerdown', (e) => {
+        isDraggingMinimap = true;
+        minimapWrap.setPointerCapture(e.pointerId);
+        seekFromMinimap(e.clientX);
+      });
+
+      minimapWrap.addEventListener('pointermove', (e) => {
+        if (!isDraggingMinimap) return;
+        seekFromMinimap(e.clientX);
+      });
+
+      minimapWrap.addEventListener('pointerup', (e) => {
+        isDraggingMinimap = false;
+        try { minimapWrap.releasePointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      // ============================================================
+      // 5. 物理更新与自动巡航 AI
+      // ============================================================
+      function update(dt) {
+        // 云朵飘动
+        for (const c of clouds) {
+          c.x -= c.speed * dt;
+          if (c.x < -160) c.x = Math.max(viewW, 1400) + Math.random() * 120;
+        }
+
+        if (player.jumpCooldown > 0) player.jumpCooldown -= dt;
+        if (player.runBoostTimer > 0) player.runBoostTimer -= dt;
+
+        // 决定移动意图
+        let moveDir = 0;
+        let wantJump = false;
+
+        if (autoCruise) {
+          moveDir = player.autoDir;
+          if (player.x > WORLD_WIDTH - 40) player.autoDir = -1;
+          if (player.x < 40) player.autoDir = 1;
+
+          const curCol = Math.max(0, Math.min(totalCols - 1, Math.floor(player.x / COL_WIDTH)));
+          const lookCol = Math.max(0, Math.min(totalCols - 1, curCol + player.autoDir));
+          const curH = columns[curCol].count;
+          const nextH = columns[lookCol].count;
+          if (nextH > curH && player.onGround && player.jumpCooldown <= 0) {
+            wantJump = true;
+          } else if (Math.random() < 0.015 && player.onGround && player.jumpCooldown <= 0) {
+            // 偶尔俏皮地小跳一下
+            wantJump = true;
+          }
+        } else {
+          if (keys.left) moveDir -= 1;
+          if (keys.right) moveDir += 1;
+          if (keys.jump) wantJump = true;
+        }
+
+        const baseSpeed = autoCruise ? 175 : (player.runBoostTimer > 0 ? 310 : 210);
+        const accel = player.onGround ? 14 : 9;
+        const targetVx = moveDir * baseSpeed;
+        player.vx += (targetVx - player.vx) * Math.min(1, accel * dt);
+
+        if (Math.abs(player.vx) > 6) {
+          player.facing = player.vx > 0 ? 1 : -1;
+          player.animTime += dt * (Math.abs(player.vx) / 28);
+        } else {
+          player.animTime = 0;
+        }
+
+        // 跳跃（根据前方落差自动自适应一点力度，让爬“6的倍数”高墙更爽快）
+        const curIdx = Math.max(0, Math.min(totalCols - 1, Math.floor(player.x / COL_WIDTH)));
+        const aheadIdx = Math.max(0, Math.min(totalCols - 1, curIdx + player.facing));
+        const heightDiff = columns[aheadIdx].count - columns[curIdx].count;
+
+        if (wantJump && player.onGround && player.jumpCooldown <= 0) {
+          const boost = heightDiff > 8 ? Math.min(280, heightDiff * 8.5) : 0;
+          player.vy = -(390 + boost);
+          player.onGround = false;
+          player.jumpCooldown = 0.14;
+          spawnDust(player.x, player.y + player.h, 7, '#ffffff');
+        }
+
+        // 重力
+        const GRAVITY = 1280;
+        player.vy += GRAVITY * dt;
+        if (player.vy > 900) player.vy = 900;
+
+        // X 轴移动与碰撞
+        player.x += player.vx * dt;
+        player.x = Math.max(player.w / 2, Math.min(WORLD_WIDTH - player.w / 2, player.x));
+
+        // 防止穿进过高的砖墙侧面（自动翻越低台阶，高于一定高度则允许起跳或顺滑贴边）
+        const colAtPlayer = Math.max(0, Math.min(totalCols - 1, Math.floor(player.x / COL_WIDTH)));
+        const colTopY = getColTopY(colAtPlayer);
+
+        // Y 轴移动与落地
+        player.y += player.vy * dt;
+
+        if (player.y + player.h >= colTopY) {
+          // 如果是从上往下落，或者台阶落差很小直接踩上去
+          if (player.vy >= 0) {
+            if (!player.onGround && player.vy > 180) {
+              spawnDust(player.x, colTopY, 6, columns[colAtPlayer].isMult6 ? '#fde68a' : '#a7f3d0');
+            }
+            player.y = colTopY - player.h;
+            player.vy = 0;
+            player.onGround = true;
+          }
+        } else {
+          player.onGround = false;
+        }
+
+        // 镜头平滑跟随
+        const targetCamX = Math.max(0, Math.min(WORLD_WIDTH - viewW, player.x - viewW * 0.42));
+        cameraX += (targetCamX - cameraX) * Math.min(1, 7 * dt);
+
+        // 更新粒子
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 260 * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        // 更新实时 HUD 信息
+        const displayIdx = (mouseInCanvas && hoverColIndex >= 0) ? hoverColIndex : colAtPlayer;
+        const info = columns[displayIdx];
+        hudEven.textContent = info.even;
+        hudCount.textContent = `拆法: ${info.count} 次`;
+        hudMult6.style.display = info.isMult6 ? 'inline-block' : 'none';
+        hudSource.textContent = (mouseInCanvas && hoverColIndex >= 0) ? '悬停查看' : '角色脚下';
+        hudExamples.textContent = `${info.even} = ${info.examples.join(', ')}${info.count > 3 ? ' ...' : ''}`;
+
+        const playerInfo = columns[colAtPlayer];
+        minimapStats.textContent = `当前偶数: ${playerInfo.even} (${playerInfo.count}次) | 范围: 6 ~ 1000 (精确) | 峰值: ${columns[peakIndex].even} (${maxCount}次)`;
+      }
+
+      // ============================================================
+      // 6. 绘图渲染：天空、云朵、远山、像素砖块地形、萌系小角色
+      // ============================================================
+      function drawCloud(x, y, scale) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.fillRect(-30, 0, 60, 18);
+        ctx.fillRect(-20, -12, 38, 14);
+        ctx.fillRect(-6, -20, 18, 10);
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.75)';
+        ctx.fillRect(-30, 12, 60, 6);
+        ctx.restore();
+      }
+
+      function drawHills() {
+        // 远景山脉（低视差）
+        const p1 = -(cameraX * 0.12) % 320;
+        ctx.fillStyle = '#60a5fa';
+        for (let x = p1 - 320; x < viewW + 320; x += 320) {
+          ctx.beginPath();
+          ctx.moveTo(x, groundY);
+          ctx.quadraticCurveTo(x + 90, groundY - 190, x + 190, groundY - 100);
+          ctx.quadraticCurveTo(x + 260, groundY - 160, x + 320, groundY);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // 近景山丘（中视差）
+        const p2 = -(cameraX * 0.25) % 240;
+        ctx.fillStyle = '#38bdf8';
+        for (let x = p2 - 240; x < viewW + 240; x += 240) {
+          ctx.beginPath();
+          ctx.moveTo(x, groundY);
+          ctx.quadraticCurveTo(x + 120, groundY - 115, x + 240, groundY);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      function drawBrickColumn(colIdx, x, isHighlighted) {
+        const col = columns[colIdx];
+        const count = col.count;
+        const topY = groundY - count * BRICK_HEIGHT;
+
+        // 配色方案：6 的倍数暖金橙，普通偶数青蓝草绿
+        const mainColor = col.isMult6 ? '#f59e0b' : '#14b8a6';
+        const darkColor = col.isMult6 ? '#b45309' : '#0f766e';
+        const lightColor = col.isMult6 ? '#fde68a' : '#99f6e4';
+        const capColor = col.isMult6 ? '#fbbf24' : '#34d399';
+
+        // 主体砖柱底色
+        ctx.fillStyle = mainColor;
+        ctx.fillRect(x, topY, COL_WIDTH, count * BRICK_HEIGHT);
+
+        // 逐块砖缝与高光
+        for (let b = 0; b < count; b++) {
+          const by = groundY - (b + 1) * BRICK_HEIGHT;
+          ctx.fillStyle = darkColor;
+          ctx.fillRect(x, by + BRICK_HEIGHT - 1, COL_WIDTH, 1);
+          // 交错竖缝
+          const seamX = (b % 2 === 0) ? x + Math.floor(COL_WIDTH / 2) : x + Math.floor(COL_WIDTH / 4);
+          ctx.fillRect(seamX, by, 1, BRICK_HEIGHT);
+          // 左侧高光边
+          ctx.fillStyle = lightColor;
+          ctx.fillRect(x + 1, by + 1, 2, BRICK_HEIGHT - 2);
+        }
+
+        // 顶盖高光/草皮帽
+        ctx.fillStyle = capColor;
+        ctx.fillRect(x, topY, COL_WIDTH, 6);
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = 0.45;
+        ctx.fillRect(x + 2, topY + 1, COL_WIDTH - 4, 2);
+        ctx.globalAlpha = 1;
+
+        // 右侧暗面轮廓
+        ctx.fillStyle = darkColor;
+        ctx.fillRect(x + COL_WIDTH - 2, topY, 2, count * BRICK_HEIGHT);
+
+        // 高亮选中/悬停列
+        if (isHighlighted) {
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(x + 1, topY + 1, COL_WIDTH - 2, count * BRICK_HEIGHT - 1);
+
+          // 顶部浮动小箭头指示
+          const pulse = Math.sin(performance.now() * 0.01) * 3;
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.moveTo(x + COL_WIDTH / 2, topY - 6 + pulse);
+          ctx.lineTo(x + COL_WIDTH / 2 - 6, topY - 15 + pulse);
+          ctx.lineTo(x + COL_WIDTH / 2 + 6, topY - 15 + pulse);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+
+        // 每隔几列或在高峰/起终点标出偶数数字
+        if (col.even === 6 || col.even === 500 || col.even === 990 || col.even === 1000 || colIdx % 10 === 0 || isHighlighted) {
+          ctx.font = col.even === 990 || isHighlighted ? 'bold 11px monospace' : '10px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = col.isMult6 ? '#fef3c7' : '#e2e8f0';
+          ctx.fillText(String(col.even), x + COL_WIDTH / 2, groundY + 16);
+        }
+      }
+
+      function drawPlayer() {
+        const px = player.x - cameraX;
+        const py = player.y;
+        const bob = player.onGround && Math.abs(player.vx) > 10 ? Math.abs(Math.sin(player.animTime)) * 3 : 0;
+
+        ctx.save();
+        ctx.translate(px, py + player.h / 2 - bob);
+        ctx.scale(player.facing, 1);
+
+        // 脚底阴影
+        if (player.onGround) {
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+          ctx.beginPath();
+          ctx.ellipse(0, player.h / 2 + bob, 10, 3.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 身体（可爱红色像素披风/帽衫风格）
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-9, -2, 18, 12);
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-9, -2, 18, 12);
+
+        // 脸部
+        ctx.fillStyle = '#ffedd5';
+        ctx.fillRect(-8, -13, 16, 12);
+        ctx.strokeRect(-8, -13, 16, 12);
+
+        // 小圆帽（暖金星徽）
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(-10, -17, 20, 6);
+        ctx.strokeRect(-10, -17, 20, 6);
+        ctx.fillRect(-4, -14, 14, 3);
+
+        // 眼睛
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(1, -9, 3, 4);
+        // 腮红
+        ctx.fillStyle = '#fca5a5';
+        ctx.fillRect(4, -5, 3, 2);
+
+        // 小腿交替摆动
+        const swing = player.onGround ? Math.sin(player.animTime) * 4 : 3;
+        ctx.fillStyle = '#1e3a8a';
+        ctx.fillRect(-6 + swing * 0.5, 10, 5, 5);
+        ctx.fillRect(2 - swing * 0.5, 10, 5, 5);
+
+        ctx.restore();
+      }
+
+      function render() {
+        // 清爽复古天际线渐变
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, viewH);
+        skyGrad.addColorStop(0, '#38bdf8');
+        skyGrad.addColorStop(0.65, '#93c5fd');
+        skyGrad.addColorStop(1, '#e0f2fe');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        // 云朵
+        for (const c of clouds) {
+          drawCloud(c.x, c.y, c.scale);
+        }
+
+        // 远山
+        drawHills();
+
+        // 计算可见列范围
+        const startCol = Math.max(0, Math.floor(cameraX / COL_WIDTH) - 1);
+        const endCol = Math.min(totalCols - 1, Math.ceil((cameraX + viewW) / COL_WIDTH) + 1);
+        const playerCol = Math.max(0, Math.min(totalCols - 1, Math.floor(player.x / COL_WIDTH)));
+        const highlightCol = (mouseInCanvas && hoverColIndex >= 0) ? hoverColIndex : playerCol;
+
+        // 底部基岩地面
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(0, groundY, viewW, GROUND_PAD);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(0, groundY, viewW, 4);
+
+        // 绘制可见砖块列
+        for (let i = startCol; i <= endCol; i++) {
+          const sx = i * COL_WIDTH - cameraX;
+          drawBrickColumn(i, sx, i === highlightCol);
+        }
+
+        // 粒子
+        for (const p of particles) {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x - cameraX - p.size / 2, p.y - p.size / 2, p.size, p.size);
+        }
+        ctx.globalAlpha = 1;
+
+        // 小角色
+        drawPlayer();
+
+        // 渲染全景小地图
+        renderMinimap(playerCol);
+      }
+
+      function renderMinimap(playerCol) {
+        const mw = minimapCanvas.width / dpr;
+        const mh = minimapCanvas.height / dpr;
+
+        mCtx.clearRect(0, 0, mw, mh);
+        mCtx.fillStyle = '#0f172a';
+        mCtx.fillRect(0, 0, mw, mh);
+
+        const barW = mw / totalCols;
+        for (let i = 0; i < totalCols; i++) {
+          const col = columns[i];
+          const h = (col.count / maxCount) * (mh - 6);
+          mCtx.fillStyle = col.isMult6 ? '#f59e0b' : '#14b8a6';
+          mCtx.fillRect(i * barW, mh - h, Math.max(1, barW), h);
+        }
+
+        // 当前视口高亮框
+        const vx = (cameraX / WORLD_WIDTH) * mw;
+        const vw = Math.max(8, (viewW / WORLD_WIDTH) * mw);
+        mCtx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+        mCtx.fillRect(vx, 0, vw, mh);
+        mCtx.strokeStyle = '#ffffff';
+        mCtx.lineWidth = 1.5;
+        mCtx.strokeRect(vx, 1, vw, mh - 2);
+
+        // 角色小红点
+        const px = (playerCol / totalCols) * mw;
+        mCtx.fillStyle = '#ef4444';
+        mCtx.beginPath();
+        mCtx.arc(px, mh - 6, 3.5, 0, Math.PI * 2);
+        mCtx.fill();
+      }
+
+      // ============================================================
+      // 7. 主循环
+      // ============================================================
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
