@@ -44,6 +44,10 @@
     "url": "./go/"
   },
   {
+    "name": "goldbach",
+    "url": "./goldbach/"
+  },
+  {
     "name": "gomoku",
     "url": "./gomoku/"
   },
