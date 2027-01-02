@@ -452,7 +452,7 @@
         return primes;
       }
 
-      const primes = generatePrimesFrom3(MAX_PRIME_LIMIT); // 167 个质数: 3 .. 997
+      const primes = generatePrimesFrom3(MAX_PRIME_LIMIT);
       const sumMap = new Map();
 
       for (let i = 0; i < primes.length; i++) {
@@ -474,9 +474,8 @@
         }
       }
 
-      // 按偶数从小到大排序生成地形列数据
       const columns = Array.from(sumMap.values()).sort((a, b) => a.even - b.even);
-      const totalCols = columns.length; // 498 列 (6 ~ 1000)
+      const totalCols = columns.length;
       let maxCount = 0;
       let peakIndex = 0;
       const evenToIndex = new Map();
@@ -501,7 +500,6 @@
       const mCtx = minimapCanvas.getContext('2d');
       const minimapWrap = document.getElementById('minimapWrap');
 
-      // DOM 引用
       const hudEven = document.getElementById('hudEven');
       const hudCount = document.getElementById('hudCount');
       const hudMult6 = document.getElementById('hudMult6');
@@ -519,16 +517,15 @@
       const btnRight = document.getElementById('btnRight');
       const btnJump = document.getElementById('btnJump');
 
-      // 地形网格尺寸（像素）
-      const COL_WIDTH = 28;        // 每列砖块宽度
-      const BRICK_HEIGHT = 8;      // 单块砖高度（最大 52 * 8 = 416px）
-      const GROUND_PAD = 42;       // 底部基岩高度
+      const COL_WIDTH = 28;
+      const BRICK_HEIGHT = 8;
+      const GROUND_PAD = 42;
       const WORLD_WIDTH = totalCols * COL_WIDTH;
 
       let viewW = 800;
       let viewH = 480;
       let dpr = Math.min(window.devicePixelRatio || 1, 2);
-      let groundY = 440; // 世界基准地面 Y 坐标
+      let groundY = 440;
 
       function resize() {
         dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -587,13 +584,13 @@
       player.y = getColTopY(0) - player.h;
 
       let cameraX = 0;
+      let cameraY = 0; // 负值表示视野往上移动
       let autoCruise = true;
       let hoverColIndex = -1;
       let mouseInCanvas = false;
       let lastTapDir = 0;
       let lastTapTime = 0;
 
-      // 粒子特效（跳跃尘土）
       const particles = [];
       function spawnDust(x, y, count = 6, color = '#fff9db') {
         for (let i = 0; i < count; i++) {
@@ -610,7 +607,6 @@
         }
       }
 
-      // 输入控制状态
       const keys = {
         left: false,
         right: false,
@@ -642,10 +638,14 @@
         player.vy = 0;
         player.onGround = false;
         cameraX = Math.max(0, Math.min(WORLD_WIDTH - viewW, player.x - viewW / 2));
+
+        const topMargin = Math.min(150, viewH * 0.28);
+        const desiredCamY = Math.min(0, player.y - topMargin);
+        cameraY = desiredCamY;
+
         spawnDust(player.x, player.y + player.h, 10, '#fde047');
       }
 
-      // 键盘监听
       window.addEventListener('keydown', (e) => {
         if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
           if (!keys.left) {
@@ -684,14 +684,12 @@
         if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') keys.jump = false;
       });
 
-      // 按钮绑定
       btnAuto.addEventListener('click', () => setAutoCruise(!autoCruise));
       btnStart.addEventListener('click', () => teleportToCol(0));
       btnMid.addEventListener('click', () => teleportToCol(midIndex));
       btnPeak.addEventListener('click', () => teleportToCol(peakIndex));
       btnEnd.addEventListener('click', () => teleportToCol(totalCols - 1));
 
-      // 触屏按键绑定
       function bindTouchButton(el, keyName) {
         const down = (e) => {
           e.preventDefault();
@@ -714,7 +712,6 @@
       bindTouchButton(btnRight, 'right');
       bindTouchButton(btnJump, 'jump');
 
-      // 鼠标悬停检测某列砖块
       gameCanvas.addEventListener('mousemove', (e) => {
         const rect = gameCanvas.getBoundingClientRect();
         const mx = e.clientX - rect.left;
@@ -733,7 +730,6 @@
         hoverColIndex = -1;
       });
 
-      // 全景小地图点击/拖动传送
       let isDraggingMinimap = false;
       function seekFromMinimap(clientX) {
         const rect = minimapWrap.getBoundingClientRect();
@@ -759,10 +755,9 @@
       });
 
       // ============================================================
-      // 5. 物理更新与自动巡航 AI
+      // 5. 物理更新、自动巡航 AI 与垂直视野跟随
       // ============================================================
       function update(dt) {
-        // 云朵飘动
         for (const c of clouds) {
           c.x -= c.speed * dt;
           if (c.x < -160) c.x = Math.max(viewW, 1400) + Math.random() * 120;
@@ -771,7 +766,6 @@
         if (player.jumpCooldown > 0) player.jumpCooldown -= dt;
         if (player.runBoostTimer > 0) player.runBoostTimer -= dt;
 
-        // 决定移动意图
         let moveDir = 0;
         let wantJump = false;
 
@@ -787,7 +781,6 @@
           if (nextH > curH && player.onGround && player.jumpCooldown <= 0) {
             wantJump = true;
           } else if (Math.random() < 0.015 && player.onGround && player.jumpCooldown <= 0) {
-            // 偶尔俏皮地小跳一下
             wantJump = true;
           }
         } else {
@@ -808,7 +801,6 @@
           player.animTime = 0;
         }
 
-        // 跳跃（根据前方落差自动自适应一点力度，让爬“6的倍数”高墙更爽快）
         const curIdx = Math.max(0, Math.min(totalCols - 1, Math.floor(player.x / COL_WIDTH)));
         const aheadIdx = Math.max(0, Math.min(totalCols - 1, curIdx + player.facing));
         const heightDiff = columns[aheadIdx].count - columns[curIdx].count;
@@ -821,24 +813,19 @@
           spawnDust(player.x, player.y + player.h, 7, '#ffffff');
         }
 
-        // 重力
         const GRAVITY = 1280;
         player.vy += GRAVITY * dt;
         if (player.vy > 900) player.vy = 900;
 
-        // X 轴移动与碰撞
         player.x += player.vx * dt;
         player.x = Math.max(player.w / 2, Math.min(WORLD_WIDTH - player.w / 2, player.x));
 
-        // 防止穿进过高的砖墙侧面（自动翻越低台阶，高于一定高度则允许起跳或顺滑贴边）
         const colAtPlayer = Math.max(0, Math.min(totalCols - 1, Math.floor(player.x / COL_WIDTH)));
         const colTopY = getColTopY(colAtPlayer);
 
-        // Y 轴移动与落地
         player.y += player.vy * dt;
 
         if (player.y + player.h >= colTopY) {
-          // 如果是从上往下落，或者台阶落差很小直接踩上去
           if (player.vy >= 0) {
             if (!player.onGround && player.vy > 180) {
               spawnDust(player.x, colTopY, 6, columns[colAtPlayer].isMult6 ? '#fde68a' : '#a7f3d0');
@@ -851,11 +838,29 @@
           player.onGround = false;
         }
 
-        // 镜头平滑跟随
+        // 水平镜头平滑跟随
         const targetCamX = Math.max(0, Math.min(WORLD_WIDTH - viewW, player.x - viewW * 0.42));
         cameraX += (targetCamX - cameraX) * Math.min(1, 7 * dt);
 
-        // 更新粒子
+        // 垂直镜头：角色接近画面上方时往上移动视野（预留顶部 HUD/安全区）
+        const topTriggerY = Math.min(155, viewH * 0.30);
+        const targetHoldY = Math.min(220, viewH * 0.42);
+        const maxUpOffset = -(maxCount * BRICK_HEIGHT + 180);
+
+        let targetCamY = cameraY;
+        if (player.y - cameraY < topTriggerY) {
+          // 触发上移后，把角色维持在画面中上部舒适区域
+          targetCamY = Math.max(maxUpOffset, Math.min(0, player.y - targetHoldY));
+        } else if (player.y - cameraY > viewH * 0.72 && cameraY < 0) {
+          // 角色明显回落时，逐步将视野拉回基准地面
+          targetCamY = Math.min(0, player.y - viewH * 0.65);
+        } else if (player.onGround && player.y > groundY - 40) {
+          targetCamY = 0;
+        }
+        const camYSpeed = targetCamY < cameraY ? 8.5 : 4.5;
+        cameraY += (targetCamY - cameraY) * Math.min(1, camYSpeed * dt);
+        if (Math.abs(cameraY) < 0.5 && targetCamY === 0) cameraY = 0;
+
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
           p.x += p.vx * dt;
@@ -865,7 +870,6 @@
           if (p.life <= 0) particles.splice(i, 1);
         }
 
-        // 更新实时 HUD 信息
         const displayIdx = (mouseInCanvas && hoverColIndex >= 0) ? hoverColIndex : colAtPlayer;
         const info = columns[displayIdx];
         hudEven.textContent = info.even;
@@ -879,7 +883,7 @@
       }
 
       // ============================================================
-      // 6. 绘图渲染：天空、云朵、远山、像素砖块地形、萌系小角色
+      // 6. 绘图渲染
       // ============================================================
       function drawCloud(x, y, scale) {
         ctx.save();
@@ -894,60 +898,56 @@
         ctx.restore();
       }
 
-      function drawHills() {
-        // 远景山脉（低视差）
+      function drawHills(screenGroundY) {
         const p1 = -(cameraX * 0.12) % 320;
         ctx.fillStyle = '#60a5fa';
         for (let x = p1 - 320; x < viewW + 320; x += 320) {
           ctx.beginPath();
-          ctx.moveTo(x, groundY);
-          ctx.quadraticCurveTo(x + 90, groundY - 190, x + 190, groundY - 100);
-          ctx.quadraticCurveTo(x + 260, groundY - 160, x + 320, groundY);
+          ctx.moveTo(x, screenGroundY);
+          ctx.quadraticCurveTo(x + 90, screenGroundY - 190, x + 190, screenGroundY - 100);
+          ctx.quadraticCurveTo(x + 260, screenGroundY - 160, x + 320, screenGroundY);
           ctx.closePath();
           ctx.fill();
         }
 
-        // 近景山丘（中视差）
         const p2 = -(cameraX * 0.25) % 240;
         ctx.fillStyle = '#38bdf8';
         for (let x = p2 - 240; x < viewW + 240; x += 240) {
           ctx.beginPath();
-          ctx.moveTo(x, groundY);
-          ctx.quadraticCurveTo(x + 120, groundY - 115, x + 240, groundY);
+          ctx.moveTo(x, screenGroundY);
+          ctx.quadraticCurveTo(x + 120, screenGroundY - 115, x + 240, screenGroundY);
           ctx.closePath();
           ctx.fill();
         }
       }
 
-      function drawBrickColumn(colIdx, x, isHighlighted) {
+      function drawBrickColumn(colIdx, x, screenGroundY, isHighlighted) {
         const col = columns[colIdx];
         const count = col.count;
-        const topY = groundY - count * BRICK_HEIGHT;
+        const colHeight = count * BRICK_HEIGHT;
+        const topY = screenGroundY - colHeight;
 
-        // 配色方案：6 的倍数暖金橙，普通偶数青蓝草绿
         const mainColor = col.isMult6 ? '#f59e0b' : '#14b8a6';
         const darkColor = col.isMult6 ? '#b45309' : '#0f766e';
         const lightColor = col.isMult6 ? '#fde68a' : '#99f6e4';
         const capColor = col.isMult6 ? '#fbbf24' : '#34d399';
 
-        // 主体砖柱底色
         ctx.fillStyle = mainColor;
-        ctx.fillRect(x, topY, COL_WIDTH, count * BRICK_HEIGHT);
+        ctx.fillRect(x, topY, COL_WIDTH, colHeight);
 
-        // 逐块砖缝与高光
-        for (let b = 0; b < count; b++) {
-          const by = groundY - (b + 1) * BRICK_HEIGHT;
+        const startBrick = Math.max(0, Math.floor((topY - viewH) / BRICK_HEIGHT));
+        const endBrick = Math.min(count, Math.ceil((screenGroundY - Math.min(0, topY)) / BRICK_HEIGHT) + 1);
+
+        for (let b = startBrick; b < endBrick; b++) {
+          const by = screenGroundY - (b + 1) * BRICK_HEIGHT;
           ctx.fillStyle = darkColor;
           ctx.fillRect(x, by + BRICK_HEIGHT - 1, COL_WIDTH, 1);
-          // 交错竖缝
           const seamX = (b % 2 === 0) ? x + Math.floor(COL_WIDTH / 2) : x + Math.floor(COL_WIDTH / 4);
           ctx.fillRect(seamX, by, 1, BRICK_HEIGHT);
-          // 左侧高光边
           ctx.fillStyle = lightColor;
           ctx.fillRect(x + 1, by + 1, 2, BRICK_HEIGHT - 2);
         }
 
-        // 顶盖高光/草皮帽
         ctx.fillStyle = capColor;
         ctx.fillRect(x, topY, COL_WIDTH, 6);
         ctx.fillStyle = '#ffffff';
@@ -955,17 +955,14 @@
         ctx.fillRect(x + 2, topY + 1, COL_WIDTH - 4, 2);
         ctx.globalAlpha = 1;
 
-        // 右侧暗面轮廓
         ctx.fillStyle = darkColor;
-        ctx.fillRect(x + COL_WIDTH - 2, topY, 2, count * BRICK_HEIGHT);
+        ctx.fillRect(x + COL_WIDTH - 2, topY, 2, colHeight);
 
-        // 高亮选中/悬停列
         if (isHighlighted) {
           ctx.strokeStyle = '#ffffff';
           ctx.lineWidth = 2.5;
-          ctx.strokeRect(x + 1, topY + 1, COL_WIDTH - 2, count * BRICK_HEIGHT - 1);
+          ctx.strokeRect(x + 1, topY + 1, COL_WIDTH - 2, colHeight - 1);
 
-          // 顶部浮动小箭头指示
           const pulse = Math.sin(performance.now() * 0.01) * 3;
           ctx.fillStyle = '#fef08a';
           ctx.beginPath();
@@ -979,25 +976,23 @@
           ctx.stroke();
         }
 
-        // 每隔几列或在高峰/起终点标出偶数数字
         if (col.even === 6 || col.even === 500 || col.even === 990 || col.even === 1000 || colIdx % 10 === 0 || isHighlighted) {
           ctx.font = col.even === 990 || isHighlighted ? 'bold 11px monospace' : '10px monospace';
           ctx.textAlign = 'center';
           ctx.fillStyle = col.isMult6 ? '#fef3c7' : '#e2e8f0';
-          ctx.fillText(String(col.even), x + COL_WIDTH / 2, groundY + 16);
+          ctx.fillText(String(col.even), x + COL_WIDTH / 2, screenGroundY + 16);
         }
       }
 
       function drawPlayer() {
         const px = player.x - cameraX;
-        const py = player.y;
+        const py = player.y - cameraY;
         const bob = player.onGround && Math.abs(player.vx) > 10 ? Math.abs(Math.sin(player.animTime)) * 3 : 0;
 
         ctx.save();
         ctx.translate(px, py + player.h / 2 - bob);
         ctx.scale(player.facing, 1);
 
-        // 脚底阴影
         if (player.onGround) {
           ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
           ctx.beginPath();
@@ -1005,32 +1000,26 @@
           ctx.fill();
         }
 
-        // 身体（可爱红色像素披风/帽衫风格）
         ctx.fillStyle = '#ef4444';
         ctx.fillRect(-9, -2, 18, 12);
         ctx.strokeStyle = '#1e293b';
         ctx.lineWidth = 2;
         ctx.strokeRect(-9, -2, 18, 12);
 
-        // 脸部
         ctx.fillStyle = '#ffedd5';
         ctx.fillRect(-8, -13, 16, 12);
         ctx.strokeRect(-8, -13, 16, 12);
 
-        // 小圆帽（暖金星徽）
         ctx.fillStyle = '#f59e0b';
         ctx.fillRect(-10, -17, 20, 6);
         ctx.strokeRect(-10, -17, 20, 6);
         ctx.fillRect(-4, -14, 14, 3);
 
-        // 眼睛
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(1, -9, 3, 4);
-        // 腮红
         ctx.fillStyle = '#fca5a5';
         ctx.fillRect(4, -5, 3, 2);
 
-        // 小腿交替摆动
         const swing = player.onGround ? Math.sin(player.animTime) * 4 : 3;
         ctx.fillStyle = '#1e3a8a';
         ctx.fillRect(-6 + swing * 0.5, 10, 5, 5);
@@ -1040,7 +1029,6 @@
       }
 
       function render() {
-        // 清爽复古天际线渐变
         const skyGrad = ctx.createLinearGradient(0, 0, 0, viewH);
         skyGrad.addColorStop(0, '#38bdf8');
         skyGrad.addColorStop(0.65, '#93c5fd');
@@ -1048,44 +1036,39 @@
         ctx.fillStyle = skyGrad;
         ctx.fillRect(0, 0, viewW, viewH);
 
-        // 云朵
+        const cloudParallaxY = -cameraY * 0.15;
         for (const c of clouds) {
-          drawCloud(c.x, c.y, c.scale);
+          drawCloud(c.x, c.y + cloudParallaxY, c.scale);
         }
 
-        // 远山
-        drawHills();
+        const screenGroundY = groundY - cameraY;
+        drawHills(screenGroundY);
 
-        // 计算可见列范围
         const startCol = Math.max(0, Math.floor(cameraX / COL_WIDTH) - 1);
         const endCol = Math.min(totalCols - 1, Math.ceil((cameraX + viewW) / COL_WIDTH) + 1);
         const playerCol = Math.max(0, Math.min(totalCols - 1, Math.floor(player.x / COL_WIDTH)));
         const highlightCol = (mouseInCanvas && hoverColIndex >= 0) ? hoverColIndex : playerCol;
 
-        // 底部基岩地面
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(0, groundY, viewW, GROUND_PAD);
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(0, groundY, viewW, 4);
-
-        // 绘制可见砖块列
-        for (let i = startCol; i <= endCol; i++) {
-          const sx = i * COL_WIDTH - cameraX;
-          drawBrickColumn(i, sx, i === highlightCol);
+        if (screenGroundY < viewH) {
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(0, screenGroundY, viewW, viewH - screenGroundY + GROUND_PAD);
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(0, screenGroundY, viewW, 4);
         }
 
-        // 粒子
+        for (let i = startCol; i <= endCol; i++) {
+          const sx = i * COL_WIDTH - cameraX;
+          drawBrickColumn(i, sx, screenGroundY, i === highlightCol);
+        }
+
         for (const p of particles) {
           ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
           ctx.fillStyle = p.color;
-          ctx.fillRect(p.x - cameraX - p.size / 2, p.y - p.size / 2, p.size, p.size);
+          ctx.fillRect(p.x - cameraX - p.size / 2, p.y - cameraY - p.size / 2, p.size, p.size);
         }
         ctx.globalAlpha = 1;
 
-        // 小角色
         drawPlayer();
-
-        // 渲染全景小地图
         renderMinimap(playerCol);
       }
 
@@ -1105,7 +1088,6 @@
           mCtx.fillRect(i * barW, mh - h, Math.max(1, barW), h);
         }
 
-        // 当前视口高亮框
         const vx = (cameraX / WORLD_WIDTH) * mw;
         const vw = Math.max(8, (viewW / WORLD_WIDTH) * mw);
         mCtx.fillStyle = 'rgba(255, 255, 255, 0.2)';
@@ -1114,7 +1096,6 @@
         mCtx.lineWidth = 1.5;
         mCtx.strokeRect(vx, 1, vw, mh - 2);
 
-        // 角色小红点
         const px = (playerCol / totalCols) * mw;
         mCtx.fillStyle = '#ef4444';
         mCtx.beginPath();
